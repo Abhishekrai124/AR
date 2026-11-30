@@ -1791,9 +1791,85 @@
         "Dadra and Nagar Haveli and Daman and Diu": 70,
         "Andaman and Nicobar": 80,
         "Lakshadweep": 80,
-        "all": 50,
         "other": 60
       };
+
+      function isCentralGovtService(serviceId, category = '') {
+        const sid = (serviceId || '').toLowerCase();
+        const cat = (category || '').toLowerCase();
+        return (
+          sid === 'new-pan' ||
+          sid === 'pan-new' ||
+          sid === 'pan-correction' ||
+          sid.startsWith('passport') ||
+          sid.startsWith('aadhaar') ||
+          sid.startsWith('pvc-aadhaar') ||
+          sid.startsWith('voter') ||
+          sid.startsWith('pf-') ||
+          sid.startsWith('uan-') ||
+          sid === 'resume-cv-builder' ||
+          cat === 'global'
+        );
+      }
+
+      function computeStandardServiceFee(serviceId, category, basePrice, stateName) {
+        const central = isCentralGovtService(serviceId, category);
+        const stKey = (stateName && stateName !== 'all') ? stateName : 'Punjab';
+        
+        let stFee = 0;
+        let stDesc = '';
+        if (central) {
+          stFee = 0;
+          stDesc = '🇮🇳 केंद्रीय सेवा (All India)';
+        } else {
+          stFee = (typeof stateFeeOffsets !== 'undefined' && stateFeeOffsets[stKey]) ? stateFeeOffsets[stKey] : 40;
+          const sLower = stKey.toLowerCase();
+          if (sLower.includes('punjab')) stDesc = 'ਪੰਜਾਬ ਸੇਵਾ ਕੇਂਦਰ (Sewa Kendra)';
+          else if (sLower.includes('uttar pradesh')) stDesc = 'e-District UP पोर्टल';
+          else if (sLower.includes('bihar')) stDesc = 'बिहार RTPS ServicePlus';
+          else if (sLower.includes('haryana')) stDesc = 'हरियाणा अंत्योदय सरल';
+          else if (sLower.includes('delhi')) stDesc = 'Delhi e-District';
+          else if (sLower.includes('rajasthan')) stDesc = 'राजस्थान ई-मित्र';
+          else if (sLower.includes('chandigarh')) stDesc = 'चंडीगढ़ जन संपर्क';
+          else stDesc = `${stKey} ई-डिस्ट्रिक्ट पोर्टल`;
+        }
+
+        const base = Number(basePrice) || 0;
+        const regionalOffset = central ? 0 : Math.max(0, stFee - 40);
+        const grandTotal = base + regionalOffset;
+
+        // Service fee capping: strictly <= 100, no negative, no exorbitant charge
+        let visServ = 80;
+        if (grandTotal <= 50) {
+          visServ = Math.max(10, Math.floor(grandTotal * 0.35));
+        } else if (grandTotal <= 100) {
+          visServ = (grandTotal < 80) ? 40 : 50;
+        } else if (grandTotal <= 150) {
+          visServ = 50;
+        } else if (grandTotal <= 300) {
+          visServ = 60;
+        } else if (grandTotal >= 3000) {
+          visServ = 90;
+        } else {
+          visServ = 80;
+        }
+
+        const maxServ = (grandTotal > stFee) ? Math.max(10, grandTotal - stFee) : 0;
+        if (visServ > maxServ) {
+          visServ = maxServ;
+        }
+
+        const appPkg = Math.max(0, grandTotal - stFee - visServ);
+
+        return {
+          grandTotal,
+          appPkg,
+          stFee,
+          stDesc,
+          visServ,
+          central
+        };
+      }
 
       function renderServicesGrid(filterCat = "all") {
         currentActiveCategory = filterCat;
@@ -1813,9 +1889,6 @@
 
         const lang = currentLang || "hi";
         const i18n = (typeof regionalI18n !== "undefined" && (regionalI18n[lang] || regionalI18n.en)) ? (regionalI18n[lang] || regionalI18n.en) : {};
-        const stateOffset = (typeof stateFeeOffsets !== "undefined" && stateFeeOffsets[currentSelectedState] !== undefined) 
-          ? stateFeeOffsets[currentSelectedState] 
-          : (stateFeeOffsets["Punjab"] || 40);
 
         // Dynamic State-Based Prioritization: Bring visitor's state-specific services to the top!
         if (typeof activeStateConfig !== "undefined" && activeStateConfig && activeStateConfig.primaryServices) {
@@ -1839,27 +1912,11 @@
           const title = (lang === "en") ? (item.titleEn || item.title) : (item.title || item.titleEn);
           const desc = (lang === "en") ? (item.descEn || item.desc) : (item.desc || item.descEn);
           
-          const isCentral = (item.govtType === 'central') || (
-            item.id === 'new-pan' ||
-            item.id === 'pan-correction' ||
-            item.id.startsWith('passport') ||
-            item.id.startsWith('aadhaar') ||
-            item.id.startsWith('pvc-aadhaar') ||
-            item.id.startsWith('voter') ||
-            item.id.startsWith('pf-') ||
-            item.id.startsWith('uan-') ||
-            item.id === 'resume-cv-builder' ||
-            item.category === 'global'
-          );
-
-          // State regional distance offset (Punjab home base is flat item.fee)
-          const isHomeBase = (!currentSelectedState || currentSelectedState === 'Punjab' || currentSelectedState === 'all');
-          const regionalOffset = isCentral ? 0 : (isHomeBase ? 0 : Math.max(0, (stateOffset || 40) - 40));
-          const totalFee = Number(item.fee) + regionalOffset;
+          const breakdown = computeStandardServiceFee(item.id, item.category, item.fee, currentSelectedState);
           const docsText = (item.docs && item.docs.length > 0) ? item.docs.join(' · ') : 'मूल पहचान व संबंधित दस्तावेज';
 
-          const stateDisplayName = (currentSelectedState === 'all') ? 'All States' : currentSelectedState;
-          const govBadge = isCentral
+          const stateDisplayName = (currentSelectedState === 'all') ? 'All India' : currentSelectedState;
+          const govBadge = breakdown.central
             ? `<span style="background:rgba(99,102,241,0.18); border:1px solid #6366f1; color:#c7d2fe; font-size:0.68rem; font-weight:700; padding:2px 8px; border-radius:999px;">🇮🇳 All India Service (केंद्रीय सेवा)</span>`
             : `<span style="background:rgba(245,158,11,0.15); border:1px solid #f59e0b; color:#fde68a; font-size:0.68rem; font-weight:700; padding:2px 8px; border-radius:999px;">🏛️ राज्य सेवा (${stateDisplayName})</span>`;
 
@@ -1882,20 +1939,13 @@
 
             <div class="service-footer" style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; margin-top: auto; border-top: 1px solid rgba(255,255,255,0.08);">
               <div class="service-fee" style="text-align: left;">
-                <span style="font-size: 1.35rem; font-weight: 800; color: #38bdf8;">₹${totalFee}</span>
+                <span style="font-size: 1.35rem; font-weight: 800; color: #38bdf8;">₹${breakdown.grandTotal}</span>
                 <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 2px; line-height: 1.35;">
-                  ${(() => {
-                    const stPortFee = isCentral ? 0 : ((typeof stateFeeOffsets !== 'undefined' && stateFeeOffsets[currentSelectedState]) ? stateFeeOffsets[currentSelectedState] : 40);
-                    // Service charges over 100 are bundled into product/application package
-                    const rawServ = Number(item.serviceFee || 80);
-                    const visibleServ = (rawServ > 100) ? 80 : Math.min(rawServ, 80);
-                    const appPkg = totalFee - stPortFee - visibleServ;
-                    return `
-                      <span style="color: #cbd5e1;">आवेदन पैकेज: <strong style="color:#fff;">₹${appPkg}</strong></span>
-                      ${!isCentral ? ` · <span style="color: #7dd3fc;">राज्य: <strong>₹${stPortFee}</strong></span>` : ''}
-                      · <span style="color: #6ee7b7;">सुविधा शुल्क: <strong style="color: #10b981;">₹${visibleServ}</strong></span>
-                    `;
-                  })()}
+                  <span style="color: #cbd5e1;">आवेदन पैकेज: <strong style="color:#fff;">₹${breakdown.appPkg}</strong></span>
+                  ${breakdown.central 
+                    ? ` · <span style="color: #a5b4fc;">🇮🇳 केंद्रीय सेवा</span>` 
+                    : ` · <span style="color: #7dd3fc;">राज्य पोर्टल: <strong>₹${breakdown.stFee}</strong></span>`}
+                  · <span style="color: #6ee7b7;">सुविधा शुल्क: <strong style="color: #10b981;">₹${breakdown.visServ}</strong></span>
                 </div>
               </div>
               <button class="btn-apply-card" onclick="handleServiceApplyClick('${item.id}')" style="white-space: nowrap; padding: 9px 18px; font-weight: 700; border-radius: 8px;">
@@ -2254,16 +2304,14 @@
 
       function onCustModalStateChange() {
         const state = document.getElementById('custModalStateSelect').value;
-        const offset = stateFeeOffsets[state] || 0;
-        const finalFee = activeCustomizerBaseFee + offset;
-        document.getElementById('custModalFeeDisplay').textContent = `₹${finalFee}`;
+        const calc = computeStandardServiceFee(activeCustomizerSubId, activeCustomizerServiceKey, activeCustomizerBaseFee, state);
+        document.getElementById('custModalFeeDisplay').textContent = `₹${calc.grandTotal}`;
       }
 
       function updateCustomizerDocsAndFee(opt) {
         const state = document.getElementById('custModalStateSelect').value;
-        const offset = stateFeeOffsets[state] || 0;
-        const finalFee = opt.fee + offset;
-        document.getElementById('custModalFeeDisplay').textContent = `₹${finalFee}`;
+        const calc = computeStandardServiceFee(opt.id, activeCustomizerServiceKey, opt.fee, state);
+        document.getElementById('custModalFeeDisplay').textContent = `₹${calc.grandTotal}`;
 
         const docsList = document.getElementById('custModalDocsList');
         docsList.innerHTML = '';
@@ -4156,24 +4204,10 @@
       function recalculateFees() {
         const select = document.getElementById('selectedService');
         const selectedOpt = select && select.selectedIndex >= 0 ? select.options[select.selectedIndex] : null;
-        const sId = selectedOpt ? (selectedOpt.getAttribute('data-service-id') || '') : '';
+        const sId = selectedOpt ? (selectedOpt.getAttribute('data-sub-id') || selectedOpt.getAttribute('data-service-id') || '') : '';
         const sCat = selectedOpt ? (selectedOpt.getAttribute('data-cat') || '') : '';
 
         const serviceItem = (typeof servicesList !== 'undefined') ? servicesList.find(s => s.id === sId) : null;
-
-        // State-governed services check
-        const isCentralOnly = (
-          sId === 'new-pan' ||
-          sId === 'pan-correction' ||
-          sId.startsWith('passport') ||
-          sId.startsWith('aadhaar') ||
-          sId.startsWith('pvc-aadhaar') ||
-          sId.startsWith('voter') ||
-          sId.startsWith('pf-') ||
-          sId.startsWith('uan-') ||
-          sId === 'resume-cv-builder' ||
-          sCat === 'global'
-        );
 
         const appState = document.getElementById('applicantState') ? document.getElementById('applicantState').value : currentSelectedState;
         renderStateIntelligenceBadge(appState);
@@ -4185,13 +4219,15 @@
         else if (sId === 'permanent-dl-combo') basePackageFee = 1450;
         else if (sId === 'permanent-dl-heavy') basePackageFee = 1700;
         else if (sId === 'dl-international') basePackageFee = 1500;
-        else if (sId === 'passport-fresh') basePackageFee = 2500;
+        else if (sId === 'passport-fresh' || sId === 'passport-normal') basePackageFee = 2500;
         else if (sId === 'passport-tatkaal') basePackageFee = 3500;
+        else if (sId === 'passport-reissue') basePackageFee = 4500;
+        else if (sId === 'passport-pcc') basePackageFee = 800;
         else if (sId === 'pvc-aadhaar') basePackageFee = 100;
         else if (sId === 'aadhaar-mobile') basePackageFee = 75;
         else if (sId === 'aadhaar-bio') basePackageFee = 125;
-        else if (sId === 'aadhaar-update') basePackageFee = 100;
-        else if (sId === 'new-pan') basePackageFee = 200;
+        else if (sId === 'aadhaar-update' || sId === 'aadhaar-address') basePackageFee = 100;
+        else if (sId === 'new-pan' || sId === 'pan-new') basePackageFee = 200;
         else if (sId === 'pan-correction') basePackageFee = 180;
         else if (sId === 'traffic-challan') {
           const fineInp = document.getElementById('esevaChallanFineAmount');
@@ -4201,45 +4237,9 @@
           basePackageFee = currentSelectedSubtypeBasePrice;
         }
 
-        // State Portal Processing Fee:
-        let statePortalFee = 0;
-        let statePortalDesc = '';
-        const stateKey = (appState && appState !== 'all') ? appState : 'Punjab';
-
-        if (isCentralOnly) {
-          statePortalFee = 0;
-          statePortalDesc = '🇮🇳 केंद्रीय सेवा (राज्य शुल्क शून्य)';
-        } else {
-          statePortalFee = (typeof stateFeeOffsets !== 'undefined' && stateFeeOffsets[stateKey]) ? stateFeeOffsets[stateKey] : 40;
-          if (stateKey.toLowerCase().includes('punjab')) statePortalDesc = 'ਪੰਜਾਬ ਸੇਵਾ ਕੇਂਦਰ (Sewa Kendra)';
-          else if (stateKey.toLowerCase().includes('uttar pradesh')) statePortalDesc = 'e-District UP पोर्टल';
-          else if (stateKey.toLowerCase().includes('bihar')) statePortalDesc = 'बिहार RTPS ServicePlus';
-          else if (stateKey.toLowerCase().includes('haryana')) statePortalDesc = 'हरियाणा अंत्योदय सरल';
-          else if (stateKey.toLowerCase().includes('delhi')) statePortalDesc = 'Delhi e-District';
-          else statePortalDesc = `${stateKey} ई-डिस्ट्रिक्ट`;
-        }
-
-        // Distance offset for states outside home base (Punjab = ₹0 extra)
-        const isHomeBase = (!appState || appState.toLowerCase().includes('punjab') || appState === 'all');
-        const stateDistanceSurcharge = isCentralOnly ? 0 : (isHomeBase ? 0 : Math.max(0, (stateFeeOffsets[appState] || 50) - 40));
-
-        const grandTotal = basePackageFee ? (basePackageFee + stateDistanceSurcharge) : 0;
+        const breakdown = computeStandardServiceFee(sId, sCat, basePackageFee, appState);
+        const grandTotal = breakdown.grandTotal;
         currentBaseTotal = grandTotal;
-
-        // Customer-friendly service fee capping: visible service charge is strictly capped <= ₹100 (₹50 to ₹90).
-        // Any charge exceeding ₹100 is integrated directly into the core Application & Documentation Package.
-        let visibleServiceFee = 80;
-        if (grandTotal <= 100) {
-          visibleServiceFee = 50;
-        } else if (grandTotal <= 150) {
-          visibleServiceFee = 60;
-        } else if (grandTotal >= 3000) {
-          visibleServiceFee = 100;
-        } else {
-          visibleServiceFee = 80;
-        }
-
-        let applicationPackageFee = Math.max(0, grandTotal - statePortalFee - visibleServiceFee);
 
         // Update UI Elements with explicit numerical values
         const baseEl = document.getElementById('feeBreakdownBase');
@@ -4248,16 +4248,16 @@
         const servEl = document.getElementById('feeBreakdownService');
         const totalEl = document.getElementById('feeBreakdownTotal');
         
-        if (baseEl) baseEl.innerText = `₹${applicationPackageFee}`;
+        if (baseEl) baseEl.innerText = `₹${breakdown.appPkg}`;
         if (stateEl) {
-          stateEl.innerText = isCentralOnly ? `₹0 (All India)` : `₹${statePortalFee} (${statePortalDesc})`;
+          stateEl.innerText = breakdown.central ? `₹0 (All India)` : `₹${breakdown.stFee} (${breakdown.stDesc})`;
         }
         if (stateLbl) {
-          stateLbl.innerText = isCentralOnly 
+          stateLbl.innerText = breakdown.central 
             ? `🇮🇳 राज्य पोर्टल शुल्क (केंद्रीय सेवा):` 
-            : `🌐 ${stateKey} सेवा केंद्र / ई-डिस्ट्रिक्ट पोर्टल शुल्क:`;
+            : `🌐 ${appState || 'राज्य'} सेवा केंद्र / ई-डिस्ट्रिक्ट पोर्टल शुल्क:`;
         }
-        if (servEl) servEl.innerText = `₹${visibleServiceFee}`;
+        if (servEl) servEl.innerText = `₹${breakdown.visServ}`;
         if (totalEl) totalEl.innerText = `₹${grandTotal}`;
 
         // Live calculation formula note
@@ -4273,15 +4273,15 @@
         }
         if (formulaNoteEl) {
           formulaNoteEl.innerText = grandTotal 
-            ? (isCentralOnly 
-                ? `(📦 आवेदन पैकेज ₹${applicationPackageFee} + सुविधा शुल्क ₹${visibleServiceFee} = कुल देय ₹${grandTotal})`
-                : `(📦 आवेदन पैकेज ₹${applicationPackageFee} + ${statePortalDesc} ₹${statePortalFee} + सुविधा शुल्क ₹${visibleServiceFee} = कुल देय ₹${grandTotal})`)
+            ? (breakdown.central 
+                ? `(📦 आवेदन पैकेज ₹${breakdown.appPkg} + सुविधा शुल्क ₹${breakdown.visServ} = कुल देय ₹${grandTotal})`
+                : `(📦 आवेदन पैकेज ₹${breakdown.appPkg} + ${breakdown.stDesc} ₹${breakdown.stFee} + सुविधा शुल्क ₹${breakdown.visServ} = कुल देय ₹${grandTotal})`)
             : '';
         }
 
-        const stateNotice = (isCentralOnly || !stateDistanceSurcharge)
+        const stateNotice = breakdown.central
           ? ''
-          : ` (${appState} राज्य प्रोसेसिंग +₹${stateDistanceSurcharge} सम्मिलित)`;
+          : ` (${appState} राज्य पोर्टल शुल्क ₹${breakdown.stFee} सम्मिलित)`;
 
         if (currentPaymentMethod === 'upi') {
           document.getElementById('displayTotalFee').innerText = grandTotal ? `₹${grandTotal}` : '₹0';
@@ -4309,7 +4309,6 @@
         if (rzpInclusive) rzpInclusive.innerText = `₹${Math.round(grandTotal * 1.02)}`;
       }
 
-      
       let activeRazorpayKey = null;
       async function initRazorpayKey() {
         try {

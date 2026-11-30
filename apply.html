@@ -582,21 +582,21 @@
             </div>
 
             <!-- Granular Transparent Price Breakdown Box -->
-            <div id="applyFeeBreakdownBox" style="background:rgba(15, 23, 42, 0.6); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px; margin-bottom:14px; font-size:0.83rem; line-height:1.6;">
-              <div style="display:flex; justify-content:space-between; color:#cbd5e1;">
-                <span>मूल रजिस्ट्रेशन व आवेदन शुल्क (Base Application Fee):</span>
+            <div id="applyFeeBreakdownBox" style="background:rgba(15, 23, 42, 0.7); border:1px solid rgba(245, 158, 11, 0.25); border-radius:10px; padding:12px; margin-bottom:14px; font-size:0.83rem; line-height:1.6;">
+              <div style="display:flex; justify-content:space-between; color:#cbd5e1; margin-bottom:3px;">
+                <span id="applyFeeBaseLabel">📦 दस्तावेज़, स्लॉट व अधिकृत आवेदन पैकेज:</span>
                 <strong id="applyFeeBase" style="color:#fff;">₹0</strong>
               </div>
-              <div style="display:flex; justify-content:space-between; color:#cbd5e1;">
-                <span id="applyFeeStateLabel">राज्य पोर्टल व प्रोसेसिंग शुल्क (State Portal Charges):</span>
-                <strong id="applyFeeState" style="color:#38bdf8;">+₹0</strong>
+              <div style="display:flex; justify-content:space-between; color:#cbd5e1; margin-bottom:3px;">
+                <span id="applyFeeStateLabel">🌐 राज्य पोर्टल व प्रोसेसिंग शुल्क:</span>
+                <strong id="applyFeeState" style="color:#38bdf8;">₹0</strong>
               </div>
-              <div style="display:flex; justify-content:space-between; color:#cbd5e1;">
-                <span>सत्यापन व डिजिटल सर्विस चार्ज (Service &amp; Verification):</span>
-                <strong id="applyFeeService" style="color:#10b981;">+₹50</strong>
+              <div style="display:flex; justify-content:space-between; color:#cbd5e1; margin-bottom:3px;">
+                <span id="applyFeeServiceLabel">⚡ शान साइबर कैफे फ़ाइलिंग व सुविधा शुल्क:</span>
+                <strong id="applyFeeService" style="color:#10b981;">₹0</strong>
               </div>
               <div style="display:flex; justify-content:space-between; padding-top:6px; margin-top:6px; border-top:1px dashed rgba(255,255,255,0.15); font-weight:700;">
-                <span style="color:#fbbf24;">कुल शुद्ध देय शुल्क (Total All-Inclusive Amount):</span>
+                <span style="color:#fbbf24;">कुल शुद्ध देय शुल्क (Total Grand Amount):</span>
                 <strong id="applyFeeTotal" style="color:var(--eseva-gold); font-size:1.05rem;">₹0</strong>
               </div>
             </div>
@@ -2462,6 +2462,7 @@
 
       // State-wise Portal Processing Fee Offsets (Every state has min +₹50, scaling up to +₹150 and +₹200)
       const stateFeeOffsets = {
+        "all": 40,
         // Tier 1: Home Base (Punjab) - Local Sewa Kendra & Saanjh facilitation
         "Punjab": 40,
 
@@ -2505,9 +2506,85 @@
         "Dadra and Nagar Haveli and Daman and Diu": 70,
         "Andaman and Nicobar": 80,
         "Lakshadweep": 80,
-        "all": 50,
         "other": 60
       };
+
+      function isCentralGovtService(serviceId, category = '') {
+        const sid = (serviceId || '').toLowerCase();
+        const cat = (category || '').toLowerCase();
+        return (
+          sid === 'new-pan' ||
+          sid === 'pan-new' ||
+          sid === 'pan-correction' ||
+          sid.startsWith('passport') ||
+          sid.startsWith('aadhaar') ||
+          sid.startsWith('pvc-aadhaar') ||
+          sid.startsWith('voter') ||
+          sid.startsWith('pf-') ||
+          sid.startsWith('uan-') ||
+          sid === 'resume-cv-builder' ||
+          cat === 'global'
+        );
+      }
+
+      function computeStandardServiceFee(serviceId, category, basePrice, stateName) {
+        const central = isCentralGovtService(serviceId, category);
+        const stKey = (stateName && stateName !== 'all') ? stateName : 'Punjab';
+        
+        let stFee = 0;
+        let stDesc = '';
+        if (central) {
+          stFee = 0;
+          stDesc = '🇮🇳 केंद्रीय सेवा (All India)';
+        } else {
+          stFee = (typeof stateFeeOffsets !== 'undefined' && stateFeeOffsets[stKey]) ? stateFeeOffsets[stKey] : 40;
+          const sLower = stKey.toLowerCase();
+          if (sLower.includes('punjab')) stDesc = 'ਪੰਜਾਬ ਸੇਵਾ ਕੇਂਦਰ (Sewa Kendra)';
+          else if (sLower.includes('uttar pradesh')) stDesc = 'e-District UP पोर्टल';
+          else if (sLower.includes('bihar')) stDesc = 'बिहार RTPS ServicePlus';
+          else if (sLower.includes('haryana')) stDesc = 'हरियाणा अंत्योदय सरल';
+          else if (sLower.includes('delhi')) stDesc = 'Delhi e-District';
+          else if (sLower.includes('rajasthan')) stDesc = 'राजस्थान ई-मित्र';
+          else if (sLower.includes('chandigarh')) stDesc = 'चंडीगढ़ जन संपर्क';
+          else stDesc = `${stKey} ई-डिस्ट्रिक्ट पोर्टल`;
+        }
+
+        const base = Number(basePrice) || 0;
+        const regionalOffset = central ? 0 : Math.max(0, stFee - 40);
+        const grandTotal = base + regionalOffset;
+
+        // Service fee capping: strictly <= 100, no negative, no exorbitant charge
+        let visServ = 80;
+        if (grandTotal <= 50) {
+          visServ = Math.max(10, Math.floor(grandTotal * 0.35));
+        } else if (grandTotal <= 100) {
+          visServ = (grandTotal < 80) ? 40 : 50;
+        } else if (grandTotal <= 150) {
+          visServ = 50;
+        } else if (grandTotal <= 300) {
+          visServ = 60;
+        } else if (grandTotal >= 3000) {
+          visServ = 90;
+        } else {
+          visServ = 80;
+        }
+
+        const maxServ = (grandTotal > stFee) ? Math.max(10, grandTotal - stFee) : 0;
+        if (visServ > maxServ) {
+          visServ = maxServ;
+        }
+
+        const appPkg = Math.max(0, grandTotal - stFee - visServ);
+
+        return {
+          grandTotal,
+          appPkg,
+          stFee,
+          stDesc,
+          visServ,
+          central
+        };
+      }
 
       let activeRazorpayKey = null;
       async function initRazorpayKey() {
@@ -2797,6 +2874,8 @@
           else basePackageFee = 900;
         } else if (activeSubService.id === 'passport-normal' || activeSubService.alias === 'passport-fresh') {
           basePackageFee = 2500;
+        } else if (activeSubService.id === 'passport-tatkaal') {
+          basePackageFee = 3500;
         } else if (activeSubService.id === 'aadhaar-address') {
           basePackageFee = 100;
         } else if (activeSubService.id === 'traffic-challan') {
@@ -2811,53 +2890,12 @@
           basePackageFee = 180;
         }
 
-        // State-governed services check
-        const isCentralOnly = (
-          activeSubService.id === 'pan-new' ||
-          activeSubService.id === 'pan-correction' ||
-          activeSubService.id.startsWith('passport') ||
-          activeSubService.id.startsWith('aadhaar') ||
-          activeSubService.id.startsWith('pvc-aadhaar') ||
-          activeSubService.id.startsWith('voter') ||
-          activeSubService.id.startsWith('pf-') ||
-          activeSubService.id.startsWith('uan-') ||
-          activeSubService.id === 'resume-cv-builder' ||
-          currentCategory === 'global'
-        );
-
         const stateEl = document.getElementById('applicantState');
         const chosenState = stateEl ? stateEl.value : (localStorage.getItem('userDetectedState') || 'Punjab');
         if (typeof renderStateIntelligenceBadge === 'function') renderStateIntelligenceBadge(chosenState);
 
-        let statePortalFee = 0;
-        let statePortalDesc = '';
-        const stateKey = (chosenState && chosenState !== 'all') ? chosenState : 'Punjab';
-
-        if (isCentralOnly) {
-          statePortalFee = 0;
-          statePortalDesc = '🇮🇳 केंद्रीय सेवा (राज्य शुल्क शून्य)';
-        } else {
-          statePortalFee = (typeof stateFeeOffsets !== 'undefined' && stateFeeOffsets[stateKey]) ? stateFeeOffsets[stateKey] : 40;
-          if (stateKey.toLowerCase().includes('punjab')) statePortalDesc = 'ਪੰਜਾਬ ਸੇਵਾ ਕੇਂਦਰ (Sewa Kendra)';
-          else if (stateKey.toLowerCase().includes('uttar pradesh')) statePortalDesc = 'e-District UP पोर्टल';
-          else if (stateKey.toLowerCase().includes('bihar')) statePortalDesc = 'बिहार RTPS ServicePlus';
-          else if (stateKey.toLowerCase().includes('haryana')) statePortalDesc = 'हरियाणा अंत्योदय सरल';
-          else if (stateKey.toLowerCase().includes('delhi')) statePortalDesc = 'Delhi e-District';
-          else statePortalDesc = `${stateKey} ई-डिस्ट्रिक्ट`;
-        }
-
-        const isHomeBase = (!chosenState || chosenState.toLowerCase().includes('punjab') || chosenState === 'all');
-        const stateDistanceSurcharge = isCentralOnly ? 0 : (isHomeBase ? 0 : Math.max(0, (stateFeeOffsets[chosenState] || 50) - 40));
-        const totalBaseFee = basePackageFee + stateDistanceSurcharge;
-
-        // Capping visible service charge <= ₹100
-        let visibleServiceFee = 80;
-        if (totalBaseFee <= 100) visibleServiceFee = 50;
-        else if (totalBaseFee <= 150) visibleServiceFee = 60;
-        else if (totalBaseFee >= 3000) visibleServiceFee = 100;
-        else visibleServiceFee = 80;
-
-        let applicationPackageFee = Math.max(0, totalBaseFee - statePortalFee - visibleServiceFee);
+        const breakdown = computeStandardServiceFee(activeSubService.id, currentCategory, basePackageFee, chosenState);
+        const totalBaseFee = breakdown.grandTotal;
 
         // Update transparent breakdown box elements
         const applyBase = document.getElementById('applyFeeBase');
@@ -2866,37 +2904,41 @@
         const applyServ = document.getElementById('applyFeeService');
         const applyTot = document.getElementById('applyFeeTotal');
 
-        if (applyBase) applyBase.innerText = "₹" + applicationPackageFee;
+        if (applyBase) applyBase.innerText = "₹" + breakdown.appPkg;
         if (applyState) {
-          applyState.innerText = isCentralOnly ? "₹0 (All India)" : `₹${statePortalFee} (${statePortalDesc})`;
+          applyState.innerText = breakdown.central ? "₹0 (All India)" : `₹${breakdown.stFee} (${breakdown.stDesc})`;
         }
         if (applyStateLbl) {
-          applyStateLbl.innerText = isCentralOnly 
+          applyStateLbl.innerText = breakdown.central 
             ? "🇮🇳 राज्य पोर्टल शुल्क (केंद्रीय सेवा):" 
-            : `🌐 ${stateKey} सेवा केंद्र / ई-डिस्ट्रिक्ट पोर्टल शुल्क:`;
+            : `🌐 ${chosenState || 'राज्य'} सेवा केंद्र / ई-डिस्ट्रिक्ट पोर्टल शुल्क:`;
         }
-        if (applyServ) applyServ.innerText = "₹" + visibleServiceFee;
+        if (applyServ) applyServ.innerText = "₹" + breakdown.visServ;
         if (applyTot) applyTot.innerText = "₹" + totalBaseFee;
 
-        const stateNotice = isCentralOnly 
+        const stateNotice = breakdown.central 
           ? " (केंद्रीय/अखिल भारतीय सेवा - कोई राज्य अतिरिक्त शुल्क नहीं)"
-          : (" (" + stateKey + " राज्य पोर्टल शुल्क ₹" + statePortalFee + " सम्मिलित)");
+          : (" (" + chosenState + " राज्य पोर्टल शुल्क ₹" + breakdown.stFee + " सम्मिलित)");
 
         if (currentPayMethod === 'upi') {
           document.getElementById('topFeeBadge').textContent = "₹" + totalBaseFee;
           document.getElementById('paymentPayableFee').textContent = "₹" + totalBaseFee;
           document.getElementById('gatewayFeeNote').textContent = "UPI भुगतान 100% फ्री है (0% अतिरिक्त शुल्क)" + stateNotice;
           
-          // Update QR Code
-          const qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=" + encodeURIComponent("upi://pay?pa=kuzu@ptyes&pn=Shan%20Cyber%20Cafe&am=" + totalBaseFee + "&cu=INR&tn=" + encodeURIComponent(activeSubService.name + " - " + chosenState));
-          document.getElementById('upiDynamicQr').src = qrUrl;
+          // Update QR Code Amount
+          const qrImg = document.getElementById('applyUpiQrCode');
+          if (qrImg && totalBaseFee > 0) {
+            const upiUrl = `upi://pay?pa=kuzu@ptyes&pn=Shan%20Cyber%20Cafe&am=${totalBaseFee}&cu=INR&tn=${encodeURIComponent(activeSubService.name + ' - ' + chosenState)}`;
+            qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(upiUrl)}`;
+          }
         } else {
-          const surcharge = Math.round(totalBaseFee * 0.02);
-          const totalWithSurcharge = totalBaseFee + surcharge;
-          document.getElementById('topFeeBadge').textContent = "₹" + totalWithSurcharge;
-          document.getElementById('paymentPayableFee').textContent = "₹" + totalWithSurcharge;
-          document.getElementById('gatewayFeeNote').textContent = "Razorpay: कुल देय राशि ₹" + totalBaseFee + stateNotice + " + 2% गेटवे शुल्क ₹" + surcharge + " = ₹" + totalWithSurcharge;
-          document.getElementById('rzpPayableText').textContent = "₹" + totalWithSurcharge;
+          const rzpSurcharge = Math.round(totalBaseFee * 0.02);
+          const rzpTotal = totalBaseFee + rzpSurcharge;
+          document.getElementById('topFeeBadge').textContent = "₹" + rzpTotal;
+          document.getElementById('paymentPayableFee').textContent = "₹" + rzpTotal;
+          document.getElementById('rzpTotalInclusive').textContent = "₹" + rzpTotal;
+          document.getElementById('btnRzpPayText').textContent = "₹" + rzpTotal;
+          document.getElementById('gatewayFeeNote').textContent = "Razorpay 2% गेटवे शुल्क (+₹" + rzpSurcharge + ") सम्मिलित" + stateNotice;
         }
       }
 
