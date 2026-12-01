@@ -1,5 +1,24 @@
-const CACHE = "arrai-shell-v5";
-const SHELL = ["/", "/index.html", "/style.css", "/script.js", "/lib/arrai-core.js", "/makima-core.html", "/makima-core.js", "/manifest.webmanifest", "/assets/app-icon.svg"];
+const CACHE = "arrai-shell-v6";
+const SHELL = [
+  "/",
+  "/index.html",
+  "/dm.html",
+  "/community.html",
+  "/profile.html",
+  "/stories.html",
+  "/esewa.html",
+  "/payments.html",
+  "/style.css",
+  "/script.js",
+  "/supabase.js",
+  "/lib/arrai-core.js",
+  "/makima-core.html",
+  "/makima-core.js",
+  "/manifest.webmanifest",
+  "/assets/app-icon.svg",
+  "/assets/icon-192.png",
+  "/assets/icon-512.png"
+];
 self.addEventListener("install", (event) => event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (event) =>
   event.waitUntil(

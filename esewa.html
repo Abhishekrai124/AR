@@ -164,7 +164,7 @@
       }
       .services-card-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
         gap: 16px;
         margin-bottom: 36px;
       }
@@ -282,6 +282,15 @@
         .app-form-grid {
           grid-template-columns: 1fr;
         }
+        .form-section-container {
+          padding: 20px 14px;
+        }
+        .payment-card-box {
+          padding: 14px;
+        }
+        .modal-box {
+          padding: 20px 16px;
+        }
       }
       .form-group-full {
         grid-column: 1 / -1;
@@ -332,11 +341,12 @@
       }
       .payment-method-tabs {
         display: flex;
+        flex-wrap: wrap;
         gap: 10px;
         margin: 14px 0;
       }
       .payment-tab-btn {
-        flex: 1;
+        flex: 1 1 130px;
         padding: 12px;
         border-radius: 8px;
         border: 1px solid var(--eseva-border);

@@ -54,9 +54,18 @@
       }
       .bank-dashboard-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
         gap: 24px;
         margin: 32px auto;
+      }
+      @media (max-width: 680px) {
+        .bank-hero {
+          padding: 22px 18px;
+          margin: 18px auto;
+        }
+        .bank-card {
+          padding: 20px 16px;
+        }
       }
       .bank-card {
         background: rgba(22, 34, 56, 0.85);

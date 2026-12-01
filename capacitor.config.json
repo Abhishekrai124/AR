@@ -1,0 +1,18 @@
+{
+  "appId": "in.arrai.app",
+  "appName": "Arrai",
+  "webDir": ".",
+  "server": {
+    "url": "https://www.arrai.in",
+    "cleartext": false,
+    "allowNavigation": ["www.arrai.in", "arrai.in", "*.supabase.co", "checkout.razorpay.com"]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0f172a"
+  },
+  "ios": {
+    "backgroundColor": "#0f172a",
+    "contentInset": "automatic"
+  }
+}

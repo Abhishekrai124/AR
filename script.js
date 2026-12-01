@@ -36,6 +36,10 @@ if (location.pathname.endsWith("/") || location.pathname.endsWith("index.html"))
   }
 }
 if (!document.querySelector('link[rel="manifest"]')) { const manifest = document.createElement("link"); manifest.rel = "manifest"; manifest.href = "/manifest.webmanifest"; document.head.append(manifest); }
+const appleIcon = document.querySelector('link[rel="apple-touch-icon"]') || document.createElement("link");
+appleIcon.rel = "apple-touch-icon";
+appleIcon.href = "/assets/apple-touch-icon.png";
+if (!appleIcon.isConnected) document.head.append(appleIcon);
 window.addEventListener("beforeinstallprompt", (event) => { event.preventDefault(); deferredInstallPrompt = event; document.querySelectorAll("[data-install-app]").forEach((item) => item.hidden = false); });
 const installApp = async () => { if (!deferredInstallPrompt) return cuteNotice("Browser menu se ‘Add to Home screen’ choose karein.", "warning"); deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; };
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
