@@ -30,23 +30,26 @@
         z-index: 100;
       }
       header nav.open {
-        display: flex !important;
+        display: flex;
         flex-direction: column;
         position: absolute;
-        top: 100%;
-        left: 16px;
-        right: 16px;
+        top: calc(100% + 8px);
+        left: 0;
+        right: 0;
+        max-width: none;
+        max-height: min(72vh, 520px);
+        overflow-y: auto;
         background: rgba(15, 23, 42, 0.98);
         border: 1px solid var(--eseva-gold);
-        border-radius: 14px;
-        padding: 16px;
+        border-radius: 16px;
+        padding: 14px;
         box-shadow: 0 16px 36px rgba(0,0,0,0.6);
-        gap: 10px;
+        gap: 4px;
         backdrop-filter: blur(16px);
       }
       header nav.open a {
         padding: 10px 14px;
-        font-size: 0.95rem;
+        font-size: 0.9rem;
         border-radius: 8px;
         display: block;
       }
@@ -478,7 +481,6 @@
         <a href="community.html">Community</a>
         <a href="track.html" style="color:#38bdf8; font-weight:700;">🔍 ट्रैक स्टेटस</a>
         <a href="resume.html" style="color:#fde68a; font-weight:700;">📄 CV/रिज़्यूमे (₹20)</a>
-        <a href="owner.html">Owner Studio</a>
         <a href="contact.html">Contact</a>
         <a href="auth.html">Login</a>
       </nav>
@@ -1393,12 +1395,6 @@
     <script src="supabase.js"></script>
     <script src="script.js"></script>
     <script>
-      // Responsive Mobile Navigation Drawer Toggle
-      document.querySelector("#mobileMenuToggle")?.addEventListener("click", () => {
-        const nav = document.querySelector("#mainNav");
-        nav?.classList.toggle("open");
-      });
-
       // State-Adaptive Multilingual Configuration & State Mapping
       const stateConfigMap = {
         "all": {

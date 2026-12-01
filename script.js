@@ -40,36 +40,48 @@ window.addEventListener("beforeinstallprompt", (event) => { event.preventDefault
 const installApp = async () => { if (!deferredInstallPrompt) return cuteNotice("Browser menu se ‘Add to Home screen’ choose karein.", "warning"); deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; };
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 if (nav && !nav.querySelector("[data-install-app]")) { const install = document.createElement("button"); install.type = "button"; install.dataset.installApp = "true"; install.className = "nav-install"; install.textContent = "Install app"; install.hidden = true; install.addEventListener("click", installApp); nav.append(install); }
-if (nav && !nav.querySelector('[href="chess.html"]')) {
-  const chessLink = document.createElement("a");
-  chessLink.href = "chess.html";
-  chessLink.textContent = "Chess";
-  const contact = nav.querySelector('[href="contact.html"]');
-  nav.insertBefore(chessLink, contact);
-}
-if (nav && !nav.querySelector('[href="community.html"]')) {
-  const communityLink = document.createElement("a");
-  communityLink.href = "community.html";
-  communityLink.textContent = "Community";
-  const authLink = nav.querySelector('[href="auth.html"]');
-  nav.insertBefore(communityLink, authLink || null);
-}
-if (nav && !nav.querySelector('[href="dm.html"]')) {
-  const dmLink = document.createElement("a");
-  dmLink.href = "/dm";
-  dmLink.textContent = "DM";
-  const communityLink = nav.querySelector('[href="community.html"]');
-  communityLink?.after(dmLink);
-}
-if (nav && !nav.querySelector('[href="payments.html"]')) {
-  const paymentsLink = document.createElement("a");
-  paymentsLink.href = "payments.html";
-  paymentsLink.textContent = "Wallet";
-  const authLink = nav.querySelector('[href="auth.html"]');
-  nav.insertBefore(paymentsLink, authLink || null);
-}
-nav?.querySelector('[href="payments.html"]')?.replaceChildren(document.createTextNode("Wallet"));
-if (nav && !nav.querySelector('[href="music.html"]')) { const musicLink = document.createElement("a"); musicLink.href = "music.html"; musicLink.textContent = "Music"; const homeLink = nav.querySelector('[href="index.html"]'); homeLink?.after(musicLink); }
+const syncSiteNavigation = () => {
+  if (!nav || !nav.querySelector('[href="community.html"], [href="projects.html"]')) return;
+  const siteNavItems = [
+    { href: "index.html", label: "Home" },
+    { href: "esewa.html", label: "शान ई-सेवा", style: "color:#f59e0b; font-weight:700;" },
+    { href: "detective.html", label: "Detective Agency" },
+    { href: "payments.html", label: "Wallet" },
+    { href: "netbanking.html", label: "Net Banking" },
+    { href: "stories.html", label: "Stories & Lore" },
+    { href: "projects.html", label: "Work" },
+    { href: "music.html", label: "Music" },
+    { href: "community.html", label: "Community" },
+    { href: "/dm", match: '[href="dm.html"], [href="/dm"]', label: "DM" },
+    { href: "about.html", label: "About" },
+    { href: "chess.html", label: "Chess" },
+    { href: "contact.html", label: "Contact" },
+  ];
+  let prev = null;
+  for (const item of siteNavItems) {
+    let link = nav.querySelector(item.match || `[href="${item.href}"]`);
+    if (!link) {
+      link = document.createElement("a");
+      link.href = item.href;
+      link.textContent = item.label;
+      if (item.style) link.setAttribute("style", item.style);
+      if (prev) prev.after(link);
+      else nav.insertBefore(link, nav.querySelector('[href="auth.html"], .nav-install, .nav-account, .nav-logout'));
+    } else if (item.href === "payments.html" || item.href === "/dm") {
+      link.textContent = item.label;
+    }
+    prev = link;
+  }
+  if (!nav.querySelector("a.active")) {
+    const slug = (location.pathname.split("/").pop() || "index").replace(/\.html$/, "") || "index";
+    const activeMatch = [...nav.querySelectorAll("a[href]")].find((a) => {
+      const target = a.getAttribute("href").split("?")[0].split("#")[0].replace(/^\//, "").replace(/\.html$/, "");
+      return target === slug;
+    });
+    activeMatch?.classList.add("active");
+  }
+};
+syncSiteNavigation();
 const ownerEmail = "abhishekrai6897@gmail.com";
 const avatarFallback = (name) => `https://ui-avatars.com/api/?name=${encodeURIComponent(name || "AR")}&background=38bdf8&color=0f172a&bold=true`;
 const makeAccountLink = (user, profile = {}) => {
@@ -146,26 +158,57 @@ const updateNavigationForUser = ({ isAuthenticated, user }) => {
 };
 if (window.arraiAuth) window.arraiAuth.then(updateNavigationForUser).catch(() => updateNavigationForUser({ isAuthenticated: false }));
 else updateNavigationForUser({ isAuthenticated: false });
-const communityPreview = document.querySelector("#communityPreview");
-if (communityPreview && window.arraiAuth) {
-  window.arraiAuth.then(async ({ isAuthenticated, user }) => {
-    if (!isAuthenticated) return;
-    const { data } = await window.arraiSupabase.from("posts").select("body, image_url, created_at, author_id, profiles!posts_author_id_fkey(display_name, username, privacy)").order("created_at", { ascending: false }).limit(12);
-    const post = data?.find((item) => item.author_id === user.id || item.profiles?.privacy !== "private");
-    if (!post) return;
-    const safe = (value) => { const element = document.createElement("div"); element.textContent = value || ""; return element.innerHTML; };
-    document.querySelector("#communityPreviewPost").innerHTML = `<p class="eyebrow">@${safe(post.profiles?.username || "member")} · ${new Date(post.created_at).toLocaleDateString()}</p><h3>${safe(post.profiles?.display_name || "AR member")}</h3><p>${safe(post.body)}</p>${post.image_url ? `<img class="post-image" src="${safe(post.image_url)}" alt="Community post" />` : ""}`;
-    communityPreview.hidden = false;
-  }).catch(() => {});
-}
-// Public home feed: visitors can read public updates; publishing remains login-only.
-if (communityPreview && window.arraiSupabase) window.arraiSupabase.from("posts").select("body, image_url, created_at, profiles!posts_author_id_fkey(display_name, username, privacy)").eq("profiles.privacy", "public").order("created_at", { ascending: false }).limit(8).then(({ data: posts }) => { if (!posts?.length) return; const safe = (value) => { const e=document.createElement("div"); e.textContent=value||""; return e.innerHTML; }; document.querySelector("#communityPreviewPost").innerHTML = posts.map(post => `<article class="home-update"><p class="eyebrow">@${safe(post.profiles?.username || "member")} · ${new Date(post.created_at).toLocaleDateString()}</p><h3>${safe(post.profiles?.display_name || "AR member")}</h3><p>${safe(post.body)}</p>${post.image_url ? `<img class="post-image" src="${safe(post.image_url)}" alt="Community update" />` : ""}</article>`).join(""); communityPreview.hidden = false; }).catch(() => {});
-if (button && nav)
-  button.addEventListener("click", () => {
-    const open = nav.classList.toggle("open");
-    button.setAttribute("aria-expanded", open);
-    button.textContent = open ? "×" : "☰";
+window.hideBrokenImages = (root = document) => {
+  root.querySelectorAll("img.post-image, .profile-page-posts img, .profile-posts img").forEach((img) => {
+    if (img.dataset.errorBound) return;
+    img.dataset.errorBound = "1";
+    const hide = () => img.remove();
+    if (img.complete && img.naturalWidth === 0) hide();
+    else img.addEventListener("error", hide, { once: true });
   });
+};
+const communityPreview = document.querySelector("#communityPreview");
+if (communityPreview && window.arraiSupabase) {
+  const loadCommunityPreview = async () => {
+    const auth = window.arraiAuth ? await window.arraiAuth.catch(() => ({ isAuthenticated: false })) : { isAuthenticated: false };
+    const { data: posts } = await window.arraiSupabase
+      .from("posts")
+      .select("body, image_url, created_at, author_id, profiles!posts_author_id_fkey(display_name, username, privacy)")
+      .order("created_at", { ascending: false })
+      .limit(16);
+    const visiblePosts = (posts || [])
+      .filter((item) => item.profiles?.privacy === "public" || (auth.isAuthenticated && item.author_id === auth.user?.id))
+      .slice(0, 8);
+    if (!visiblePosts.length) return;
+    const safe = (value) => { const e = document.createElement("div"); e.textContent = value || ""; return e.innerHTML; };
+    const container = document.querySelector("#communityPreviewPost");
+    if (!container) return;
+    container.innerHTML = visiblePosts.map((post) => {
+      const imageUrl = String(post.image_url || "").trim();
+      return `<article class="home-update"><p class="eyebrow">@${safe(post.profiles?.username || "member")} · ${new Date(post.created_at).toLocaleDateString()}</p><h3>${safe(post.profiles?.display_name || "AR member")}</h3><p>${safe(post.body)}</p>${imageUrl ? `<img class="post-image" src="${safe(imageUrl)}" alt="Community update" />` : ""}</article>`;
+    }).join("");
+    window.hideBrokenImages(container);
+    communityPreview.hidden = false;
+  };
+  loadCommunityPreview().catch(() => {});
+}
+if (button && nav) {
+  const setMenuOpen = (open) => {
+    nav.classList.toggle("open", open);
+    button.setAttribute("aria-expanded", String(open));
+    button.textContent = open ? "×" : "☰";
+  };
+  button.addEventListener("click", () => setMenuOpen(!nav.classList.contains("open")));
+  nav.addEventListener("click", (event) => {
+    if (event.target.closest("a")) setMenuOpen(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && nav.classList.contains("open")) setMenuOpen(false);
+  });
+  document.addEventListener("click", (event) => {
+    if (nav.classList.contains("open") && !event.target.closest("header")) setMenuOpen(false);
+  });
+}
 
 const arraiMakimaReady = new Promise((resolve) => {
   const coreScript = document.createElement("script");
