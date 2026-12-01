@@ -451,8 +451,9 @@ const trackCaseForm = document.querySelector("#trackCaseForm");
 const trackCaseInput = document.querySelector("#trackCaseInput");
 const trackResultBox = document.querySelector("#trackResultBox");
 
-function renderTrackResult(c) {
+function renderTrackResult(items) {
   if (!trackResultBox) return;
+  const list = Array.isArray(items) ? items : [items];
 
   const stages = [
     ["case_received", "Case Received"],
@@ -461,21 +462,32 @@ function renderTrackResult(c) {
     ["report_ready", "Final Report Ready"]
   ];
 
-  const currentIdx = stages.findIndex(([k]) => k === c.progressStage || k === c.status) || 0;
-
   trackResultBox.hidden = false;
-  trackResultBox.innerHTML = `
-    <div class="track-card">
+  trackResultBox.innerHTML = list.map((c) => {
+    const idx = stages.findIndex(([k]) => k === c.progressStage || k === c.status);
+    const currentIdx = idx >= 0 ? idx : 0;
+    const timelineItems = Array.isArray(c.timeline) && c.timeline.length
+      ? `<div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--line);">
+           <p style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--sky); margin:0 0 8px;">Recent Updates</p>
+           <ul style="list-style:none; padding:0; margin:0; display:grid; gap:8px; font-size:0.8rem;">
+             ${c.timeline.slice(-5).reverse().map((ev) => `<li style="padding:8px 10px; background:rgba(15,23,42,0.5); border-radius:8px;"><strong>${escapeHtml(ev.title)}</strong> <small style="color:var(--muted); margin-left:6px;">${new Date(ev.created_at).toLocaleDateString()}</small>${ev.detail ? `<p style="margin:4px 0 0; color:var(--muted);">${escapeHtml(ev.detail)}</p>` : ""}</li>`).join("")}
+           </ul>
+         </div>`
+      : "";
+    const hasLocalPdf = getStoredClientCases().some((x) => x.caseNumber === c.caseNumber);
+    const locStr = [c.city, c.state, c.country].filter(Boolean).join(", ") || "Confidential";
+
+    return `
+    <div class="track-card" style="margin-bottom:16px;">
       <div class="track-header">
         <div>
           <span class="case-kicker" style="color:var(--sky); font-weight:700;">LIVE INVESTIGATION STATUS</span>
           <h3 style="margin:4px 0 2px;">Case Tracking ID: <span style="color:#fff;">${escapeHtml(c.caseNumber)}</span></h3>
-          <p style="color:var(--muted); font-size:0.85rem; margin:0;">Client: ${escapeHtml(c.name)} · ${escapeHtml(c.service || c.caseCategory)}</p>
+          <p style="color:var(--muted); font-size:0.85rem; margin:0;">Client: ${escapeHtml(c.name || "Verified Client")} · ${escapeHtml(c.service || c.caseCategory || "Investigation")}</p>
         </div>
-        <span class="dossier-stamp" style="font-size:0.8rem; padding:4px 10px;">${escapeHtml(c.timing || "CONFIDENTIAL")}</span>
+        <span class="dossier-stamp" style="font-size:0.8rem; padding:4px 10px;">${escapeHtml(c.timing || c.status || "ACTIVE")}</span>
       </div>
 
-      <!-- Investigation Progress Bar -->
       <div style="margin: 20px 0;">
         <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.75rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted);">
           <span>Phase 1: Intake</span>
@@ -487,24 +499,26 @@ function renderTrackResult(c) {
           <div style="width: ${Math.max(25, (currentIdx + 1) * 25)}%; background:linear-gradient(90deg, #38bdf8, #818cf8); transition:width 0.4s ease;"></div>
         </div>
         <p style="font-size:0.82rem; color:#86efac; margin-top:8px; font-weight:600;">
-          Current Stage: ${escapeHtml(stages[currentIdx]?.[1] || "Active Preliminary Analysis")}
+          Current Stage: ${escapeHtml(stages[currentIdx]?.[1] || "Case Received")} (${escapeHtml(String(c.status || "reviewing").replaceAll("_", " "))})
         </p>
       </div>
 
-      <!-- Details Summary -->
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; padding:14px; background:rgba(15,23,42,0.6); border-radius:12px; font-size:0.82rem;">
-        <div><strong style="color:var(--muted); display:block;">Matter:</strong> ${escapeHtml(c.caseCategory)}</div>
-        <div><strong style="color:var(--muted); display:block;">Jurisdiction:</strong> ${escapeHtml(c.city || 'Punjab')}, ${escapeHtml(c.state || 'India')}</div>
+        <div><strong style="color:var(--muted); display:block;">Matter:</strong> ${escapeHtml(c.caseCategory || "—")}</div>
+        <div><strong style="color:var(--muted); display:block;">Jurisdiction:</strong> ${escapeHtml(locStr)}</div>
         <div><strong style="color:var(--muted); display:block;">Opened:</strong> ${new Date(c.createdAt).toLocaleDateString()}</div>
-        <div><strong style="color:var(--muted); display:block;">Assigned Desk:</strong> Case Solver Mr. A</div>
+        <div><strong style="color:var(--muted); display:block;">Desk Status:</strong> ${escapeHtml(String(c.status || "reviewing").replaceAll("_", " "))}</div>
       </div>
 
+      ${timelineItems}
+
       <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
-        <a class="case-button" href="client-cases.html?email=${encodeURIComponent(c.email)}">Open Private Client Desk →</a>
-        <button type="button" class="case-text-link" onclick="window.printCasePdf('${escapeHtml(c.caseNumber)}')">Re-download Acknowledgement PDF 📄</button>
+        <a class="case-button" href="client-cases.html${c.email ? `?email=${encodeURIComponent(c.email)}&caseNumber=${encodeURIComponent(c.caseNumber)}` : `?caseNumber=${encodeURIComponent(c.caseNumber)}`}">Open Client Desk →</a>
+        ${hasLocalPdf ? `<button type="button" class="case-text-link" onclick="window.printCasePdf('${escapeHtml(c.caseNumber)}')">Re-download Acknowledgement PDF 📄</button>` : ""}
       </div>
     </div>
   `;
+  }).join("");
 }
 
 window.printCasePdf = function (caseNumber) {
@@ -517,46 +531,72 @@ window.printCasePdf = function (caseNumber) {
 };
 
 if (trackCaseForm) {
-  trackCaseForm.addEventListener("submit", (e) => {
+  trackCaseForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const query = (trackCaseInput?.value || "").trim().toUpperCase();
-    if (!query) return;
+    const rawQuery = (trackCaseInput?.value || "").trim();
+    if (!rawQuery) return;
+    const queryUpper = rawQuery.toUpperCase();
 
-    const cases = getStoredClientCases();
-    // Search by Case Number or Email
-    const found = cases.find((c) => 
-      c.caseNumber.toUpperCase() === query || 
-      c.email.toUpperCase() === query ||
-      query.includes(c.caseNumber.toUpperCase())
+    if (trackResultBox) {
+      trackResultBox.hidden = false;
+      trackResultBox.innerHTML = '<p style="color:var(--muted); padding:16px;">Looking up case status…</p>';
+    }
+
+    let serverMatches = [];
+    try {
+      const apiRes = await fetch("/api/detective-cases", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "track-case", query: rawQuery }),
+      });
+      if (apiRes.ok) {
+        const data = await apiRes.json().catch(() => ({}));
+        serverMatches = Array.isArray(data.cases) ? data.cases : [];
+      }
+    } catch {}
+
+    const localMatches = getStoredClientCases().filter((c) =>
+      String(c.caseNumber || "").toUpperCase() === queryUpper ||
+      String(c.email || "").toUpperCase() === queryUpper ||
+      queryUpper.includes(String(c.caseNumber || "").toUpperCase())
     );
 
-    if (found) {
-      renderTrackResult(found);
-    } else {
-      // If none found locally, show verification message or default sample
-      if (trackResultBox) {
-        trackResultBox.hidden = false;
-        trackResultBox.innerHTML = `
-          <div style="padding:24px; border:1px dashed var(--line); border-radius:14px; text-align:center; background:rgba(22,34,56,0.4);">
-            <p style="color:var(--muted); margin-bottom:12px;">No active case found matching "<strong>${escapeHtml(query)}</strong>".</p>
-            <p style="font-size:0.85rem; color:var(--muted); margin-bottom:16px;">If you recently filed a case, make sure the Case Tracking ID (e.g. <code>AR-2026-XXXXX</code>) or registered email address is exact.</p>
-            <div style="display:flex; gap:10px; justify-content:center;">
-              <a class="case-button" href="#case-intake">File a New Case Enquiry ↗</a>
-              <a class="case-text-link" href="client-cases.html">Access Client Desk via Email Code →</a>
-            </div>
+    const byNumber = new Map();
+    serverMatches.forEach((c) => {
+      if (rawQuery.includes("@")) c.email = rawQuery.toLowerCase();
+      byNumber.set(String(c.caseNumber || "").toUpperCase(), c);
+    });
+    localMatches.forEach((c) => {
+      const key = String(c.caseNumber || "").toUpperCase();
+      if (!byNumber.has(key)) byNumber.set(key, c);
+    });
+
+    const combined = [...byNumber.values()];
+    if (combined.length) {
+      renderTrackResult(combined);
+    } else if (trackResultBox) {
+      trackResultBox.hidden = false;
+      const isEmail = rawQuery.includes("@");
+      trackResultBox.innerHTML = `
+        <div style="padding:24px; border:1px dashed var(--line); border-radius:14px; text-align:center; background:rgba(22,34,56,0.4);">
+          <p style="color:var(--muted); margin-bottom:12px;">No active case found matching "<strong>${escapeHtml(rawQuery)}</strong>".</p>
+          <p style="font-size:0.85rem; color:var(--muted); margin-bottom:16px;">Verify your Case Tracking ID (e.g. <code>ARRAI-IN-100001</code>) or the exact email address used on your enquiry.</p>
+          <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+            <a class="case-button" href="#case-intake">File a New Case Enquiry ↗</a>
+            <a class="case-text-link" href="client-cases.html${isEmail ? `?email=${encodeURIComponent(rawQuery.toLowerCase())}` : ""}">Track All Cases by Email →</a>
           </div>
-        `;
-      }
+        </div>
+      `;
     }
   });
 }
 
 // Check URL params for quick tracking lookup
 const urlParams = new URLSearchParams(window.location.search);
-const qCase = urlParams.get("caseId") || urlParams.get("tracking");
+const qCase = urlParams.get("caseId") || urlParams.get("tracking") || urlParams.get("email");
 if (qCase && trackCaseInput) {
   trackCaseInput.value = qCase;
-  trackCaseForm?.dispatchEvent(new Event("submit"));
+  trackCaseForm?.dispatchEvent(new Event("submit", { cancelable: true }));
 }
 
 // Initialize on DOM load

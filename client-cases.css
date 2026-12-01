@@ -11,6 +11,8 @@
 .client-otp-form input { min-height: 44px; width: 100%; border: 1px solid var(--line); border-radius: 3px; padding: 10px; background: #202722; color: var(--ink); font: inherit; }
 .client-otp-form input:focus { outline: 2px solid var(--sky); outline-offset: 2px; }
 .client-text-button { justify-self: start; border: 0; padding: 5px 0; color: var(--sky); background: transparent; font: inherit; font-size: .7rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.client-optional-otp { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 10px; }
+.client-optional-otp summary { cursor: pointer; font-size: .72rem; color: var(--sky); font-weight: 600; }
 .client-portal-status { grid-column: 1 / -1; margin: 0; color: var(--lime); font-size: .73rem; line-height: 1.7; }
 .client-case-dashboard { padding-top: 38px; }
 .client-case-dashboard[hidden] { display: none; }

@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#151a17" />
-    <meta name="description" content="Private ARRAI client case tracking, timeline and secure evidence portal." />
-    <title>Client Case Portal · ARRAI</title>
+    <meta name="description" content="Track your ARRAI Detective Agency cases directly by email or signed-in account." />
+    <title>Client Case Desk · ARRAI</title>
     <link rel="icon" href="/assets/app-icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="detective.css" />
@@ -24,41 +24,50 @@
     </header>
     <main class="client-case-shell wrap">
       <section class="client-case-intro">
-        <p class="case-kicker"><span></span> Private client area · email verification required</p>
-        <h1>Your case.<br /><em>Clear status, one secure place.</em></h1>
-        <p>Request a one-time code to the email on your enquiry. Only cases registered to that verified email appear here. Session logs out after 10 minutes without activity.</p>
+        <p class="case-kicker"><span></span> Client Case Tracking</p>
+        <h1>Track your case<br /><em>directly with your email.</em></h1>
+        <p>Enter the email address used on your enquiry to view live investigation stage updates, agency timeline notes, and invoice status — no email OTP required.</p>
       </section>
 
       <section class="client-login-panel" aria-labelledby="clientLoginTitle">
         <div class="client-login-copy">
-          <p class="case-kicker">Identity check</p>
-          <h2 id="clientLoginTitle">Sign in with an email code</h2>
-          <p>No client password is needed. Use the same email address given on your enquiry.</p>
+          <p class="case-kicker">Direct Case Lookup</p>
+          <h2 id="clientLoginTitle">Check status by email</h2>
+          <p>Use the email address submitted on your enquiry. Adding your Case Tracking ID (optional) also shows the submitted brief and PDF download.</p>
+          <details class="client-optional-otp">
+            <summary>Optional: Sign in with account or email code (for evidence upload)</summary>
+            <p class="client-muted" style="margin-top:8px;">Already have an arrai.in account? <a href="auth.html?next=client-cases" style="color:var(--sky);text-decoration:underline;">Sign in with password or Google</a>, or request a one-time email code below.</p>
+            <form id="clientOtpRequest" class="client-otp-form" style="margin-top:10px;">
+              <label>Email address<input name="email" type="email" autocomplete="email" required placeholder="you@example.com" /></label>
+              <button class="follow-button" type="submit">Send one-time code</button>
+            </form>
+            <form id="clientOtpVerify" class="client-otp-form" hidden style="margin-top:10px;">
+              <p id="otpSentTo" class="client-muted"></p>
+              <label>6-digit code<input name="token" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required placeholder="123456" /></label>
+              <button class="case-button" type="submit">Verify &amp; open full desk <span aria-hidden="true">↗</span></button>
+              <button id="requestNewCode" class="client-text-button" type="button">Request another code</button>
+            </form>
+          </details>
         </div>
-        <form id="clientOtpRequest" class="client-otp-form">
-          <label>Email address<input name="email" type="email" autocomplete="email" required placeholder="you@example.com" /></label>
-          <button class="case-button" type="submit">Send one-time code <span aria-hidden="true">↗</span></button>
-        </form>
-        <form id="clientOtpVerify" class="client-otp-form" hidden>
-          <p id="otpSentTo" class="client-muted"></p>
-          <label>6-digit code<input name="token" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required placeholder="123456" /></label>
-          <button class="case-button" type="submit">Verify &amp; view cases <span aria-hidden="true">↗</span></button>
-          <button id="requestNewCode" class="client-text-button" type="button">Use another email / request another code</button>
+        <form id="clientEmailTrackForm" class="client-otp-form">
+          <label>Registered email address<input name="email" type="email" autocomplete="email" required placeholder="you@example.com" /></label>
+          <label>Case Tracking ID (optional)<input name="caseNumber" maxlength="40" placeholder="e.g. ARRAI-IN-100001 or AR-2026-XXXXX" /></label>
+          <button class="case-button" type="submit">Track My Cases <span aria-hidden="true">↗</span></button>
         </form>
         <p id="clientPortalStatus" class="client-portal-status" role="status" aria-live="polite"></p>
       </section>
 
       <section id="clientCaseDashboard" class="client-case-dashboard" hidden>
         <div class="client-dashboard-head">
-          <div><p class="case-kicker">Verified client</p><h2 id="clientDashboardEmail"></h2><p id="clientIdleNotice" class="client-muted">This session closes after 10 idle minutes.</p></div>
-          <button id="clientSignOut" class="follow-button" type="button">Sign out</button>
+          <div><p class="case-kicker" id="clientModeBadge">Tracked via Email</p><h2 id="clientDashboardEmail"></h2><p id="clientIdleNotice" class="client-muted">Live status &amp; agency timeline updates.</p></div>
+          <button id="clientSignOut" class="follow-button" type="button">Clear / Switch Email</button>
         </div>
         <div id="clientCases" class="client-cases-list"><p class="client-muted">Loading your cases…</p></div>
       </section>
     </main>
     <footer class="detective-footer">
       <a class="brand agency-wordmark" href="detective.html">ARRAI<span>CLIENT DESK</span></a>
-      <p>Private case information · do not share your email code</p>
+      <p>Confidential case tracking · arrai.in</p>
       <a href="privacy.html">Privacy &amp; retention</a>
     </footer>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
