@@ -1,0 +1,453 @@
+const TRACKING_PARAMS = new Set([
+  "fbclid", "gclid", "dclid", "gbraid", "wbraid", "msclkid", "yclid",
+  "mc_cid", "mc_eid", "igshid", "igsh", "si", "oly_enc_id", "oly_anon_id",
+  "_hsenc", "_hsmi", "vero_id", "mkt_tok", "ref_src", "spm"
+]);
+
+const SEARCH_TEMPLATES = {
+  ddg: "https://duckduckgo.com/?q=%s",
+  brave: "https://search.brave.com/search?q=%s",
+  startpage: "https://www.startpage.com/do/search?query=%s",
+  wiki: "https://en.wikipedia.org/wiki/Special:Search?search=%s",
+};
+
+const QUICK_SITES = [
+  { title: "ARRAI Home", url: "https://www.arrai.in/", tag: "Clean Reader" },
+  { title: "Tor Check", url: "https://check.torproject.org/", tag: "Network Status" },
+  { title: "Wikipedia Privacy", url: "https://en.wikipedia.org/wiki/Internet_privacy", tag: "Encyclopedia" },
+  { title: "EFF Cover Your Tracks", url: "https://coveryourtracks.eff.org/", tag: "Audit Guide" },
+];
+
+const state = {
+  mode: "shield",
+  tabs: [{ id: "tab-1", title: "ARRAI Start", url: "arrai://home", kind: "home", data: null }],
+  activeTabId: "tab-1",
+  stats: { trackers: 0, params: 0, https: 0 },
+};
+
+const $b = (sel) => document.querySelector(sel);
+const esc = (v) =>
+  String(v || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function currentTab() {
+  return state.tabs.find((t) => t.id === state.activeTabId) || state.tabs[0];
+}
+
+function setStatus(msg) {
+  const el = $b("#browserStatusText");
+  if (el) el.textContent = msg;
+}
+
+function updateStatsBar() {
+  $b("#statTrackers").textContent = String(state.stats.trackers);
+  $b("#statParams").textContent = String(state.stats.params);
+  $b("#statHttps").textContent = String(state.stats.https);
+}
+
+function sanitizeInput(raw) {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === "arrai://home") return { kind: "home", url: "arrai://home", upgraded: false, stripped: 0 };
+
+  const looksLikeUrl =
+    /^https?:\/\//i.test(trimmed) ||
+    (!trimmed.includes(" ") && /\.[a-z]{2,}(?:[/:?#]|$)/i.test(trimmed));
+
+  if (!looksLikeUrl) {
+    return { kind: "search", query: trimmed, upgraded: false, stripped: 0 };
+  }
+
+  let candidate = /^https?:\/\//i.test(trimmed) ? trimmed : (trimmed.includes(".onion") ? `http://${trimmed}` : `https://${trimmed}`);
+  let upgraded = false;
+  const isOnion = /\.onion(?:$|\/|:)/i.test(candidate);
+
+  if (candidate.startsWith("http://") && !isOnion) {
+    candidate = "https://" + candidate.slice(7);
+    upgraded = true;
+  }
+
+  let stripped = 0;
+  try {
+    const parsed = new URL(candidate);
+    for (const k of [...parsed.searchParams.keys()]) {
+      if (k.startsWith("utm_") || TRACKING_PARAMS.has(k.toLowerCase())) {
+        parsed.searchParams.delete(k);
+        stripped += 1;
+      }
+    }
+    candidate = parsed.toString();
+  } catch {}
+
+  return { kind: isOnion ? "onion" : "url", url: candidate, upgraded, stripped };
+}
+
+function renderTabs() {
+  const strip = $b("#browserTabStrip");
+  if (!strip) return;
+  strip.innerHTML = state.tabs
+    .map(
+      (t) => `
+      <div class="browser-tab-pill ${t.id === state.activeTabId ? "active" : ""}" data-tab-id="${esc(t.id)}">
+        <button type="button" class="browser-tab-select" data-select-tab="${esc(t.id)}">${esc(t.title)}</button>
+        ${state.tabs.length > 1 ? `<button type="button" class="browser-tab-close" data-close-tab="${esc(t.id)}" aria-label="Close tab">×</button>` : ""}
+      </div>`
+    )
+    .join("");
+}
+
+function renderModeButtons() {
+  document.querySelectorAll(".browser-mode-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.mode === state.mode);
+  });
+}
+
+function renderHomeView() {
+  return `
+    <div class="browser-start-view">
+      <div class="browser-start-head">
+        <h2>${state.mode === "onion" ? "Onion Mode · Zero-Trace Architecture" : "Shield Mode · Clean Web Reader"}</h2>
+        <p>${
+          state.mode === "onion"
+            ? "Onion Mode runs inside the native Android ARRAI Browser app using an isolated 3-hop Tor daemon. Paste any link above to verify or test your browser's privacy leak posture below."
+            : "Paste any public article or URL above to read it without third-party scripts, ad trackers, or tracking parameters — or launch a private search."
+        }</p>
+      </div>
+      <div class="browser-quick-grid">
+        ${QUICK_SITES.map(
+          (site) => `
+          <button type="button" class="browser-quick-card" data-open-url="${esc(site.url)}">
+            <span class="browser-quick-icon">${esc(site.title[0])}</span>
+            <span>
+              <strong>${esc(site.title)}</strong>
+              <small>${esc(site.tag)} · ${esc(site.url)}</small>
+            </span>
+          </button>`
+        ).join("")}
+      </div>
+      <div class="browser-sample-actions">
+        <button type="button" class="button" data-open-url="http://example.org/?utm_source=ads&fbclid=9988">Test URL Cleaner + HTTPS Upgrade</button>
+        <button type="button" class="button" id="startAuditBtn">Run Real Browser Leak Audit</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderReaderView(tab) {
+  const d = tab.data || {};
+  const blocksHtml = Array.isArray(d.blocks) && d.blocks.length
+    ? d.blocks.map((b) => `<${b.tag === "li" ? "p" : b.tag}>${esc(b.text)}</${b.tag === "li" ? "p" : b.tag}>`).join("")
+    : "<p>No readable text blocks extracted. Open the cleaned URL directly below.</p>";
+
+  const linksHtml = Array.isArray(d.links) && d.links.length
+    ? `<div class="browser-reader-links"><h4>Extracted Clean Links</h4><div>${d.links
+        .map((l) => `<button type="button" class="browser-link-chip" data-open-url="${esc(l.url)}">${esc(l.label)}</button>`)
+        .join("")}</div></div>`
+    : "";
+
+  return `
+    <article class="browser-reader-card">
+      <div class="browser-reader-meta">
+        <span>${d.https ? "🔒 HTTPS Verified" : "Info"}</span>
+        <span>HTTP ${esc(d.status || 200)}</span>
+        <span>Trackers Stripped: <strong>${Number(d.trackersFound) || 0}</strong></span>
+        <a href="${esc(tab.url)}" target="_blank" rel="noreferrer noopener" class="text-link">Open Cleaned URL ↗</a>
+      </div>
+      <h2>${esc(d.title || tab.url)}</h2>
+      ${d.description ? `<p class="browser-reader-desc">${esc(d.description)}</p>` : ""}
+      <div class="browser-reader-body">${blocksHtml}</div>
+      ${linksHtml}
+    </article>
+  `;
+}
+
+function renderOnionNoticeView(tab) {
+  return `
+    <div class="browser-onion-notice">
+      <span class="browser-onion-badge">🧅 Isolated .onion Address Detected</span>
+      <h3>${esc(tab.url)}</h3>
+      <p>
+        Standard web browsers and cloud endpoints cannot establish end-to-end 3-hop Tor hidden service circuits safely without exposing requests to clearnet intermediaries.
+      </p>
+      <p>
+        Open this link inside the native Android <strong>ARRAI Browser</strong> app (Onion Mode), where all DNS queries and traffic are locked inside the local Tor SOCKS5 proxy with WebRTC disabled.
+      </p>
+    </div>
+  `;
+}
+
+function renderSearchView(tab) {
+  const q = tab.data?.query || "";
+  const engineKey = $b("#browserSearchSelect")?.value || "ddg";
+  const targetUrl = (SEARCH_TEMPLATES[engineKey] || SEARCH_TEMPLATES.ddg).replace("%s", encodeURIComponent(q));
+  const summary = tab.data?.wikiSummary;
+  return `
+    <div class="browser-reader-card">
+      <div class="browser-reader-meta">
+        <span>Private Search Launch</span>
+        <a href="${esc(targetUrl)}" target="_blank" rel="noreferrer noopener" class="button primary">Open ${esc($b("#browserSearchSelect")?.selectedOptions?.[0]?.textContent || "Search")} Results ↗</a>
+      </div>
+      <h2>Results for “${esc(q)}”</h2>
+      ${
+        summary
+          ? `<div class="browser-wiki-box"><small>Instant Reference Preview (Zero Trackers)</small><p>${esc(summary.extract)}</p>${summary.url ? `<button type="button" class="text-link" data-open-url="${esc(summary.url)}">Read full page in Shield Reader →</button>` : ""}</div>`
+          : `<p class="browser-reader-desc">Launch your search cleanly on your chosen private engine without referral tracking headers.</p>`
+      }
+    </div>
+  `;
+}
+
+function renderAuditView(tab) {
+  const report = tab.data || {};
+  return `
+    <div class="browser-reader-card">
+      <div class="browser-reader-meta">
+        <span>Real-Time Browser Inspection</span>
+        <button type="button" class="button" id="rerunAuditBtn">↻ Re-run Audit</button>
+      </div>
+      <h2>Privacy &amp; Leak Check</h2>
+      <div class="browser-audit-grid">
+        <div class="browser-audit-item"><strong>WebRTC IP Exposure</strong><span>${esc(report.webrtc || "Checking…")}</span></div>
+        <div class="browser-audit-item"><strong>Global Privacy Control</strong><span>${esc(report.gpc || "Checking…")}</span></div>
+        <div class="browser-audit-item"><strong>Viewport / Screen Surface</strong><span>${esc(report.screen || "Checking…")}</span></div>
+        <div class="browser-audit-item"><strong>Timezone Exposed</strong><span>${esc(report.timezone || "Checking…")}</span></div>
+        <div class="browser-audit-item"><strong>Cookies / Storage</strong><span>${esc(report.cookies || "Checking…")}</span></div>
+        <div class="browser-audit-item"><strong>Connection Protocol</strong><span>${esc(report.protocol || location.protocol)}</span></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderViewport() {
+  const tab = currentTab();
+  const vp = $b("#browserViewport");
+  const input = $b("#browserOmnibarInput");
+  const clearBtn = $b("#clearOmnibarBtn");
+  const lock = $b("#omnibarLockIcon");
+
+  renderTabs();
+  renderModeButtons();
+  updateStatsBar();
+
+  if (input) input.value = tab.url === "arrai://home" || tab.url.startsWith("arrai://") ? "" : tab.url;
+  if (clearBtn) clearBtn.hidden = !input?.value;
+  if (lock) lock.textContent = tab.kind === "onion" ? "🧅" : "🔒";
+
+  if (!vp) return;
+  if (tab.kind === "home") vp.innerHTML = renderHomeView();
+  else if (tab.kind === "onion") vp.innerHTML = renderOnionNoticeView(tab);
+  else if (tab.kind === "search") vp.innerHTML = renderSearchView(tab);
+  else if (tab.kind === "audit") vp.innerHTML = renderAuditView(tab);
+  else if (tab.kind === "error") {
+    vp.innerHTML = `<div class="browser-reader-card"><h3>Notice</h3><p>${esc(tab.data?.message || "Could not load site.")}</p><a class="button primary" href="${esc(tab.url)}" target="_blank" rel="noreferrer noopener">Open Cleaned Link Directly ↗</a></div>`;
+  } else {
+    vp.innerHTML = renderReaderView(tab);
+  }
+}
+
+async function navigate(raw) {
+  const tab = currentTab();
+  const res = sanitizeInput(raw);
+
+  if (res.upgraded) state.stats.https += 1;
+  if (res.stripped) state.stats.params += res.stripped;
+
+  if (res.kind === "home") {
+    tab.title = "ARRAI Start";
+    tab.url = "arrai://home";
+    tab.kind = "home";
+    tab.data = null;
+    setStatus("Shield Mode ready.");
+    renderViewport();
+    return;
+  }
+
+  if (res.kind === "onion") {
+    state.mode = "onion";
+    tab.title = ".onion Link";
+    tab.url = res.url;
+    tab.kind = "onion";
+    tab.data = null;
+    setStatus("Onion address isolated. Native ARRAI Browser Android app required for Tor routing.");
+    renderViewport();
+    return;
+  }
+
+  if (res.kind === "search") {
+    tab.title = `Search: ${res.query.slice(0, 18)}`;
+    tab.url = res.query;
+    tab.kind = "search";
+    tab.data = { query: res.query, wikiSummary: null };
+    setStatus(`Prepared private search for “${res.query}”. Checking instant reference…`);
+    renderViewport();
+
+    try {
+      const api = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(res.query.replace(/\s+/g, "_"))}`;
+      const wRes = await fetch(api);
+      if (wRes.ok) {
+        const wData = await wRes.json();
+        if (wData.extract) {
+          tab.data.wikiSummary = { extract: wData.extract, url: wData.content_urls?.desktop?.page || "" };
+          renderViewport();
+        }
+      }
+    } catch {}
+    return;
+  }
+
+  tab.url = res.url;
+  tab.title = new URL(res.url).hostname;
+  setStatus(`Fetching ${tab.title} cleanly without trackers…`);
+  $b("#browserViewport").innerHTML = '<div class="browser-reader-card"><p>Loading sanitized reader view…</p></div>';
+
+  try {
+    const response = await fetch("/api/browser", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: res.url }),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      tab.kind = "error";
+      tab.data = { message: payload.error || "Could not load clean reader view." };
+      setStatus(payload.error || "Could not load clean reader view.");
+    } else {
+      tab.kind = "reader";
+      tab.title = (payload.title || tab.title).slice(0, 24);
+      tab.data = payload;
+      state.stats.trackers += Number(payload.trackersFound) || 0;
+      setStatus(`Loaded ${res.url}${res.upgraded ? " (HTTPS upgraded)" : ""}${res.stripped ? ` · ${res.stripped} tracker params stripped` : ""}`);
+    }
+  } catch {
+    tab.kind = "error";
+    tab.data = { message: "Network unavailable for clean reader proxy." };
+    setStatus("Clean reader proxy unavailable.");
+  }
+  renderViewport();
+}
+
+async function runLeakAudit() {
+  const tab = currentTab();
+  tab.title = "Leak Audit";
+  tab.url = "arrai://leak-audit";
+  tab.kind = "audit";
+  tab.data = {
+    webrtc: "Testing ICE candidates…",
+    gpc: navigator.globalPrivacyControl ? "Enabled (true)" : "Not enabled in current browser",
+    screen: `${window.screen.width}×${window.screen.height} (window ${window.innerWidth}×${window.innerHeight})`,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Unknown",
+    cookies: navigator.cookieEnabled ? "Cookies enabled" : "Cookies disabled",
+    protocol: `${location.protocol} (${location.hostname})`,
+  };
+  setStatus("Running live WebRTC & surface audit on your current browser…");
+  renderViewport();
+
+  let webrtcStatus = "Protected / Unavailable";
+  if (typeof RTCPeerConnection !== "undefined") {
+    try {
+      const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+      const foundIps = new Set();
+      pc.createDataChannel("audit");
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await new Promise((resolve) => {
+        const timer = setTimeout(resolve, 1400);
+        pc.onicecandidate = (ev) => {
+          if (!ev.candidate) {
+            clearTimeout(timer);
+            resolve();
+            return;
+          }
+          const m = ev.candidate.candidate.match(/(\d{1,3}(?:\.\d{1,3}){3}|[a-f0-9:]+:+[a-f0-9]+)/i);
+          if (m && !m[1].endsWith(".local")) foundIps.add(m[1]);
+        };
+      });
+      pc.close();
+      webrtcStatus = foundIps.size
+        ? `Public/ICE address visible (${[...foundIps].join(", ")})`
+        : "No raw local IP leaked (mDNS/masked)";
+    } catch {
+      webrtcStatus = "Blocked by browser policy";
+    }
+  }
+  tab.data.webrtc = webrtcStatus;
+  setStatus("Browser privacy audit complete.");
+  renderViewport();
+}
+
+// Event bindings
+$b("#browserOmnibarForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  navigate($b("#browserOmnibarInput")?.value || "arrai://home");
+});
+
+$b("#clearOmnibarBtn")?.addEventListener("click", () => {
+  const input = $b("#browserOmnibarInput");
+  if (input) {
+    input.value = "";
+    input.focus();
+    $b("#clearOmnibarBtn").hidden = true;
+  }
+});
+
+$b("#browserOmnibarInput")?.addEventListener("input", (e) => {
+  const clearBtn = $b("#clearOmnibarBtn");
+  if (clearBtn) clearBtn.hidden = !e.target.value;
+});
+
+$b("#newBrowserTabBtn")?.addEventListener("click", () => {
+  const id = `tab-${Date.now()}`;
+  state.tabs.push({ id, title: "ARRAI Start", url: "arrai://home", kind: "home", data: null });
+  state.activeTabId = id;
+  renderViewport();
+});
+
+$b("#browserTabStrip")?.addEventListener("click", (e) => {
+  const sel = e.target.closest("[data-select-tab]");
+  if (sel) {
+    state.activeTabId = sel.dataset.selectTab;
+    renderViewport();
+    return;
+  }
+  const close = e.target.closest("[data-close-tab]");
+  if (close) {
+    const id = close.dataset.closeTab;
+    state.tabs = state.tabs.filter((t) => t.id !== id);
+    if (!state.tabs.length) {
+      state.tabs.push({ id: "tab-1", title: "ARRAI Start", url: "arrai://home", kind: "home", data: null });
+    }
+    if (!state.tabs.some((t) => t.id === state.activeTabId)) {
+      state.activeTabId = state.tabs[state.tabs.length - 1].id;
+    }
+    renderViewport();
+  }
+});
+
+document.querySelectorAll(".browser-mode-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.mode = btn.dataset.mode;
+    const tab = currentTab();
+    if (state.mode === "onion" && tab.kind === "home") {
+      setStatus("Onion Mode selected. Native ARRAI Browser Android app routes .onion links via Tor.");
+    } else {
+      setStatus("Shield Mode active.");
+    }
+    renderViewport();
+  });
+});
+
+$b("#browserViewport")?.addEventListener("click", (e) => {
+  const quick = e.target.closest("[data-open-url]");
+  if (quick) {
+    navigate(quick.dataset.openUrl);
+    return;
+  }
+  if (e.target.closest("#startAuditBtn") || e.target.closest("#rerunAuditBtn")) {
+    runLeakAudit();
+  }
+});
+
+$b("#runLeakAuditBtn")?.addEventListener("click", runLeakAudit);
+$b("#openOnionGuideBtn")?.addEventListener("click", () => {
+  navigate("duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion/");
+});
+
+renderViewport();

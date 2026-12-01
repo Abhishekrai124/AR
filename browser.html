@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="ARRAI Browser — Shield Mode clean web reader, tracker-free link sanitizer, privacy leak audit, and Onion Mode Android companion." />
+    <title>ARRAI Browser — Privacy Workspace</title>
+    <link rel="icon" type="image/svg+xml" href="assets/app-icon.svg" />
+    <link rel="alternate icon" href="assets/icon-192.png" type="image/png" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="arrai-browser-page">
+    <div class="ambient one"></div>
+    <div class="ambient two"></div>
+
+    <header>
+      <a class="brand" href="index.html">ar<span>rai</span>.in <b>✦</b></a>
+      <button class="menu-button" aria-label="Open navigation" aria-expanded="false">☰</button>
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="esewa.html" style="color:#f59e0b; font-weight:700;">शान ई-सेवा</a>
+        <a href="detective.html">Detective</a>
+        <a href="payments.html">Wallet</a>
+        <a href="stories.html">Stories</a>
+        <a href="community.html">Community</a>
+        <a href="/dm">DM</a>
+        <a href="projects.html">Work</a>
+      </nav>
+    </header>
+
+    <main class="wrap browser-portal-wrap">
+      <section class="browser-hero">
+        <div class="browser-hero-brand">
+          <svg width="52" height="52" viewBox="0 0 108 108" class="browser-emblem" aria-hidden="true">
+            <rect width="108" height="108" rx="24" fill="#0B1120" />
+            <circle cx="54" cy="54" r="42" fill="#16223B" />
+            <path d="M54,23 L77,31 V52 C77,67 67,79 54,85 C41,79 31,67 31,52 V31 Z" fill="none" stroke="#38BDF8" stroke-width="3.6" stroke-linejoin="round" />
+            <circle cx="54" cy="51.5" r="16.5" fill="none" stroke="#A78BFA" stroke-width="2.6" />
+            <path d="M45,63 L54,40 L63,63 M48.5,55 H59.5" fill="none" stroke="#F8FAFC" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <div>
+            <p class="eyebrow">ARRAI Browser · Private Web Workspace</p>
+            <h1>Browse Cleanly.<br /><em>Stay Unreachable.</em></h1>
+          </div>
+        </div>
+        <p class="browser-hero-sub">
+          Inspect websites without third-party scripts or trackers, strip hidden tracking parameters, run a real WebRTC/fingerprint leak check, and pair with the native Android ARRAI Browser for 3-hop Tor `.onion` routing.
+        </p>
+      </section>
+
+      <!-- Live Interactive Browser Workstation -->
+      <section class="browser-shell" aria-label="ARRAI Browser interactive workspace">
+        <div class="browser-chrome">
+          <div class="browser-tabs-bar">
+            <div class="browser-mode-switch" role="group" aria-label="Browser protection mode">
+              <button type="button" class="browser-mode-btn active" data-mode="shield">🛡️ Shield Mode</button>
+              <button type="button" class="browser-mode-btn" data-mode="onion">🧅 Onion Mode Info</button>
+            </div>
+            <div class="browser-tab-strip" id="browserTabStrip"></div>
+            <button type="button" id="newBrowserTabBtn" class="browser-new-tab" title="New Tab">＋ Tab</button>
+          </div>
+
+          <form id="browserOmnibarForm" class="browser-omnibar-row">
+            <div class="browser-omnibar-input-wrap">
+              <span id="omnibarLockIcon" class="browser-lock-badge">🔒</span>
+              <input
+                id="browserOmnibarInput"
+                type="text"
+                autocomplete="off"
+                placeholder="Enter website URL (e.g. https://www.arrai.in) or search privately…"
+                aria-label="Address or private search"
+              />
+              <button type="button" id="clearOmnibarBtn" class="browser-clear-btn" hidden>×</button>
+            </div>
+            <select id="browserSearchSelect" aria-label="Search engine">
+              <option value="ddg">DuckDuckGo</option>
+              <option value="brave">Brave Search</option>
+              <option value="startpage">Startpage</option>
+              <option value="wiki">Wikipedia</option>
+            </select>
+            <button type="submit" class="button primary">Go <b>↗</b></button>
+            <button type="button" id="runLeakAuditBtn" class="button">Leak Audit</button>
+          </form>
+        </div>
+
+        <div class="browser-telemetry-bar">
+          <span id="browserStatusText">Shield Mode ready · Scripts &amp; trackers stripped server-side in Clean Reader.</span>
+          <div class="browser-telemetry-pills">
+            <span>Trackers Blocked: <strong id="statTrackers">0</strong></span>
+            <span>Params Cleaned: <strong id="statParams">0</strong></span>
+            <span>HTTPS Upgrades: <strong id="statHttps">0</strong></span>
+          </div>
+        </div>
+
+        <div id="browserViewport" class="browser-viewport">
+          <!-- Populated dynamically by browser.js -->
+        </div>
+      </section>
+
+      <!-- Native Android Edition Highlight -->
+      <section class="browser-android-card">
+        <div>
+          <p class="eyebrow">Native Android Application</p>
+          <h2>Full 3-Hop Tor Routing &amp; Hardware Lock</h2>
+          <p>
+            Browser tabs on the open web cannot initiate real Tor network circuits on their own. The native Android edition of <strong>ARRAI Browser</strong> embeds Tor directly in an isolated foreground daemon alongside hardened private sessions, WebRTC disablement, fingerprint letterboxing, and automatic `.onion` routing.
+          </p>
+          <div class="browser-android-pills">
+            <span>Tor 3-Hop Circuit</span>
+            <span>`.onion` V3 Ready</span>
+            <span>Zero Cross-Mode Leakage</span>
+            <span>Screen Lock (`FLAG_SECURE`)</span>
+          </div>
+        </div>
+        <div class="browser-android-actions">
+          <button type="button" class="button primary" id="openOnionGuideBtn">Inspect Onion Mode Flow</button>
+          <a class="button" href="projects.html">All ARRAI Projects →</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <a class="brand" href="index.html">ar<span>rai</span>.in</a>
+      <p>© 2026 Abhishek Rai. All rights reserved.</p>
+      <div><a href="privacy.html">Privacy</a><a href="privacy.html#terms">Terms</a></div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js"></script>
+    <script src="script.js"></script>
+    <script src="browser.js"></script>
+  </body>
+</html>

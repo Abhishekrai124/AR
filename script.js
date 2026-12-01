@@ -135,6 +135,7 @@ const syncSiteNavigation = () => {
     { href: "projects.html", label: "Work" },
   ];
   const moreNavItems = [
+    { href: "browser.html", label: "ARRAI Browser" },
     { href: "music.html", label: "Music" },
     { href: "netbanking.html", label: "Net Banking" },
     { href: "chess.html", label: "Chess" },

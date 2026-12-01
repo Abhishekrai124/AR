@@ -1,7 +1,8 @@
-const CACHE = "arrai-shell-v7";
+const CACHE = "arrai-shell-v8";
 const SHELL = [
   "/",
   "/index.html",
+  "/browser.html",
   "/dm.html",
   "/community.html",
   "/profile.html",
