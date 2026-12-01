@@ -40,10 +40,84 @@ const appleIcon = document.querySelector('link[rel="apple-touch-icon"]') || docu
 appleIcon.rel = "apple-touch-icon";
 appleIcon.href = "/assets/apple-touch-icon.png";
 if (!appleIcon.isConnected) document.head.append(appleIcon);
-window.addEventListener("beforeinstallprompt", (event) => { event.preventDefault(); deferredInstallPrompt = event; document.querySelectorAll("[data-install-app]").forEach((item) => item.hidden = false); });
-const installApp = async () => { if (!deferredInstallPrompt) return cuteNotice("Browser menu se ‘Add to Home screen’ choose karein.", "warning"); deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; };
+const installDismissKey = "arrai-install-dismissed";
+const installShownKey = "arrai-install-shown-count";
+let installPopupTimer;
+const isStandaloneMode = () =>
+  window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
+const closeInstallPopup = (popup, persistDismiss = true) => {
+  if (persistDismiss) {
+    try { localStorage.setItem(installDismissKey, "1"); } catch {}
+  }
+  if (!popup) return;
+  popup.classList.remove("show");
+  setTimeout(() => popup.remove(), 240);
+};
+const showInstallPopup = () => {
+  if (
+    !deferredInstallPrompt ||
+    isStandaloneMode() ||
+    document.body.classList.contains("auth-page") ||
+    document.querySelector(".install-popup")
+  ) return;
+  try {
+    if (localStorage.getItem(installDismissKey)) return;
+    const shown = Number(localStorage.getItem(installShownKey) || 0);
+    if (shown >= 1) return;
+    localStorage.setItem(installShownKey, String(shown + 1));
+  } catch { return; }
+
+  const popup = document.createElement("aside");
+  popup.className = "install-popup";
+  popup.setAttribute("role", "dialog");
+  popup.setAttribute("aria-label", "Install ARRAI app");
+  popup.innerHTML = `
+    <button type="button" class="install-popup-close" aria-label="Dismiss install prompt">×</button>
+    <div class="install-popup-head">
+      <img src="/assets/icon-192.png" alt="" width="40" height="40" />
+      <div>
+        <strong>Install ARRAI App</strong>
+        <p>Open faster from your home screen with full app experience.</p>
+      </div>
+    </div>
+    <div class="install-popup-actions">
+      <button type="button" class="button install-popup-later">Not now</button>
+      <button type="button" class="button primary install-popup-confirm">Install App ↗</button>
+    </div>`;
+  document.body.append(popup);
+  requestAnimationFrame(() => popup.classList.add("show"));
+
+  const autoTimer = setTimeout(() => closeInstallPopup(popup, false), 20000);
+  popup.querySelector(".install-popup-close").addEventListener("click", () => {
+    clearTimeout(autoTimer);
+    closeInstallPopup(popup, true);
+  });
+  popup.querySelector(".install-popup-later").addEventListener("click", () => {
+    clearTimeout(autoTimer);
+    closeInstallPopup(popup, true);
+  });
+  popup.querySelector(".install-popup-confirm").addEventListener("click", async () => {
+    clearTimeout(autoTimer);
+    if (!deferredInstallPrompt) return closeInstallPopup(popup, true);
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice.catch(() => null);
+    deferredInstallPrompt = null;
+    closeInstallPopup(popup, true);
+  });
+};
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  clearTimeout(installPopupTimer);
+  installPopupTimer = setTimeout(showInstallPopup, 6000);
+});
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  clearTimeout(installPopupTimer);
+  closeInstallPopup(document.querySelector(".install-popup"), true);
+});
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
-if (nav && !nav.querySelector("[data-install-app]")) { const install = document.createElement("button"); install.type = "button"; install.dataset.installApp = "true"; install.className = "nav-install"; install.textContent = "Install app"; install.hidden = true; install.addEventListener("click", installApp); nav.append(install); }
+nav?.querySelector("[data-install-app]")?.remove();
 const syncSiteNavigation = () => {
   if (!nav || !nav.querySelector('[href="community.html"], [href="projects.html"]')) return;
   const siteNavItems = [
@@ -70,7 +144,7 @@ const syncSiteNavigation = () => {
       link.textContent = item.label;
       if (item.style) link.setAttribute("style", item.style);
       if (prev) prev.after(link);
-      else nav.insertBefore(link, nav.querySelector('[href="auth.html"], .nav-install, .nav-account, .nav-logout'));
+      else nav.insertBefore(link, nav.querySelector('[href="auth.html"], .nav-account, .nav-logout'));
     } else if (item.href === "payments.html" || item.href === "/dm") {
       link.textContent = item.label;
     }
