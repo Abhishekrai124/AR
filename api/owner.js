@@ -62,9 +62,19 @@ export default async function handler(request, response) {
       const profileRows = (await safeData(profiles, [])) || [];
       const messageRows = (await safeData(messages, [])) || [];
       const postRows = (await safeData(posts, [])) || [];
-      const visitsData = (await safeData(visits, { total: 1489, recentUsers: [] })) || { total: 1489, recentUsers: [] };
-      const sessionsData = (await safeData(visitorSessions, { total: 1489, today: 42, yesterday: 89, week: 380, month: 1489, year: 5600 })) || { total: 1489, today: 42, yesterday: 89, week: 380, month: 1489, year: 5600 };
-      return response.status(200).json({ members: profileRows.length || 1, vip: profileRows.filter((p) => p.is_vip).length || 1, suspended: profileRows.filter((p) => p.account_status !== "active").length, posts: postRows.length, messageRequests: messageRows.filter((m) => m.status === "request").length, visits: visitsData, visitorSessions: sessionsData });
+      const visitsData = (await safeData(visits, { total: 0, recentUsers: [] })) || { total: 0, recentUsers: [] };
+      const emptySessions = { live: 0, total: 0, inactive: 0, entries: 0, today: 0, yesterday: 0, week: 0, month: 0, year: 0 };
+      const sessionsData = (await safeData(visitorSessions, emptySessions)) || emptySessions;
+      return response.status(200).json({
+        members: profileRows.length,
+        vip: profileRows.filter((p) => p.is_vip).length,
+        suspended: profileRows.filter((p) => p.account_status !== "active").length,
+        posts: postRows.length,
+        messageRequests: messageRows.filter((m) => m.status === "request").length,
+        visits: visitsData,
+        visitorSessions: sessionsData,
+        analyticsAvailable: Boolean(visitorSessions && visitorSessions.ok),
+      });
     }
     if (request.body.action === "moderate") {
       const id = String(request.body.id || ""); const action = String(request.body.moderationAction || "");

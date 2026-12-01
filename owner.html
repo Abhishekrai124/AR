@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="ARRAI Executive Command Studio and God Mode Management." />
-    <title>Owner Executive Studio — arrai.in</title>
+    <meta name="description" content="Owner workspace for managing ARRAI Detective cases, E-Sewa applications, members, and site appearance." />
+    <title>Owner Studio — arrai.in</title>
     <link rel="icon" type="image/svg+xml" href="assets/app-icon.svg" />
     <link rel="stylesheet" href="style.css" />
   </head>
@@ -17,337 +17,365 @@
       <button class="menu-button" aria-label="Open navigation" aria-expanded="false">☰</button>
       <nav>
         <a href="index.html">Home</a>
-        <a href="detective.html">Detective Agency</a>
+        <a href="esewa.html" style="color:#f59e0b; font-weight:700;">शान ई-सेवा</a>
+        <a href="detective.html">Detective</a>
         <a href="payments.html">Wallet</a>
-        <a href="netbanking.html">Net Banking</a>
+        <a href="stories.html">Stories</a>
         <a href="community.html">Community</a>
-        <a class="active" href="owner.html">Owner Studio</a>
-        <a href="contact.html">Contact</a>
+        <a href="/dm">DM</a>
+        <a href="projects.html">Work</a>
       </nav>
     </header>
 
     <main class="wrap owner-dashboard">
-      <!-- Executive Top Command Hero -->
       <section class="owner-hero-panel">
         <div class="owner-hero-header">
           <div class="owner-badge">
             <span class="owner-badge-dot"></span>
-            <span>EXECUTIVE COMMAND · ROOT PRIVILEGES</span>
+            <span>OWNER WORKSPACE</span>
           </div>
-          <h1>Founder &amp; Executive <em>Studio.</em></h1>
-          <p id="ownerStatus" class="auth-copy">Checking secure founder credentials…</p>
+          <h1>Owner <em>Studio.</em></h1>
+          <p id="ownerStatus" class="auth-copy">Verifying owner session…</p>
         </div>
 
         <div class="owner-hub-row">
           <a class="owner-hub-tile" href="detective.html">
             <span class="icon">🕵️</span>
             <div>
-              <strong>Detective Agency</strong>
-              <small>Manage field cases &amp; dossiers</small>
+              <strong>Detective Public Desk</strong>
+              <small>Case intake &amp; client lookup</small>
             </div>
           </a>
-          <a class="owner-hub-tile" href="payments.html">
-            <span class="icon">💳</span>
+          <a class="owner-hub-tile" href="client-cases.html">
+            <span class="icon">📂</span>
             <div>
-              <strong>ARRAI Vault &amp; Wallet</strong>
-              <small>Live ledger &amp; transactions</small>
+              <strong>Client Case Portal</strong>
+              <small>Client timeline preview</small>
             </div>
           </a>
-          <a class="owner-hub-tile" href="netbanking.html">
-            <span class="icon">🏦</span>
+          <a class="owner-hub-tile" href="detective-members.html">
+            <span class="icon">🪪</span>
             <div>
-              <strong>Net Banking Portal</strong>
-              <small>Core banking &amp; deposits</small>
+              <strong>Investigator Portal</strong>
+              <small>Member sign-in &amp; portal</small>
             </div>
           </a>
           <a class="owner-hub-tile" href="makima-core.html">
             <span class="icon">🧠</span>
             <div>
-              <strong>Miss Makima Studio</strong>
-              <small>AI Core &amp; Neural Engine</small>
-            </div>
-          </a>
-          <a class="owner-hub-tile" href="community.html">
-            <span class="icon">🌐</span>
-            <div>
-              <strong>Community Desk</strong>
-              <small>Explore member profiles</small>
+              <strong>Assistant Concept Studio</strong>
+              <small>Private topic graph</small>
             </div>
           </a>
         </div>
       </section>
 
-      <!-- Executive Tools Container (Activated on verified owner session) -->
       <div id="ownerTools" hidden>
-        <!-- Metrics / Analytics Grid -->
         <div id="ownerAnalytics" class="owner-analytics"></div>
 
-        <!-- Recent Visitors Drawer -->
         <details class="owner-visitor-details">
-          <summary>Recent Signed-in Visitors <span id="visitorListToggle">Show</span></summary>
-          <p class="owner-privacy-note">Owner-only usernames and last-seen telemetry. Private data is never disclosed.</p>
+          <summary>Signed-in Member Activity <span id="visitorListToggle">Show</span></summary>
+          <p class="owner-privacy-note">Visible only to your verified owner session.</p>
           <ol id="recentVisitors"><li>Loading…</li></ol>
         </details>
 
-        <!-- Studio Control Sections Grid -->
-        <div class="owner-grid-layout">
-          
-          <!-- Section 1: Home Appearance & Founder Card -->
-          <section class="owner-section owner-panel">
-            <div class="owner-section-heading">
-              <div>
-                <p class="eyebrow">01 · Global Appearance</p>
-                <h2>Site Theme &amp; Founder Profile</h2>
-                <p>Configures the global aesthetic and public founder card on arrai.in.</p>
-              </div>
-              <span class="owner-save-state" id="siteSaveState">Checking…</span>
-            </div>
-
-            <form id="siteSettingsForm" class="social-form owner-form-grid">
-              <label>Global Site Theme
-                <select id="globalThemeSelect">
-                  <option value="midnight">Midnight (Deep Slate / Obsidian)</option>
-                  <option value="sakura">Sakura (Pink Neon)</option>
-                  <option value="ocean">Ocean (Deep Cyan)</option>
-                  <option value="emerald">Emerald (Bioluminescent Green)</option>
-                  <option value="ruby">Ruby (Crimson Red)</option>
-                  <option value="gold">Gold (Luxury Champagne)</option>
-                  <option value="nebula">Nebula (Cosmic Violet)</option>
-                  <option value="lava">Lava (Volcanic Amber)</option>
-                  <option value="cyber">Cyber (High-Contrast Neon)</option>
-                  <option value="retro">Retro (Vintage Amber CRT)</option>
-                </select>
-              </label>
-
-              <label>Founder Photo URL
-                <input id="siteHeroPic" placeholder="https://… or upload below" />
-              </label>
-
-              <label>Upload Photo Direct
-                <input id="founderPicUpload" type="file" accept="image/png,image/jpeg,image/webp" />
-                <small>Auto-syncs directly to the Supabase avatars storage bucket.</small>
-              </label>
-
-              <label>Founder Community Handle
-                <input id="founderUsername" placeholder="e.g. abhi" />
-                <small id="founderLinkHint">Links the home card to your community profile.</small>
-              </label>
-
-              <label>Founder Display Name
-                <input id="founderName" placeholder="Abhishek Rai" />
-              </label>
-
-              <label>Founder Title / Role
-                <input id="founderRole" placeholder="Founder &amp; Chief Architect" />
-              </label>
-
-              <label class="full-width">Executive Founder Note
-                <textarea id="founderNote" maxlength="240" placeholder="A defining personal note displayed beneath your title..."></textarea>
-              </label>
-
-              <label class="full-width">Tags (one per line)
-                <textarea id="founderTags" maxlength="500" placeholder="Parent Company\nDetective Agency\nDeep Tech"></textarea>
-              </label>
-
-              <label class="full-width">Contact &amp; Social Links (Label | mailto:contact@arrai.in)
-                <textarea id="founderLinks" maxlength="1500" placeholder="Direct Email | mailto:contact@arrai.in\nGitHub | https://github.com/Abhishekrai124"></textarea>
-              </label>
-
-              <button class="button primary" type="submit">Save Global Appearance <b>↗</b></button>
-            </form>
-          </section>
-
-          <!-- Section 2: Public Spotlight Cards -->
-          <section class="owner-section owner-panel">
-            <div class="owner-section-heading">
-              <div>
-                <p class="eyebrow">02 · Spotlight Roster</p>
-                <h2>Featured Public Spotlight Cards</h2>
-                <p>Pin verified creators, team leads, or partners to the front page.</p>
-              </div>
-            </div>
-
-            <form id="publicCardForm" class="social-form owner-form-grid">
-              <label class="full-width">Search Existing Member (Optional)
-                <input id="cardUsername" placeholder="Search by handle..." autocomplete="off" />
-                <small id="cardUserHint">Type a username to auto-populate existing profile details.</small>
-              </label>
-
-              <div id="cardUserResults" class="people-results full-width"></div>
-
-              <label>Full Name
-                <input name="title" required maxlength="80" placeholder="Display name" />
-              </label>
-
-              <label>Business / Designation
-                <input name="subtitle" maxlength="120" placeholder="e.g. Lead OSINT Investigator" />
-              </label>
-
-              <label>Avatar Photo URL
-                <input name="imageUrl" maxlength="1000" placeholder="https://…" />
-              </label>
-
-              <label>Birth Date (Optional)
-                <input name="dateOfBirth" type="date" />
-              </label>
-
-              <label class="full-width">Biography / Brief
-                <textarea name="description" maxlength="400" placeholder="Public introduction and achievements..."></textarea>
-              </label>
-
-              <label class="full-width">Tags (one per line)
-                <textarea name="tags" maxlength="500" placeholder="Cyber Intel\nForensics"></textarea>
-              </label>
-
-              <label class="full-width">Links (Label | URL)
-                <textarea name="links" maxlength="1500" placeholder="Profile | https://arrai.in/community.html"></textarea>
-              </label>
-
-              <button class="button primary" type="submit">Add to Spotlight Cards <b>↗</b></button>
-            </form>
-
-            <div id="publicCardList" class="owner-card-list"></div>
-          </section>
-
+        <div class="owner-tabs" role="tablist" aria-label="Owner studio sections">
+          <button type="button" class="owner-tab active" data-owner-tab="detective" role="tab" aria-selected="true">🕵️ Detective Cases</button>
+          <button type="button" class="owner-tab" data-owner-tab="eseva" role="tab" aria-selected="false">🏛 E-Sewa Orders</button>
+          <button type="button" class="owner-tab" data-owner-tab="members" role="tab" aria-selected="false">👥 Members</button>
+          <button type="button" class="owner-tab" data-owner-tab="appearance" role="tab" aria-selected="false">🎨 Site &amp; Home</button>
         </div>
 
-        <!-- Section 3: God Mode User Management & Moderator Console -->
-        <section class="owner-section owner-panel" style="margin-top: 32px;">
-          <div class="owner-section-heading">
-            <div>
-              <p class="eyebrow">03 · God Mode Console</p>
-              <h2>Unrestricted User Administration</h2>
-              <p>Search any community member by username or UUID to manage badges, VIP status, or account state.</p>
-            </div>
-            <button id="ownerSelf" class="button" type="button">Quick-Edit My Own Profile ✦</button>
-          </div>
-
-          <div style="margin: 20px 0;">
-            <label class="social-form">Search Any Member (Handle or UUID)
-              <input id="ownerSearch" placeholder="Enter username or exact user ID..." />
-            </label>
-            <div id="ownerResults" class="people-results"></div>
-          </div>
-
-          <!-- Dynamic User Editor Drawer -->
-          <form id="ownerEditor" class="social-form owner-editor" hidden>
-            <p class="eyebrow">Selected User File</p>
-            <p id="ownerRecord" class="owner-record"></p>
-            <input name="id" type="hidden" />
-
-            <div class="owner-form-grid">
-              <label>Display Name
-                <input name="displayName" required />
-              </label>
-
-              <label>Rare Handle
-                <input name="customUsername" disabled />
-                <small id="vipUsernameHelp">Grant VIP status below to unlock custom handle changes.</small>
-              </label>
-
-              <label>Gender
-                <select name="gender">
-                  <option value="">Not set</option>
-                  <option value="woman">Woman</option>
-                  <option value="man">Man</option>
-                  <option value="non_binary">Non-binary</option>
-                  <option value="prefer_not_to_say">Prefer not to say</option>
-                </select>
-              </label>
-
-              <label>Privacy Setting
-                <select name="privacy">
-                  <option value="public">Public Profile</option>
-                  <option value="private">Private Profile</option>
-                </select>
-              </label>
-
-              <label>Birth Date
-                <input name="dateOfBirth" type="date" />
-              </label>
-
-              <label class="full-width">Biography
-                <textarea name="bio" placeholder="User bio..."></textarea>
-              </label>
+        <!-- Tab 1: Detective Operations & Case Tracking -->
+        <section class="owner-tab-panel" data-owner-panel="detective">
+          <section class="owner-section owner-panel">
+            <div class="owner-section-heading">
+              <div>
+                <p class="eyebrow">01 · Detective Case Tracking</p>
+                <h2>Cases, Progress &amp; Resolution</h2>
+                <p>Track case progress, assign investigators, publish client timeline updates, review evidence, and manage invoices.</p>
+              </div>
+              <button id="refreshDetectiveBtn" class="button primary" type="button">↻ Refresh Cases</button>
             </div>
 
-            <div style="margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-              <button class="button primary" type="submit">Force Save Profile <b>↗</b></button>
+            <div class="owner-metric-grid" id="detectiveStatsGrid">
+              <div class="owner-metric-card"><strong id="detectiveTotalCases">0</strong><small>Total Cases</small></div>
+              <div class="owner-metric-card"><strong id="detectiveOpenCases">0</strong><small>Active / Open</small></div>
+              <div class="owner-metric-card"><strong id="detectiveUrgentCases">0</strong><small>Time-Sensitive</small></div>
+              <div class="owner-metric-card"><strong id="detectiveApprovedMembers">0</strong><small>Approved Detectives</small></div>
             </div>
 
-            <div class="owner-actions" style="margin-top: 18px;">
-              <button class="follow-button" type="button" data-vip-type="owner_granted">Grant VIP 🌟</button>
-              <button class="follow-button" type="button" data-vip-remove>Revoke VIP</button>
-              <button class="follow-button" type="button" data-badge="blue">Toggle Blue Tick ✓</button>
-              <button class="follow-button" type="button" data-badge="gold">Toggle Gold Tick ✦</button>
-              <span class="owner-moderation">
-                <button class="follow-button" type="button" data-status="active">Set Active</button>
-                <button class="follow-button" type="button" data-status="suspended">Suspend</button>
-                <button class="follow-button" type="button" data-status="banned">Ban User</button>
-                <button class="follow-button" type="button" data-status="dismissed">Dismiss</button>
-                <button class="follow-button" type="button" data-delete-account style="color:#f87171; border-color:#f87171;">Delete Account</button>
-              </span>
+            <div class="owner-filter-bar">
+              <input id="detectiveCaseSearch" placeholder="Search by Case ID, client name, email, or service…" />
+              <select id="detectiveCaseStatusFilter">
+                <option value="all">All Statuses</option>
+                <option value="new">New</option>
+                <option value="reviewing">Reviewing</option>
+                <option value="assigned">Assigned</option>
+                <option value="in_progress">In Progress</option>
+                <option value="closed">Closed</option>
+                <option value="declined">Declined</option>
+              </select>
             </div>
-          </form>
+
+            <p id="detectiveAdminStatus" class="community-status" role="status" aria-live="polite" style="margin-bottom: 14px;"></p>
+            <div id="detectiveCasesList" class="owner-case-list"></div>
+          </section>
+
+          <section class="owner-section owner-panel" style="margin-top: 24px;">
+            <div class="owner-section-heading">
+              <div>
+                <p class="eyebrow">02 · Investigator Applications</p>
+                <h2>Detective Membership &amp; Access</h2>
+                <p>Approve applicants, issue private member IDs, rotate credentials, or suspend access.</p>
+              </div>
+            </div>
+            <div id="detectiveApplicationsList" class="owner-case-list"></div>
+          </section>
         </section>
 
-        <!-- Section 4: Shan Cyber Cafe & E-Sewa Applications & Payment Hub -->
-        <section class="owner-section owner-panel" style="margin-top: 32px; border-color: rgba(245, 158, 11, 0.4);">
-          <div class="owner-section-heading">
-            <div>
-              <p class="eyebrow" style="color: #f59e0b;">04 · Shan Cyber Cafe &amp; E-Sewa Hub</p>
-              <h2>Citizen Applications &amp; Live Payment Orders</h2>
-              <p>Monitor all submitted Indian documents, applicant records, payment UTRs, and fulfillment status in real-time.</p>
+        <!-- Tab 2: Citizen E-Sewa Hub -->
+        <section class="owner-tab-panel" data-owner-panel="eseva" hidden>
+          <section class="owner-section owner-panel" style="border-color: rgba(245, 158, 11, 0.4);">
+            <div class="owner-section-heading">
+              <div>
+                <p class="eyebrow" style="color: #f59e0b;">Citizen E-Sewa Hub</p>
+                <h2>E-Sewa Applications &amp; Payments</h2>
+                <p>Track submitted applications, payment UTR references, and processing status.</p>
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button id="refreshEsevaOrdersBtn" class="button primary" style="background:#f59e0b; color:#0f172a; font-weight:700;" type="button">↻ Refresh Orders</button>
+                <button id="clearDemoEsevaBtn" class="button" type="button" style="font-size:0.8rem;">Clear Local Test Orders</button>
+              </div>
             </div>
-            <div style="display: flex; gap: 8px;">
-              <button id="refreshEsevaOrdersBtn" class="button primary" style="background:#f59e0b; color:#0f172a; font-weight:700;" type="button">↻ Refresh Orders</button>
-              <button id="clearDemoEsevaBtn" class="button" type="button" style="font-size:0.8rem;">Purge Test Orders</button>
-            </div>
-          </div>
 
-          <!-- Summary Metric Cards -->
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin: 20px 0;">
-            <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 16px; text-align: center;">
-              <small style="color: #94a3b8; font-weight: 600;">Total Applications</small>
-              <div style="font-size: 1.8rem; font-weight: 800; color: #fff; margin-top: 4px;" id="esevaTotalCount">0</div>
+            <div class="owner-metric-grid">
+              <div class="owner-metric-card"><strong id="esevaTotalCount">0</strong><small>Total Applications</small></div>
+              <div class="owner-metric-card"><strong id="esevaTotalRevenue" style="color:#10b981;">₹0</strong><small>Recorded Fees</small></div>
+              <div class="owner-metric-card"><strong id="esevaPendingCount" style="color:#f59e0b;">0</strong><small>Pending / Active</small></div>
+              <div class="owner-metric-card"><strong id="esevaCompletedCount" style="color:#38bdf8;">0</strong><small>Completed</small></div>
             </div>
-            <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 12px; padding: 16px; text-align: center;">
-              <small style="color: #6ee7b7; font-weight: 600;">Total Revenue Collected</small>
-              <div style="font-size: 1.8rem; font-weight: 800; color: #10b981; margin-top: 4px;" id="esevaTotalRevenue">₹0</div>
-            </div>
-            <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 12px; padding: 16px; text-align: center;">
-              <small style="color: #fde68a; font-weight: 600;">Pending / In-Progress</small>
-              <div style="font-size: 1.8rem; font-weight: 800; color: #f59e0b; margin-top: 4px;" id="esevaPendingCount">0</div>
-            </div>
-            <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 12px; padding: 16px; text-align: center;">
-              <small style="color: #7dd3fc; font-weight: 600;">Completed</small>
-              <div style="font-size: 1.8rem; font-weight: 800; color: #38bdf8; margin-top: 4px;" id="esevaCompletedCount">0</div>
-            </div>
-          </div>
 
-          <!-- Filter & Search Controls -->
-          <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; align-items: center;">
-            <input id="esevaOrderSearch" style="flex: 1; min-width: 240px; padding: 10px 14px; background: rgba(30, 41, 59, 0.8); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; color: #fff;" placeholder="Search by applicant name, mobile, or Ref ID..." />
-            <select id="esevaStatusFilter" style="padding: 10px 14px; background: rgba(30, 41, 59, 0.8); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; color: #fff;">
-              <option value="all">All Statuses</option>
-              <option value="Pending">Pending</option>
-              <option value="In-Progress">In-Progress</option>
-              <option value="Completed">Completed</option>
-            </select>
-          </div>
+            <div class="owner-filter-bar">
+              <input id="esevaOrderSearch" placeholder="Search by applicant name, mobile, or Ref ID…" />
+              <select id="esevaStatusFilter">
+                <option value="all">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="In-Progress">In-Progress</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
 
-          <!-- Applications List -->
-          <div id="esevaOrdersList" style="display: grid; gap: 14px;">
-            <!-- Populated dynamically -->
-          </div>
+            <div id="esevaOrdersList" style="display: grid; gap: 14px;"></div>
+          </section>
         </section>
 
+        <!-- Tab 3: Community Member Administration -->
+        <section class="owner-tab-panel" data-owner-panel="members" hidden>
+          <section class="owner-section owner-panel">
+            <div class="owner-section-heading">
+              <div>
+                <p class="eyebrow">Member Administration</p>
+                <h2>User Profiles, Roles &amp; Verification</h2>
+                <p>Search members by handle or user ID to update profile info, VIP badges, verification ticks, or account status.</p>
+              </div>
+              <button id="ownerSelf" class="button" type="button">Edit My Profile</button>
+            </div>
+
+            <div style="margin: 20px 0;">
+              <label class="social-form">Search Member (Handle or UUID)
+                <input id="ownerSearch" placeholder="Enter username or user ID…" />
+              </label>
+              <div id="ownerResults" class="people-results"></div>
+            </div>
+
+            <form id="ownerEditor" class="social-form owner-editor" hidden>
+              <p class="eyebrow">Selected Account</p>
+              <p id="ownerRecord" class="owner-record"></p>
+              <input name="id" type="hidden" />
+
+              <div class="owner-form-grid">
+                <label>Display Name
+                  <input name="displayName" required />
+                </label>
+
+                <label>Custom Handle
+                  <input name="customUsername" disabled />
+                  <small id="vipUsernameHelp">VIP access unlocks custom handle updates.</small>
+                </label>
+
+                <label>Gender
+                  <select name="gender">
+                    <option value="">Not set</option>
+                    <option value="woman">Woman</option>
+                    <option value="man">Man</option>
+                    <option value="non_binary">Non-binary</option>
+                    <option value="prefer_not_to_say">Prefer not to say</option>
+                  </select>
+                </label>
+
+                <label>Privacy Setting
+                  <select name="privacy">
+                    <option value="public">Public Profile</option>
+                    <option value="private">Private Profile</option>
+                  </select>
+                </label>
+
+                <label>Birth Date
+                  <input name="dateOfBirth" type="date" />
+                </label>
+
+                <label class="full-width">Bio
+                  <textarea name="bio" placeholder="Member bio…"></textarea>
+                </label>
+              </div>
+
+              <div style="margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                <button class="button primary" type="submit">Save Profile Changes <b>↗</b></button>
+              </div>
+
+              <div class="owner-actions" style="margin-top: 18px;">
+                <button class="follow-button" type="button" data-vip-type="owner_granted">Grant VIP</button>
+                <button class="follow-button" type="button" data-vip-remove>Revoke VIP</button>
+                <button class="follow-button" type="button" data-badge="blue">Toggle Blue Tick</button>
+                <button class="follow-button" type="button" data-badge="gold">Toggle Gold Tick</button>
+                <span class="owner-moderation">
+                  <button class="follow-button" type="button" data-status="active">Set Active</button>
+                  <button class="follow-button" type="button" data-status="suspended">Suspend</button>
+                  <button class="follow-button" type="button" data-status="banned">Ban</button>
+                  <button class="follow-button" type="button" data-status="dismissed">Dismiss</button>
+                  <button class="follow-button" type="button" data-delete-account style="color:#f87171; border-color:#f87171;">Delete Account</button>
+                </span>
+              </div>
+            </form>
+          </section>
+        </section>
+
+        <!-- Tab 4: Site Appearance & Home Spotlight Cards -->
+        <section class="owner-tab-panel" data-owner-panel="appearance" hidden>
+          <div class="owner-grid-layout">
+            <section class="owner-section owner-panel">
+              <div class="owner-section-heading">
+                <div>
+                  <p class="eyebrow">Site Theme &amp; Founder Card</p>
+                  <h2>Home Appearance</h2>
+                  <p>Controls the default theme and public founder section on arrai.in.</p>
+                </div>
+                <span class="owner-save-state" id="siteSaveState">Checking…</span>
+              </div>
+
+              <form id="siteSettingsForm" class="social-form owner-form-grid">
+                <label>Default Site Theme
+                  <select id="globalThemeSelect">
+                    <option value="midnight">Midnight</option>
+                    <option value="sakura">Sakura</option>
+                    <option value="ocean">Ocean</option>
+                    <option value="emerald">Emerald</option>
+                    <option value="ruby">Ruby</option>
+                    <option value="gold">Gold</option>
+                    <option value="nebula">Nebula</option>
+                    <option value="lava">Lava</option>
+                    <option value="cyber">Cyber</option>
+                    <option value="retro">Retro</option>
+                  </select>
+                </label>
+
+                <label>Founder Photo URL
+                  <input id="siteHeroPic" placeholder="https://… or upload below" />
+                </label>
+
+                <label>Upload Photo
+                  <input id="founderPicUpload" type="file" accept="image/png,image/jpeg,image/webp" />
+                  <small>Uploads to the Supabase avatars bucket.</small>
+                </label>
+
+                <label>Community Handle
+                  <input id="founderUsername" placeholder="e.g. abhi" />
+                  <small id="founderLinkHint">Links the home card to your community profile.</small>
+                </label>
+
+                <label>Founder Display Name
+                  <input id="founderName" placeholder="Abhishek Rai" />
+                </label>
+
+                <label>Title / Role
+                  <input id="founderRole" placeholder="Founder &amp; Developer" />
+                </label>
+
+                <label class="full-width">Founder Bio Note
+                  <textarea id="founderNote" maxlength="240" placeholder="Short bio displayed beneath your title…"></textarea>
+                </label>
+
+                <label class="full-width">Tags (one per line)
+                  <textarea id="founderTags" maxlength="500" placeholder="Software&#10;Design&#10;Investigation"></textarea>
+                </label>
+
+                <label class="full-width">Contact &amp; Social Links (Label | URL)
+                  <textarea id="founderLinks" maxlength="1500" placeholder="Email | mailto:abhishekrai6897@gmail.com&#10;GitHub | https://github.com/Abhishekrai124"></textarea>
+                </label>
+
+                <button class="button primary" type="submit">Save Home Appearance <b>↗</b></button>
+              </form>
+            </section>
+
+            <section class="owner-section owner-panel">
+              <div class="owner-section-heading">
+                <div>
+                  <p class="eyebrow">Spotlight Roster</p>
+                  <h2>Featured Home Cards</h2>
+                  <p>Add or edit featured member/team cards shown on the home page.</p>
+                </div>
+              </div>
+
+              <form id="publicCardForm" class="social-form owner-form-grid">
+                <label class="full-width">Lookup Existing Member (Optional)
+                  <input id="cardUsername" placeholder="Search by handle…" autocomplete="off" />
+                  <small id="cardUserHint">Type a username to populate fields from a community profile.</small>
+                </label>
+
+                <div id="cardUserResults" class="people-results full-width"></div>
+
+                <label>Full Name
+                  <input name="title" required maxlength="80" placeholder="Display name" />
+                </label>
+
+                <label>Role / Designation
+                  <input name="subtitle" maxlength="120" placeholder="e.g. Investigator / Creator" />
+                </label>
+
+                <label>Avatar URL
+                  <input name="imageUrl" maxlength="1000" placeholder="https://…" />
+                </label>
+
+                <label>Birth Date (Optional)
+                  <input name="dateOfBirth" type="date" />
+                </label>
+
+                <label class="full-width">Short Bio
+                  <textarea name="description" maxlength="400" placeholder="Public introduction…"></textarea>
+                </label>
+
+                <label class="full-width">Tags (one per line)
+                  <textarea name="tags" maxlength="500" placeholder="Tag one&#10;Tag two"></textarea>
+                </label>
+
+                <label class="full-width">Links (Label | URL)
+                  <textarea name="links" maxlength="1500" placeholder="Profile | https://arrai.in/community.html"></textarea>
+                </label>
+
+                <button class="button primary" type="submit">Save Spotlight Card <b>↗</b></button>
+              </form>
+
+              <div id="publicCardList" class="owner-card-list"></div>
+            </section>
+          </div>
+        </section>
       </div>
     </main>
 
     <footer>
       <a class="brand" href="index.html">ar<span>rai</span>.in</a>
-      <p>© 2026 Abhishek Rai · ARRAI Executive Studio · <a href="mailto:abhishekrai6897@gmail.com?subject=Executive%20Studio" style="color:var(--sky);">contact@arrai.in</a></p>
+      <p>© 2026 Abhishek Rai · <a href="mailto:abhishekrai6897@gmail.com?subject=Owner%20Studio" style="color:var(--sky);">contact@arrai.in</a></p>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

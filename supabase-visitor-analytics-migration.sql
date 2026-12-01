@@ -52,8 +52,15 @@ create table if not exists public.site_visit_sessions (
   session_hash text not null check (session_hash ~ '^[0-9a-f]{64}$'),
   visit_date date not null,
   primary key (session_hash, visit_date),
-  first_seen timestamptz not null default now()
+  first_seen timestamptz not null default now(),
+  last_seen timestamptz not null default now()
 );
+
+alter table public.site_visit_sessions
+  add column if not exists last_seen timestamptz not null default now();
+
+create index if not exists site_visit_sessions_last_seen_idx
+  on public.site_visit_sessions (last_seen desc);
 
 alter table public.site_visit_sessions enable row level security;
 revoke all on public.site_visit_sessions from anon, authenticated;
@@ -61,19 +68,52 @@ grant all on public.site_visit_sessions to service_role;
 
 create or replace function public.site_visit_session_counts()
 returns jsonb
-language sql
+language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
-  select jsonb_build_object(
-    'today', count(distinct session_hash) filter (where visit_date = (now() at time zone 'UTC')::date),
-    'yesterday', count(distinct session_hash) filter (where visit_date = (now() at time zone 'UTC')::date - 1),
-    'week', count(distinct session_hash) filter (where visit_date >= (now() at time zone 'UTC')::date - 6),
-    'month', count(distinct session_hash) filter (where visit_date >= date_trunc('month', now() at time zone 'UTC')::date),
-    'year', count(distinct session_hash) filter (where visit_date >= date_trunc('year', now() at time zone 'UTC')::date),
-    'total', count(distinct session_hash)
-  )
+declare
+  total_users bigint;
+  live_users bigint;
+  total_entries bigint;
+  today_count bigint;
+  yesterday_count bigint;
+  week_count bigint;
+  month_count bigint;
+  year_count bigint;
+begin
+  select
+    count(distinct session_hash),
+    count(distinct session_hash) filter (where last_seen >= now() - interval '5 minutes'),
+    count(*),
+    count(distinct session_hash) filter (where visit_date = (now() at time zone 'UTC')::date),
+    count(distinct session_hash) filter (where visit_date = (now() at time zone 'UTC')::date - 1),
+    count(distinct session_hash) filter (where visit_date >= (now() at time zone 'UTC')::date - 6),
+    count(distinct session_hash) filter (where visit_date >= date_trunc('month', now() at time zone 'UTC')::date),
+    count(distinct session_hash) filter (where visit_date >= date_trunc('year', now() at time zone 'UTC')::date)
+  into
+    total_users,
+    live_users,
+    total_entries,
+    today_count,
+    yesterday_count,
+    week_count,
+    month_count,
+    year_count
   from public.site_visit_sessions;
+
+  return jsonb_build_object(
+    'live', coalesce(live_users, 0),
+    'total', coalesce(total_users, 0),
+    'inactive', greatest(0, coalesce(total_users, 0) - coalesce(live_users, 0)),
+    'entries', coalesce(total_entries, 0),
+    'today', coalesce(today_count, 0),
+    'yesterday', coalesce(yesterday_count, 0),
+    'week', coalesce(week_count, 0),
+    'month', coalesce(month_count, 0),
+    'year', coalesce(year_count, 0)
+  );
+end;
 $$;
 
 create or replace function public.record_site_visit_session(p_session_hash text)
@@ -88,9 +128,10 @@ begin
   if p_session_hash !~ '^[0-9a-f]{64}$' then
     raise exception 'Invalid visitor session hash.' using errcode = '22023';
   end if;
-  insert into public.site_visit_sessions(session_hash, visit_date)
-  values (p_session_hash, today_utc)
-  on conflict (session_hash, visit_date) do nothing;
+  insert into public.site_visit_sessions(session_hash, visit_date, first_seen, last_seen)
+  values (p_session_hash, today_utc, now(), now())
+  on conflict (session_hash, visit_date)
+  do update set last_seen = now();
   return public.site_visit_session_counts();
 end;
 $$;

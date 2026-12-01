@@ -1,6 +1,6 @@
 const dm$ = (s) => document.querySelector(s);
 const dmStatus = dm$("#dmStatus");
-let dmDb, dmUser, activePerson, dmRealtime;
+let dmDb, dmUser, dmProfile, activePerson, dmRealtime, dmCallChannel;
 
 const dmEscape = (value) => {
   const e = document.createElement("div");
@@ -8,14 +8,35 @@ const dmEscape = (value) => {
   return e.innerHTML;
 };
 
-const dmAvatar = (p) =>
-  p?.avatar_url ||
-  `https://ui-avatars.com/api/?name=${encodeURIComponent(p?.display_name || "AR")}&background=38bdf8&color=0f172a&bold=true`;
+const dmFallbackUrl = (name) =>
+  `https://ui-avatars.com/api/?name=${encodeURIComponent(name || "AR")}&background=38bdf8&color=0f172a&bold=true`;
+
+const dmAvatar = (p) => p?.avatar_url || dmFallbackUrl(p?.display_name || "AR");
+
+const bindAvatarFallback = (root) => {
+  root?.querySelectorAll("img[data-fallback]").forEach((img) => {
+    if (img.dataset.boundFallback) return;
+    img.dataset.boundFallback = "1";
+    img.addEventListener("error", () => {
+      img.src = img.dataset.fallback;
+    }, { once: true });
+  });
+};
 
 const dmSay = (m, type = "") => {
   if (!dmStatus) return;
   dmStatus.textContent = m;
   dmStatus.className = `community-status ${type}`;
+};
+
+const formatChatDate = (iso) => {
+  if (!iso) return "";
+  const date = new Date(iso);
+  const now = new Date();
+  if (date.toDateString() === now.toDateString()) {
+    return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  }
+  return date.toLocaleDateString([], { month: "short", day: "numeric" });
 };
 
 async function getChats() {
@@ -37,7 +58,7 @@ async function getChats() {
     const ids = [...latest.keys()];
     if (!ids.length) {
       dm$("#chatList").innerHTML =
-        '<p class="dm-list-empty">No conversations yet. Tap "New Chat" to say hello ✦</p>';
+        '<p class="dm-list-empty">No conversations yet. Tap "New Chat" to start one.</p>';
       return;
     }
 
@@ -51,13 +72,15 @@ async function getChats() {
       .map((id) => {
         const p = lookup.get(id) || { id, display_name: "Community Member", username: "user" };
         const m = latest.get(id);
-        return `<button class="chat-row ${activePerson?.id === id ? "active" : ""}" data-person="${id}">
-          <img src="${dmAvatar(p)}" alt="" />
-          <span><b>${dmEscape(p.display_name)}</b><small>${dmEscape(m?.body || "Shared a message")}</small></span>
-          <time>${m ? new Date(m.created_at).toLocaleDateString([], { month: "short", day: "numeric" }) : ""}</time>
+        const fallback = dmFallbackUrl(p.display_name);
+        return `<button class="chat-row ${activePerson?.id === id ? "active" : ""}" data-person="${dmEscape(id)}">
+          <img src="${dmEscape(dmAvatar(p))}" data-fallback="${dmEscape(fallback)}" alt="" />
+          <span><b>${dmEscape(p.display_name)}</b><small>${dmEscape(m?.body || "Media message")}</small></span>
+          <time>${dmEscape(formatChatDate(m?.created_at))}</time>
         </button>`;
       })
       .join("");
+    bindAvatarFallback(dm$("#chatList"));
   } catch (err) {
     console.warn("Could not load chat list:", err);
   }
@@ -75,8 +98,11 @@ async function openDm(id) {
     dm$("#dmEmpty").hidden = true;
     dm$("#dmThread").hidden = false;
     dm$("#chatName").textContent = activePerson.display_name;
-    dm$("#chatHandle").textContent = `@${activePerson.username} · online`;
-    dm$("#chatAvatar").src = dmAvatar(activePerson);
+    dm$("#chatHandle").textContent = `@${activePerson.username}`;
+    const avatarEl = dm$("#chatAvatar");
+    avatarEl.src = dmAvatar(activePerson);
+    avatarEl.dataset.fallback = dmFallbackUrl(activePerson.display_name);
+    bindAvatarFallback(dm$("#chatProfile"));
     dm$("#openProfile").href = `profile.html?id=${encodeURIComponent(activePerson.id)}`;
     dm$("#peoplePicker").hidden = true;
 
@@ -85,9 +111,15 @@ async function openDm(id) {
 
     if (dmRealtime) dmDb.removeChannel(dmRealtime);
     dmRealtime = dmDb
-      .channel(`dream-dm:${[dmUser.sub, id].sort().join(":")}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages" }, () => {
-        loadThread();
+      .channel(`dm-thread:${[dmUser.sub, id].sort().join(":")}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages" }, (payload) => {
+        const msg = payload.new;
+        if (
+          (msg.sender_id === dmUser.sub && msg.recipient_id === id) ||
+          (msg.sender_id === id && msg.recipient_id === dmUser.sub)
+        ) {
+          loadThread();
+        }
         getChats();
       })
       .subscribe();
@@ -99,28 +131,47 @@ async function openDm(id) {
 async function loadThread() {
   if (!activePerson) return;
   try {
-    const { data, error } = await dmDb
+    const pairFilter = `and(sender_id.eq.${dmUser.sub},recipient_id.eq.${activePerson.id}),and(sender_id.eq.${activePerson.id},recipient_id.eq.${dmUser.sub})`;
+    let { data, error } = await dmDb
       .from("direct_messages")
-      .select("sender_id,body,created_at")
-      .or(
-        `and(sender_id.eq.${dmUser.sub},recipient_id.eq.${activePerson.id}),and(sender_id.eq.${activePerson.id},recipient_id.eq.${dmUser.sub})`
-      )
+      .select("sender_id,body,media_url,media_type,created_at")
+      .or(pairFilter)
       .order("created_at", { ascending: true });
 
-    if (error) throw error;
-    dm$("#dmMessages").innerHTML = data?.length
-      ? data
-          .map(
-            (m) =>
-              `<article class="dm-bubble ${m.sender_id === dmUser.sub ? "mine" : "theirs"}">
-                <p>${dmEscape(m.body)}</p>
-                <time>${new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time>
-              </article>`
-          )
-          .join("")
-      : '<div class="dm-first-note">No messages yet. Send a warm hello to start the conversation ✦</div>';
+    if (error && /media_url|column/i.test(error.message || "")) {
+      const fallbackRes = await dmDb
+        .from("direct_messages")
+        .select("sender_id,body,created_at")
+        .or(pairFilter)
+        .order("created_at", { ascending: true });
+      data = fallbackRes.data;
+      error = fallbackRes.error;
+    }
 
-    dm$("#dmMessages").scrollTop = dm$("#dmMessages").scrollHeight;
+    if (error) throw error;
+    const box = dm$("#dmMessages");
+    box.innerHTML = data?.length
+      ? data
+          .map((m) => {
+            const mediaUrl = m.media_url ? dmEscape(m.media_url) : "";
+            const mediaType = String(m.media_type || "");
+            const mediaHtml = mediaUrl
+              ? mediaType.startsWith("image/")
+                ? `<img src="${mediaUrl}" alt="Shared attachment" style="display:block;max-width:220px;border-radius:10px;margin-top:6px;" />`
+                : mediaType.startsWith("video/")
+                  ? `<video src="${mediaUrl}" controls playsinline style="display:block;max-width:240px;border-radius:10px;margin-top:6px;"></video>`
+                  : `<audio src="${mediaUrl}" controls style="display:block;max-width:220px;margin-top:6px;"></audio>`
+              : "";
+            return `<article class="dm-bubble ${m.sender_id === dmUser.sub ? "mine" : "theirs"}">
+              ${m.body ? `<p>${dmEscape(m.body)}</p>` : ""}
+              ${mediaHtml}
+              <time>${new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time>
+            </article>`;
+          })
+          .join("")
+      : '<div class="dm-first-note">No messages yet. Say hello to start the conversation.</div>';
+
+    box.scrollTop = box.scrollHeight;
   } catch (err) {
     console.error("Load thread error:", err);
   }
@@ -129,34 +180,43 @@ async function loadThread() {
 async function showPeoplePicker() {
   const picker = dm$("#peoplePicker");
   picker.hidden = false;
-  picker.innerHTML = '<p class="eyebrow">Discover people</p><p class="dm-list-empty">Loading active community members…</p>';
+  picker.innerHTML = '<p class="eyebrow">People</p><p class="dm-list-empty">Loading members…</p>';
   try {
-    const { data } = await dmDb
+    const { data, error } = await dmDb
       .from("profiles")
       .select("id,username,display_name,avatar_url")
       .neq("id", dmUser.sub)
-      .order("username")
-      .limit(30);
+      .order("display_name")
+      .limit(40);
+    if (error) throw error;
 
-    picker.innerHTML = `<p class="eyebrow">Select a person</p>${
+    picker.innerHTML = `<p class="eyebrow">Select a member</p>${
       data?.length
         ? data
-            .map(
-              (p) => `<button class="chat-row" data-new-person="${p.id}">
-                <img src="${dmAvatar(p)}" alt="" />
+            .map((p) => {
+              const fallback = dmFallbackUrl(p.display_name);
+              return `<button class="chat-row" data-new-person="${dmEscape(p.id)}">
+                <img src="${dmEscape(dmAvatar(p))}" data-fallback="${dmEscape(fallback)}" alt="" />
                 <span><b>${dmEscape(p.display_name)}</b><small>@${dmEscape(p.username)}</small></span>
-              </button>`
-            )
+              </button>`;
+            })
             .join("")
         : '<p class="dm-list-empty">No other members registered yet.</p>'
     }`;
+    bindAvatarFallback(picker);
   } catch (err) {
-    picker.innerHTML = `<p class="dm-list-empty">${err.message}</p>`;
+    picker.innerHTML = `<p class="dm-list-empty">${dmEscape(err.message)}</p>`;
   }
 }
 
-// Call System (Voice & Video Call)
+// WebRTC Voice & Video Calls using Supabase call_signals + /api/turn
 let callTimer = null;
+let dmPeerConnection = null;
+let dmLocalStream = null;
+let dmActiveCall = null;
+let dmPendingCall = null;
+let dmQueuedCandidates = [];
+
 function setupCallModal() {
   let callModal = document.querySelector("#callModal");
   if (!callModal) {
@@ -166,59 +226,222 @@ function setupCallModal() {
     callModal.hidden = true;
     callModal.style.display = "none";
     callModal.innerHTML = `
-      <div class="reader-modal-card" style="max-width: 420px; text-align: center; padding: 36px 24px;">
-        <div id="callAvatarContainer" style="width: 84px; height: 84px; border-radius: 50%; margin: 0 auto 16px; overflow: hidden; border: 3px solid var(--sky); box-shadow: 0 0 25px rgba(56, 189, 248, 0.45); animation: pulse 2s infinite;">
+      <div class="reader-modal-card" style="max-width: 460px; text-align: center; padding: 28px 22px;">
+        <div id="callAvatarContainer" style="width: 78px; height: 78px; border-radius: 50%; margin: 0 auto 14px; overflow: hidden; border: 2px solid var(--sky); aspect-ratio: 1 / 1;">
           <img id="callAvatar" src="" style="width:100%; height:100%; object-fit: cover;" alt="" />
         </div>
-        <h3 id="callName" style="margin: 0 0 6px; font-size: 1.35rem;">Calling…</h3>
-        <p id="callStatus" style="color: var(--sky); font-size: 0.88rem; margin: 0 0 24px; font-family: monospace;">Connecting encrypted line…</p>
-        <div style="display: flex; gap: 14px; justify-content: center;">
-          <button type="button" id="endCallBtn" class="button" style="background: #dc2626; border-color: #ef4444; color: #fff; padding: 12px 28px; border-radius: 999px; font-weight: 700;">
-            End Call ✕
+        <h3 id="callName" style="margin: 0 0 6px; font-size: 1.3rem;">Calling…</h3>
+        <p id="callStatus" style="color: var(--sky); font-size: 0.85rem; margin: 0 0 16px;">Preparing call…</p>
+        <div id="dmCallVideoWrap" hidden style="display:grid; gap:10px; margin-bottom:16px;">
+          <video id="dmRemoteVideo" autoplay playsinline style="width:100%; max-height:220px; border-radius:12px; background:#020617;"></video>
+          <video id="dmLocalVideo" autoplay muted playsinline style="width:120px; max-height:90px; border-radius:8px; background:#0f172a; justify-self:end; border:1px solid var(--line);"></video>
+        </div>
+        <audio id="dmRemoteAudio" autoplay></audio>
+        <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+          <button type="button" id="acceptCallBtn" class="button primary" hidden>Accept Call</button>
+          <button type="button" id="endCallBtn" class="button" style="background: #dc2626; border-color: #ef4444; color: #fff; padding: 11px 24px; border-radius: 999px; font-weight: 700;">
+            End Call
           </button>
         </div>
       </div>
     `;
     document.body.append(callModal);
     document.querySelector("#endCallBtn")?.addEventListener("click", () => {
-      if (callTimer) clearInterval(callTimer);
-      callModal.hidden = true;
-      callModal.style.display = "none";
+      void endDmCall(true);
+    });
+    document.querySelector("#acceptCallBtn")?.addEventListener("click", () => {
+      void acceptDmCall();
     });
   }
   return callModal;
 }
 
-window.startCall = (type = "voice") => {
+async function sendDmSignal(recipientId, kind, payload = {}) {
+  const callId = dmActiveCall?.id || dmPendingCall?.call_id;
+  if (!callId) return;
+  const { error } = await dmDb.from("call_signals").insert({
+    call_id: callId,
+    sender_id: dmUser.sub,
+    recipient_id: recipientId,
+    kind,
+    payload,
+  });
+  if (error) throw error;
+}
+
+function startCallElapsedTimer() {
+  if (callTimer) clearInterval(callTimer);
+  let seconds = 0;
+  callTimer = setInterval(() => {
+    seconds += 1;
+    const mins = String(Math.floor(seconds / 60)).padStart(2, "0");
+    const secs = String(seconds % 60).padStart(2, "0");
+    const statusEl = document.querySelector("#callStatus");
+    if (statusEl) statusEl.textContent = `Connected · ${mins}:${secs}`;
+  }, 1000);
+}
+
+async function createDmPeer(withVideo) {
+  if (!navigator.mediaDevices?.getUserMedia || typeof RTCPeerConnection === "undefined") {
+    throw new Error("Voice and video calls require a browser supporting WebRTC media access.");
+  }
+  let iceServers = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }];
+  try {
+    const turnRes = await fetch("/api/turn");
+    if (turnRes.ok) iceServers = await turnRes.json();
+  } catch {}
+
+  dmPeerConnection = new RTCPeerConnection({ iceServers });
+  dmLocalStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: Boolean(withVideo) });
+  dmLocalStream.getTracks().forEach((track) => dmPeerConnection.addTrack(track, dmLocalStream));
+
+  const videoWrap = document.querySelector("#dmCallVideoWrap");
+  const localVideo = document.querySelector("#dmLocalVideo");
+  const remoteVideo = document.querySelector("#dmRemoteVideo");
+  const remoteAudio = document.querySelector("#dmRemoteAudio");
+  if (videoWrap) videoWrap.hidden = !withVideo;
+  if (localVideo) localVideo.srcObject = withVideo ? dmLocalStream : null;
+
+  dmPeerConnection.ontrack = (event) => {
+    const stream = event.streams[0];
+    if (withVideo && remoteVideo) remoteVideo.srcObject = stream;
+    else if (remoteAudio) remoteAudio.srcObject = stream;
+  };
+  dmPeerConnection.onicecandidate = (event) => {
+    if (event.candidate && dmActiveCall) {
+      sendDmSignal(dmActiveCall.otherId, "candidate", event.candidate.toJSON()).catch(() => {});
+    }
+  };
+  dmPeerConnection.onconnectionstatechange = () => {
+    const state = dmPeerConnection?.connectionState;
+    const statusEl = document.querySelector("#callStatus");
+    if (state === "connected") {
+      if (statusEl) statusEl.textContent = "Connected · 00:00";
+      startCallElapsedTimer();
+    } else if (state === "failed" || state === "closed") {
+      void endDmCall(false);
+    } else if (state === "disconnected" && statusEl) {
+      statusEl.textContent = "Reconnecting…";
+    }
+  };
+  return dmPeerConnection;
+}
+
+async function endDmCall(notify = true) {
+  if (callTimer) {
+    clearInterval(callTimer);
+    callTimer = null;
+  }
+  const otherId = dmActiveCall?.otherId || dmPendingCall?.sender_id;
+  if (notify && otherId && (dmActiveCall || dmPendingCall)) {
+    try { await sendDmSignal(otherId, "hangup"); } catch {}
+  }
+  dmPeerConnection?.close();
+  dmLocalStream?.getTracks().forEach((track) => track.stop());
+  dmPeerConnection = null;
+  dmLocalStream = null;
+  dmActiveCall = null;
+  dmPendingCall = null;
+  dmQueuedCandidates = [];
+  const modal = document.querySelector("#callModal");
+  if (modal) {
+    modal.hidden = true;
+    modal.style.display = "none";
+  }
+}
+
+window.startCall = async (type = "voice") => {
   if (!activePerson) {
-    dmSay("Please select a conversation first before starting a call.", "error");
+    dmSay("Select a conversation before starting a call.", "error");
     return;
   }
+  const withVideo = type === "video";
   const modal = setupCallModal();
+  document.querySelector("#acceptCallBtn").hidden = true;
   document.querySelector("#callAvatar").src = dmAvatar(activePerson);
   document.querySelector("#callName").textContent = activePerson.display_name;
-  document.querySelector("#callStatus").textContent = `Encrypted ${type === "video" ? "Video" : "Voice"} Call · Ringing…`;
+  document.querySelector("#callStatus").textContent = `Requesting ${withVideo ? "camera & microphone" : "microphone"}…`;
   modal.hidden = false;
   modal.style.display = "grid";
 
-  if (callTimer) clearInterval(callTimer);
-  setTimeout(() => {
-    if (!modal.hidden) {
-      let seconds = 0;
-      document.querySelector("#callStatus").textContent = "Connected (HD Encrypted · 00:00)";
-      callTimer = setInterval(() => {
-        if (modal.hidden) {
-          clearInterval(callTimer);
-          return;
-        }
-        seconds++;
-        const mins = String(Math.floor(seconds / 60)).padStart(2, "0");
-        const secs = String(seconds % 60).padStart(2, "0");
-        document.querySelector("#callStatus").textContent = `Connected (HD Encrypted · ${mins}:${secs})`;
-      }, 1000);
-    }
-  }, 2200);
+  try {
+    dmActiveCall = { id: crypto.randomUUID(), otherId: activePerson.id, withVideo };
+    const connection = await createDmPeer(withVideo);
+    document.querySelector("#callStatus").textContent = `Ringing ${activePerson.display_name}…`;
+    const offer = await connection.createOffer();
+    await connection.setLocalDescription(offer);
+    await sendDmSignal(activePerson.id, "offer", {
+      description: offer,
+      callerName: dmProfile?.display_name || dmUser.name || "Member",
+      withVideo,
+    });
+  } catch (err) {
+    await endDmCall(false);
+    dmSay(err.message || "Call could not be started.", "error");
+  }
 };
+
+async function acceptDmCall() {
+  if (!dmPendingCall) return;
+  const withVideo = Boolean(dmPendingCall.payload?.withVideo);
+  document.querySelector("#acceptCallBtn").hidden = true;
+  document.querySelector("#callStatus").textContent = "Connecting…";
+  try {
+    dmActiveCall = { id: dmPendingCall.call_id, otherId: dmPendingCall.sender_id, withVideo };
+    const connection = await createDmPeer(withVideo);
+    await connection.setRemoteDescription(dmPendingCall.payload.description);
+    for (const candidate of dmQueuedCandidates) await connection.addIceCandidate(candidate);
+    dmQueuedCandidates = [];
+    const answer = await connection.createAnswer();
+    await connection.setLocalDescription(answer);
+    await sendDmSignal(dmActiveCall.otherId, "answer", { description: answer });
+    dmPendingCall = null;
+  } catch (err) {
+    await endDmCall(true);
+    dmSay(err.message || "Could not connect call.", "error");
+  }
+}
+
+async function handleDmCallSignal(signal) {
+  if (!signal || signal.recipient_id !== dmUser.sub) return;
+  if (signal.kind === "offer") {
+    dmPendingCall = signal;
+    dmQueuedCandidates = [];
+    const modal = setupCallModal();
+    document.querySelector("#callName").textContent = signal.payload?.callerName || "Incoming caller";
+    document.querySelector("#callAvatar").src = dmFallbackUrl(signal.payload?.callerName || "AR");
+    document.querySelector("#callStatus").textContent = `Incoming ${signal.payload?.withVideo ? "video" : "voice"} call…`;
+    document.querySelector("#acceptCallBtn").hidden = false;
+    modal.hidden = false;
+    modal.style.display = "grid";
+    return;
+  }
+  if (signal.kind === "candidate" && dmPendingCall && signal.call_id === dmPendingCall.call_id) {
+    dmQueuedCandidates.push(signal.payload);
+    return;
+  }
+  if (!dmActiveCall || signal.call_id !== dmActiveCall.id) return;
+  if (signal.kind === "answer") {
+    await dmPeerConnection?.setRemoteDescription(signal.payload.description);
+    for (const candidate of dmQueuedCandidates) await dmPeerConnection?.addIceCandidate(candidate);
+    dmQueuedCandidates = [];
+  } else if (signal.kind === "candidate") {
+    if (dmPeerConnection?.remoteDescription) await dmPeerConnection.addIceCandidate(signal.payload);
+    else dmQueuedCandidates.push(signal.payload);
+  } else if (signal.kind === "hangup") {
+    await endDmCall(false);
+    dmSay("Call ended.");
+  }
+}
+
+function subscribeDmCalls() {
+  dmCallChannel = dmDb
+    .channel(`dm-calls:${dmUser.sub}`)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "call_signals" }, (payload) => {
+      handleDmCallSignal(payload.new).catch((err) => dmSay(err.message || "Call signal failed.", "error"));
+    })
+    .subscribe();
+}
 
 // Initialize DM app
 async function startDm() {
@@ -231,20 +454,23 @@ async function startDm() {
   dmDb = window.arraiSupabase;
   dmUser = result.user;
 
-  // Auto create or ensure profile exists
-  let { data: mine } = await dmDb.from("profiles").select("id").eq("id", dmUser.sub).maybeSingle();
+  let { data: mine } = await dmDb.from("profiles").select("id,display_name,username").eq("id", dmUser.sub).maybeSingle();
   if (!mine) {
-    await dmDb.from("profiles").insert({
+    const newProfile = {
       id: dmUser.sub,
       display_name: dmUser.name || "AR Member",
       username: (dmUser.email?.split("@")[0] || "user").toLowerCase().replace(/[^a-z0-9_]/g, ""),
       account_status: "active",
-    }).catch(() => {});
+    };
+    await dmDb.from("profiles").insert(newProfile).catch(() => {});
+    mine = newProfile;
   }
+  dmProfile = mine;
 
   dm$("#dmApp").hidden = false;
-  dmSay("Your private encrypted inbox is active ✦", "success");
+  dmSay("Inbox ready.", "success");
   await getChats();
+  subscribeDmCalls();
 
   const requested = new URLSearchParams(location.search).get("with");
   if (requested) await openDm(requested);
@@ -258,6 +484,8 @@ dm$("#chatList")?.addEventListener("click", (e) => {
 dm$("#newChat")?.addEventListener("click", showPeoplePicker);
 dm$("#introNewChat")?.addEventListener("click", showPeoplePicker);
 dm$("#emptyNewChat")?.addEventListener("click", showPeoplePicker);
+dm$("#dmVoiceCallBtn")?.addEventListener("click", () => window.startCall("voice"));
+dm$("#dmVideoCallBtn")?.addEventListener("click", () => window.startCall("video"));
 dm$("#peoplePicker")?.addEventListener("click", (e) => {
   const row = e.target.closest("[data-new-person]");
   if (row) openDm(row.dataset.newPerson);
@@ -273,7 +501,14 @@ dm$(".dm-suggestions")?.addEventListener("click", (e) => {
   }
 });
 
-// Robust Message Send with Fallback
+const dmTextarea = dm$("#dmForm")?.elements?.body;
+dmTextarea?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    dm$("#dmForm")?.requestSubmit();
+  }
+});
+
 dm$("#dmForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const textarea = e.currentTarget.elements.body;
@@ -285,7 +520,6 @@ dm$("#dmForm")?.addEventListener("submit", async (e) => {
   send.textContent = "Sending…";
 
   try {
-    // 1. Try RPC first
     let res = await dmDb.rpc("send_media_message", {
       recipient: activePerson.id,
       message_body: body,
@@ -293,7 +527,6 @@ dm$("#dmForm")?.addEventListener("submit", async (e) => {
       media_type: null,
     });
 
-    // 2. Fallback to direct INSERT if RPC fails
     if (res.error) {
       const fallback = await dmDb.from("direct_messages").insert({
         sender_id: dmUser.sub,
@@ -317,6 +550,9 @@ dm$("#dmForm")?.addEventListener("submit", async (e) => {
 dm$("#dmSearch")?.addEventListener("input", (e) => {
   const q = e.target.value.toLowerCase();
   dm$("#chatList")
+    ?.querySelectorAll(".chat-row")
+    .forEach((row) => (row.hidden = !row.textContent.toLowerCase().includes(q)));
+  dm$("#peoplePicker")
     ?.querySelectorAll(".chat-row")
     .forEach((row) => (row.hidden = !row.textContent.toLowerCase().includes(q)));
 });

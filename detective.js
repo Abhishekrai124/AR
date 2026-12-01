@@ -163,9 +163,9 @@ function generateCasePdf(caseData) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(90, 100, 95);
-  doc.text("Giaspura, Ludhiana · Punjab 141003, India | Private Investigation Enquiries", left, y);
+  doc.text("ARRAI Detective Agency | Private Investigation Enquiries · investigations@arrai.in", left, y);
   y += 4;
-  doc.text("Lead Investigator: Mr. A (Abhishek Rai) | abhishekrai6897@gmail.com", left, y);
+  doc.text("Lead Investigator Desk | abhishekrai6897@gmail.com", left, y);
   y += 8;
 
   doc.setDrawColor(200, 210, 205);
@@ -193,13 +193,14 @@ function generateCasePdf(caseData) {
   y += 8;
 
   // Metadata Table
+  const locLabel = [caseData.city, caseData.state, caseData.country || "India"].filter(Boolean).join(", ");
   const rows = [
     ["Client Name", caseData.name],
     ["Client Email", caseData.email],
     ["Client Classification", caseData.clientType],
     ["Matter Category", caseData.caseCategory],
     ["Assigned Service", caseData.service],
-    ["Location Jurisdiction", `${caseData.city || 'Punjab'}, ${caseData.state || 'India'} (${caseData.postalCode || '141003'})`],
+    ["Location Jurisdiction", `${locLabel || "India"}${caseData.postalCode ? ` (${caseData.postalCode})` : ""}`],
     ["Enquiry Urgency", caseData.timing || "Routine enquiry"],
     ["Current Status", "Active Intake · Preliminary Review"]
   ];
@@ -271,9 +272,9 @@ if (caseIntakeForm) {
         clientType: data.get("clientType") || "Individual",
         caseCategory: data.get("caseCategory") || "General Matter",
         service: data.get("service") || "Private Investigation Enquiry",
-        city: data.get("city") || "Ludhiana",
-        state: data.get("state") || "Punjab",
-        postalCode: data.get("postalCode") || "141003",
+        city: data.get("city") || "",
+        state: data.get("state") || "",
+        postalCode: data.get("postalCode") || "",
         timing: data.get("timing") || "Routine",
         message: data.get("message") || "Draft investigation enquiry overview.",
         createdAt: new Date().toISOString()
@@ -304,12 +305,12 @@ if (caseIntakeForm) {
 
     const submitBtn = caseIntakeForm.querySelector('[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
-    if (caseSubmissionStatus) caseSubmissionStatus.textContent = "Encrypting and recording case intake…";
+    if (caseSubmissionStatus) caseSubmissionStatus.textContent = "Recording confidential case intake…";
 
     const data = new FormData(caseIntakeForm);
     const year = new Date().getFullYear();
     const randomSeq = Math.floor(10000 + Math.random() * 90000);
-    const caseNumber = `AR-${year}-${randomSeq}`;
+    let caseNumber = `AR-${year}-${randomSeq}`;
 
     const caseRecord = {
       id: `case-${Date.now()}`,
@@ -317,13 +318,20 @@ if (caseIntakeForm) {
       name: String(data.get("name") || "").trim(),
       email: String(data.get("email") || "").trim().toLowerCase(),
       clientType: String(data.get("clientType") || ""),
+      studentStatus: String(data.get("studentStatus") || ""),
       caseCategory: String(data.get("caseCategory") || ""),
       service: String(data.get("service") || ""),
+      organization: String(data.get("organization") || ""),
+      professionalRole: String(data.get("professionalRole") || ""),
+      professionalIdType: String(data.get("professionalIdType") || ""),
+      professionalIdReference: String(data.get("professionalIdReference") || ""),
+      authorizedToEnquire: data.get("authorizedToEnquire") === "Confirmed",
+      requestType: String(data.get("requestType") || "Private investigation enquiry"),
       country: String(data.get("country") || "India"),
-      state: String(data.get("state") || "Punjab"),
-      city: String(data.get("city") || "Ludhiana"),
+      state: String(data.get("state") || ""),
+      city: String(data.get("city") || ""),
       area: String(data.get("area") || ""),
-      postalCode: String(data.get("postalCode") || "141003"),
+      postalCode: String(data.get("postalCode") || ""),
       policeStation: String(data.get("policeStation") || ""),
       timing: String(data.get("timing") || "Routine"),
       message: String(data.get("message") || ""),
@@ -339,7 +347,51 @@ if (caseIntakeForm) {
       ]
     };
 
-    // Save locally
+    // Sync to server database first so Owner Studio & Client Desk stay in sync
+    let serverSynced = false;
+    try {
+      const apiRes = await fetch("/api/detective-cases", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "create-case",
+          requestType: caseRecord.requestType,
+          clientName: caseRecord.name,
+          clientEmail: caseRecord.email,
+          clientType: caseRecord.clientType,
+          studentStatus: caseRecord.studentStatus,
+          matterCategory: caseRecord.caseCategory,
+          service: caseRecord.service,
+          organization: caseRecord.organization,
+          professionalRole: caseRecord.professionalRole,
+          professionalIdType: caseRecord.professionalIdType,
+          professionalIdReference: caseRecord.professionalIdReference,
+          authorizedToEnquire: caseRecord.authorizedToEnquire,
+          country: caseRecord.country,
+          state: caseRecord.state,
+          city: caseRecord.city,
+          area: caseRecord.area,
+          postalCode: caseRecord.postalCode,
+          policeStation: caseRecord.policeStation,
+          timing: caseRecord.timing,
+          agreementName: caseRecord.name,
+          agreementAccepted: true,
+          summary: caseRecord.message,
+        }),
+      });
+      if (apiRes.ok) {
+        const apiData = await apiRes.json().catch(() => ({}));
+        if (apiData.caseNumber) {
+          caseNumber = apiData.caseNumber;
+          caseRecord.caseNumber = caseNumber;
+        }
+        if (apiData.caseId) caseRecord.id = apiData.caseId;
+        caseRecord.uploadToken = apiData.uploadToken || "";
+        serverSynced = true;
+      }
+    } catch {}
+
+    // Save locally as backup & quick lookup
     saveStoredClientCase(caseRecord);
 
     // Generate PDF
@@ -353,8 +405,23 @@ if (caseIntakeForm) {
         casePdfLink.textContent = `Download Official PDF (${caseNumber})`;
         casePdfLink.hidden = false;
       }
-      // Auto trigger download
       pdfDoc.save(`${caseNumber}.pdf`);
+      if (serverSynced && caseRecord.caseId && caseRecord.uploadToken) {
+        try {
+          const pdfDataUri = pdfDoc.output("datauristring");
+          fetch("/api/detective-cases", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "attach-pdf",
+              caseId: caseRecord.caseId,
+              caseNumber,
+              uploadToken: caseRecord.uploadToken,
+              pdfData: pdfDataUri,
+            }),
+          }).catch(() => null);
+        } catch {}
+      }
     }
 
     // Display confirmation
@@ -365,33 +432,17 @@ if (caseIntakeForm) {
     if (caseDownloadPanel) caseDownloadPanel.hidden = false;
 
     if (caseSubmissionStatus) {
-      caseSubmissionStatus.textContent = `Case ${caseNumber} successfully recorded! Your acknowledgement PDF has downloaded. Keep your Case Tracking ID for updates.`;
+      caseSubmissionStatus.textContent = `Case ${caseNumber} recorded! Your PDF acknowledgement has downloaded.`;
       caseSubmissionStatus.style.color = "#86efac";
     }
+
+    window.arraiPromptNotifications?.("documents");
 
     // Scroll to download panel smoothly
     caseDownloadPanel?.scrollIntoView({ behavior: "smooth", block: "center" });
     if (submitBtn) {
       submitBtn.textContent = "Case Filed Successfully ✓";
     }
-
-    // Attempt optional background API sync
-    try {
-      fetch("/api/detective-cases", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "create-case",
-          clientName: caseRecord.name,
-          clientEmail: caseRecord.email,
-          clientType: caseRecord.clientType,
-          agreementName: caseRecord.name,
-          agreementAccepted: true,
-          summary: caseRecord.message,
-          caseNumber: caseNumber
-        })
-      }).catch(() => null);
-    } catch {}
   });
 }
 

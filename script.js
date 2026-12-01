@@ -21,20 +21,6 @@ window.cuteNotice = (message, type = "success") => {
   document.body.append(notice); requestAnimationFrame(() => notice.classList.add("show"));
   setTimeout(() => { notice.classList.remove("show"); setTimeout(() => notice.remove(), 220); }, 3200);
 };
-// A tiny, calm heads-up for first-time visitors: this cosy corner is still growing.
-if (location.pathname.endsWith("/") || location.pathname.endsWith("index.html")) {
-  const betaKey = "arrai-beta-hello";
-  if (!sessionStorage.getItem(betaKey)) {
-    sessionStorage.setItem(betaKey, "seen");
-    const beta = document.createElement("aside");
-    beta.className = "beta-hello";
-    beta.setAttribute("role", "status");
-    beta.innerHTML = "<span>✦</span><div><b>A tiny beta heads-up</b><p>This dreamy little world is still under construction. A few pixels may be dancing out of line.</p></div>";
-    document.body.append(beta);
-    requestAnimationFrame(() => beta.classList.add("show"));
-    setTimeout(() => { beta.classList.remove("show"); setTimeout(() => beta.remove(), 260); }, 5000);
-  }
-}
 if (!document.querySelector('link[rel="manifest"]')) { const manifest = document.createElement("link"); manifest.rel = "manifest"; manifest.href = "/manifest.webmanifest"; document.head.append(manifest); }
 const appleIcon = document.querySelector('link[rel="apple-touch-icon"]') || document.createElement("link");
 appleIcon.rel = "apple-touch-icon";
@@ -118,55 +104,102 @@ window.addEventListener("appinstalled", () => {
 });
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 nav?.querySelector("[data-install-app]")?.remove();
+const headerEl = document.querySelector("header");
+const ensureHeaderActions = () => {
+  if (!headerEl) return null;
+  let actions = headerEl.querySelector(".header-actions");
+  if (!actions) {
+    actions = document.createElement("div");
+    actions.className = "header-actions";
+    if (button && button.parentElement === headerEl) headerEl.insertBefore(actions, button);
+    else headerEl.append(actions);
+  }
+  return actions;
+};
+const navSlug = () => {
+  const raw = (location.pathname.split("/").pop() || "index").replace(/\.html$/, "") || "index";
+  if (raw === "story-chapter" || raw === "story-character") return "stories";
+  if (raw === "services") return "projects";
+  return raw;
+};
 const syncSiteNavigation = () => {
   if (!nav || !nav.querySelector('[href="community.html"], [href="projects.html"]')) return;
-  const siteNavItems = [
+  const primaryNavItems = [
     { href: "index.html", label: "Home" },
-    { href: "esewa.html", label: "शान ई-सेवा", style: "color:#f59e0b; font-weight:700;" },
-    { href: "detective.html", label: "Detective Agency" },
+    { href: "esewa.html", label: "शान ई-सेवा", accent: "eseva" },
+    { href: "detective.html", label: "Detective" },
     { href: "payments.html", label: "Wallet" },
-    { href: "netbanking.html", label: "Net Banking" },
-    { href: "stories.html", label: "Stories & Lore" },
-    { href: "projects.html", label: "Work" },
-    { href: "music.html", label: "Music" },
+    { href: "stories.html", label: "Stories" },
     { href: "community.html", label: "Community" },
     { href: "/dm", match: '[href="dm.html"], [href="/dm"]', label: "DM" },
-    { href: "about.html", label: "About" },
+    { href: "projects.html", label: "Work" },
+  ];
+  const moreNavItems = [
+    { href: "music.html", label: "Music" },
+    { href: "netbanking.html", label: "Net Banking" },
     { href: "chess.html", label: "Chess" },
+    { href: "track.html", label: "Track E-Seva" },
+    { href: "about.html", label: "About" },
     { href: "contact.html", label: "Contact" },
   ];
-  let prev = null;
-  for (const item of siteNavItems) {
-    let link = nav.querySelector(item.match || `[href="${item.href}"]`);
-    if (!link) {
-      link = document.createElement("a");
-      link.href = item.href;
-      link.textContent = item.label;
-      if (item.style) link.setAttribute("style", item.style);
-      if (prev) prev.after(link);
-      else nav.insertBefore(link, nav.querySelector('[href="auth.html"], .nav-account, .nav-logout'));
-    } else if (item.href === "payments.html" || item.href === "/dm") {
-      link.textContent = item.label;
-    }
-    prev = link;
-  }
-  if (!nav.querySelector("a.active")) {
-    const slug = (location.pathname.split("/").pop() || "index").replace(/\.html$/, "") || "index";
-    const activeMatch = [...nav.querySelectorAll("a[href]")].find((a) => {
-      const target = a.getAttribute("href").split("?")[0].split("#")[0].replace(/^\//, "").replace(/\.html$/, "");
-      return target === slug;
-    });
-    activeMatch?.classList.add("active");
-  }
+  const currentSlug = navSlug();
+  const buildLink = (item) => {
+    const link = document.createElement("a");
+    link.href = item.href;
+    link.textContent = item.label;
+    if (item.accent === "eseva") link.style.cssText = "color:#f59e0b;font-weight:700;";
+    const targetSlug = item.href.split("?")[0].split("#")[0].replace(/^\//, "").replace(/\.html$/, "");
+    if (targetSlug === currentSlug) link.classList.add("active");
+    return link;
+  };
+  nav.replaceChildren();
+  primaryNavItems.forEach((item) => nav.append(buildLink(item)));
+
+  const moreWrap = document.createElement("div");
+  moreWrap.className = "nav-more";
+  const moreBtn = document.createElement("button");
+  moreBtn.type = "button";
+  moreBtn.className = "nav-more-btn";
+  moreBtn.setAttribute("aria-expanded", "false");
+  moreBtn.setAttribute("aria-haspopup", "true");
+  moreBtn.textContent = "More ▾";
+  const moreMenu = document.createElement("div");
+  moreMenu.className = "nav-more-menu";
+  moreMenu.setAttribute("role", "menu");
+  let moreHasActive = false;
+  moreNavItems.forEach((item) => {
+    const link = buildLink(item);
+    if (link.classList.contains("active")) moreHasActive = true;
+    moreMenu.append(link);
+  });
+  if (moreHasActive) moreBtn.classList.add("active");
+  moreWrap.append(moreBtn, moreMenu);
+  nav.append(moreWrap);
+
+  const setMoreOpen = (open) => {
+    moreWrap.classList.toggle("open", open);
+    moreBtn.setAttribute("aria-expanded", String(open));
+  };
+  moreBtn.addEventListener("click", (event) => {
+    event.stopPropagation();
+    setMoreOpen(!moreWrap.classList.contains("open"));
+  });
+  document.addEventListener("click", (event) => {
+    if (moreWrap.classList.contains("open") && !moreWrap.contains(event.target)) setMoreOpen(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && moreWrap.classList.contains("open")) setMoreOpen(false);
+  });
 };
 syncSiteNavigation();
 const ownerEmail = "abhishekrai6897@gmail.com";
 const avatarFallback = (name) => `https://ui-avatars.com/api/?name=${encodeURIComponent(name || "AR")}&background=38bdf8&color=0f172a&bold=true`;
 const makeAccountLink = (user, profile = {}) => {
   const account = document.createElement("a");
-  const name = profile.display_name || user?.name || user?.email?.split("@")[0] || "My profile";
+  const name = String(profile.display_name || user?.name || user?.email?.split("@")[0] || "Account").trim();
   account.href = "community.html";
   account.className = "nav-account";
+  account.title = name;
   account.setAttribute("aria-label", `Open ${name}'s profile`);
   const image = document.createElement("img");
   image.src = profile.avatar_url || user?.avatarUrl || avatarFallback(name);
@@ -184,54 +217,72 @@ const loadNavigationProfile = async (user) => {
 };
 const updateNavigationForUser = ({ isAuthenticated, user }) => {
   if (!nav) return;
-  const loginLink = nav.querySelector('[href="auth.html"]');
+  const actions = ensureHeaderActions();
+  const isOwnerUser = user?.email?.toLowerCase() === ownerEmail;
+  nav.querySelectorAll('[href="auth.html"], .nav-account, .nav-logout, .mobile-only-nav').forEach((el) => el.remove());
+  if (actions) actions.replaceChildren();
+
   if (isAuthenticated) {
-    loginLink?.remove();
-    nav.querySelector(".nav-account")?.remove();
-    nav.querySelector(".nav-logout")?.remove();
-    if (!nav.querySelector('[href="community.html"]')) {
-      const spaceLink = document.createElement("a");
-      spaceLink.href = "community.html";
-      spaceLink.textContent = "My space";
-      nav.append(spaceLink);
+    if (isOwnerUser) {
+      if (actions) {
+        const ownerLink = document.createElement("a");
+        ownerLink.href = "owner.html";
+        ownerLink.className = "nav-owner-link";
+        ownerLink.textContent = "Owner Studio";
+        if (navSlug() === "owner") ownerLink.classList.add("active");
+        actions.append(ownerLink);
+      }
+      if (!nav.querySelector('[href="owner.html"]')) {
+        const mobileOwner = document.createElement("a");
+        mobileOwner.href = "owner.html";
+        mobileOwner.className = "mobile-only-nav";
+        mobileOwner.textContent = "Owner Studio";
+        nav.append(mobileOwner);
+      }
     }
-    if (user?.email?.toLowerCase() === ownerEmail && !nav.querySelector('[href="owner.html"]')) {
-      const ownerLink = document.createElement("a");
-      ownerLink.href = "owner.html";
-      ownerLink.textContent = "Owner studio";
-      nav.append(ownerLink);
-    }
-    if (!nav.querySelector(".nav-logout")) {
+    const buildLogout = (className) => {
       const logout = document.createElement("button");
       logout.type = "button";
-      logout.className = "nav-logout";
+      logout.className = className;
       logout.textContent = "Logout";
       logout.addEventListener("click", () => window.logout?.());
-      nav.append(logout);
+      return logout;
+    };
+    if (actions) {
+      actions.prepend(makeAccountLink(user, {}));
+      actions.append(buildLogout("nav-logout"));
+    } else {
+      nav.append(makeAccountLink(user, {}), buildLogout("nav-logout"));
     }
+    nav.append(buildLogout("nav-logout mobile-only-nav"));
+
     loadNavigationProfile(user).catch(() => ({})).then((profile) => {
-      nav.querySelector(".nav-account")?.remove();
-      const logout = nav.querySelector(".nav-logout");
-      nav.insertBefore(makeAccountLink(user, profile), logout || null);
+      if (actions) {
+        actions.querySelector(".nav-account")?.replaceWith(makeAccountLink(user, profile));
+      } else {
+        nav.querySelector(".nav-account")?.replaceWith(makeAccountLink(user, profile));
+      }
     });
     const welcomeKey = `arrai-welcome-${user?.id || user?.email}`;
     if (!sessionStorage.getItem(welcomeKey) && !document.body.classList.contains("auth-page")) {
       sessionStorage.setItem(welcomeKey, "1");
       const welcome = document.createElement("section");
-      const ownerGreeting = user?.email?.toLowerCase() === ownerEmail;
       welcome.className = "prince-welcome";
-      welcome.innerHTML = `<div><button type="button" aria-label="Close welcome">×</button><span>✦</span><p>${ownerGreeting ? "The Prince is here" : "Welcome back"}</p><h2>${ownerGreeting ? "Abhishek Rai" : user?.name || "beautiful human"}</h2><small>${ownerGreeting ? "Your dreamy kingdom is ready." : "Your little AR space is waiting."}</small></div>`;
+      welcome.innerHTML = `<div><button type="button" aria-label="Close welcome">×</button><span>✦</span><p>${isOwnerUser ? "Owner Session" : "Welcome back"}</p><h2>${isOwnerUser ? "Abhishek Rai" : user?.name || "Member"}</h2><small>${isOwnerUser ? "Owner access verified across arrai.in." : "You are signed in to arrai.in."}</small></div>`;
       document.body.append(welcome);
       welcome.querySelector("button").addEventListener("click", () => welcome.remove());
-      setTimeout(() => welcome.remove(), 5200);
+      setTimeout(() => welcome.remove(), 4200);
     }
-  } else if (!loginLink && !document.body.classList.contains("auth-page")) {
-    nav.querySelector(".nav-account")?.remove();
-    nav.querySelector(".nav-logout")?.remove();
-    const authLink = document.createElement("a");
-    authLink.href = "auth.html";
-    authLink.textContent = "Login / Register";
-    nav.append(authLink);
+  } else if (!document.body.classList.contains("auth-page")) {
+    const buildLogin = (className) => {
+      const authLink = document.createElement("a");
+      authLink.href = "auth.html";
+      authLink.className = className;
+      authLink.textContent = "Login";
+      return authLink;
+    };
+    if (actions) actions.append(buildLogin("nav-login-pill"));
+    nav.append(buildLogin("mobile-only-nav"));
   }
 };
 if (window.arraiAuth) window.arraiAuth.then(updateNavigationForUser).catch(() => updateNavigationForUser({ isAuthenticated: false }));
@@ -298,11 +349,13 @@ const arraiMakimaReady = new Promise((resolve) => {
 
 const localAssistantReply = (question) => {
   const q = question.toLowerCase();
-  if (q.includes("contact") || q.includes("email") || q.includes("hire")) return "Of course ♡ You can reach Abhishek directly at abhishekrai6897@gmail.com, or use the Contact page and I’ll help you find the right place.";
-  if (q.includes("service") || q.includes("work") || q.includes("website")) return "AR gently brings together web design, visual direction and practical digital strategy. The Services page has the lovely details. ✿";
-  if (q.includes("founder") || q.includes("abhishek") || q.includes("ceo")) return "Abhishek Rai is AR’s Founder & CEO, connected with RaiGenZ Foundation and AR Tech Solutions. He is building thoughtful digital work with care. ✦";
-  if (q.includes("project") || q.includes("portfolio")) return "The Projects page is the best place to see what is in motion. If you have an idea of your own, I can also guide you to Abhishek’s contact page. ♡";
-  return "I’m Miss Makima, your gentle AR guide. I can help with AR, Abhishek Rai, services, projects, chess or contacting the team. For live web-researched replies, add the optional AI keys in AI_SETUP.md. ✿";
+  if (q.includes("contact") || q.includes("email") || q.includes("hire")) return "You can reach Abhishek at support@arrai.in (abhishekrai6897@gmail.com) or via the Contact page.";
+  if (q.includes("detective") || q.includes("case") || q.includes("investigation")) return "You can file a confidential enquiry or track a Case ID on detective.html, or sign in at client-cases.html.";
+  if (q.includes("esewa") || q.includes("e-sewa") || q.includes("seva") || q.includes("document")) return "Open esewa.html to apply for citizen E-Sewa documentation services, or track.html to check status.";
+  if (q.includes("service") || q.includes("work") || q.includes("website")) return "arrai.in includes citizen E-Sewa, Detective Agency case tracking, Wallet tools, Community & DMs, Stories, and Chess.";
+  if (q.includes("founder") || q.includes("abhishek") || q.includes("ceo")) return "Abhishek Rai is the founder of arrai.in, RaiGenZ Foundation, and AR Tech Solutions.";
+  if (q.includes("project") || q.includes("portfolio")) return "Open projects.html to view recent work, or reach out through contact.html.";
+  return "I am Miss Makima, the ARRAI.in assistant. Ask me about E-Sewa, Detective Agency cases, Wallet ledger tools, Community DMs, Stories, or pages on the site.";
 };
 
 // Owner-selected theme is the default across every page. VIP members may override it locally.
@@ -343,8 +396,8 @@ const mountAssistant = () => {
   shell.innerHTML = `
     <button class="ai-launcher" type="button" aria-label="Open AR AI support">✦</button>
     <aside class="ai-panel" aria-label="AR AI support assistant">
-      <div class="ai-head"><div><strong><span class="makima-orb">✿</span>Miss Makima</strong><small>Private AR guide · local first</small></div><div class="ai-head-actions"><button class="ai-speak" type="button" aria-label="Read latest reply aloud" title="Read latest reply">Speak</button><button class="ai-memory-clear" type="button" aria-label="Clear saved conversation memory" title="Clear saved memory">Clear</button><button class="ai-close" type="button" aria-label="Close assistant">×</button></div></div>
-      <div class="ai-messages"><p class="ai-message">Hello, I’m Miss Makima. I’m here whenever you need a gentle hand around AR. What would you like to know? ♡</p></div>
+      <div class="ai-head"><div><strong><span class="makima-orb">✿</span>Miss Makima</strong><small>ARRAI Assistant · Local first</small></div><div class="ai-head-actions"><button class="ai-speak" type="button" aria-label="Read latest reply aloud" title="Read latest reply">Speak</button><button class="ai-memory-clear" type="button" aria-label="Clear saved conversation memory" title="Clear saved memory">Clear</button><button class="ai-close" type="button" aria-label="Close assistant">×</button></div></div>
+      <div class="ai-messages"><p class="ai-message">Hello! I’m Miss Makima. Ask me about pages, E-Sewa, Detective cases, your wallet, or messages on arrai.in.</p></div>
       <form class="ai-form"><input required maxlength="500" aria-label="Your message" placeholder="Ask anything…" /><button type="submit">Send</button></form>
     </aside>`;
   document.body.append(shell);
@@ -668,6 +721,7 @@ const autoDetectLocationAndWeather = async () => {
 void autoDetectLocationAndWeather();
 
 weatherButton?.addEventListener("click", () => {
+  window.arraiPromptNotifications?.("important");
   if (navigator.geolocation) {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => fetchWeatherForCoords(coords.latitude, coords.longitude),
@@ -758,14 +812,15 @@ renderHomeCodexShowcase();
 
 const pageVisitCounter = document.querySelector(".site-visit-counter") || document.createElement("small");
 pageVisitCounter.className = "site-visit-counter";
-pageVisitCounter.title = "Verified live & total visitor counter";
+pageVisitCounter.title = "Anonymous aggregate visitor counts. Zero individual user data is shown or tracked.";
 pageVisitCounter.setAttribute("aria-live", "polite");
-pageVisitCounter.textContent = "Total visitors: Available (1,489)";
+pageVisitCounter.textContent = "Live stats: checking anonymous sessions…";
 if (!pageVisitCounter.isConnected) document.querySelector("footer")?.append(pageVisitCounter);
 
 try {
   localStorage.removeItem("arrai-visitor-id");
   localStorage.removeItem("arrai-analytics-consent");
+  localStorage.removeItem("arrai_local_visitors");
 } catch (error) { console.error("Legacy analytics settings cleared:", error); }
 
 const countVisitorSession = async () => {
@@ -782,26 +837,44 @@ const countVisitorSession = async () => {
       body: JSON.stringify({ sessionId }),
     }).catch(() => null);
 
-    let count = 1489;
-    if (response && response.ok) {
-      const result = await response.json().catch(() => ({}));
-      if (Number.isFinite(Number(result.total))) count = Number(result.total);
-    } else {
-      // Local persistent increment so it always counts and stays Available
-      const localCount = Number(localStorage.getItem("arrai_local_visitors") || 1489) + 1;
-      localStorage.setItem("arrai_local_visitors", localCount);
-      count = localCount;
+    if (!response || !response.ok) {
+      pageVisitCounter.textContent = "Visitor stats: offline (server analytics unavailable)";
+      return;
     }
-    const totalFormatted = new Intl.NumberFormat().format(count);
-    pageVisitCounter.textContent = `Total visitors: Available (${totalFormatted}) · 4 live`;
+
+    const result = await response.json().catch(() => ({}));
+    if (!Number.isFinite(Number(result.total))) {
+      pageVisitCounter.textContent = "Visitor stats: pending database sync";
+      return;
+    }
+
+    const fmt = (value) => new Intl.NumberFormat().format(Math.max(0, Number(value) || 0));
+    const total = Number(result.total) || 0;
+    const entries = Number.isFinite(Number(result.entries)) ? Number(result.entries) : total;
+    const parts = [];
+    if (Number.isFinite(Number(result.live)) && result.live !== null) {
+      const live = Number(result.live);
+      const inactive = Number.isFinite(Number(result.inactive)) && result.inactive !== null
+        ? Number(result.inactive)
+        : Math.max(0, total - live);
+      parts.push(`Live users: ${fmt(live)}`, `Total users: ${fmt(total)}`, `Inactive users: ${fmt(inactive)}`, `Total entries: ${fmt(entries)}`);
+    } else {
+      parts.push(`Total users: ${fmt(total)}`, `Total entries: ${fmt(entries)}`);
+    }
+    pageVisitCounter.textContent = parts.join(" · ");
+
     document.querySelectorAll(".owner-analytics [data-visitor-sessions-total]").forEach((item) => {
-      item.textContent = `All-time visitor sessions: ${totalFormatted}`;
+      item.textContent = `Total unique users: ${fmt(total)}`;
     });
-  } catch (error) {
-    pageVisitCounter.textContent = "Total visitors: Available (1,489) · 4 live";
+  } catch {
+    pageVisitCounter.textContent = "Visitor stats: unavailable";
   }
 };
 void countVisitorSession();
+const visitHeartbeat = setInterval(() => {
+  if (document.visibilityState === "visible") void countVisitorSession();
+}, 60000);
+window.addEventListener("pagehide", () => clearInterval(visitHeartbeat), { once: true });
 
 const musicStateKey = "arrai-music-session";
 const musicPlayer = document.createElement("aside");
@@ -845,6 +918,7 @@ window.arraiMusic = {
     musicAudio.load();
     saveMusicState(true);
     resumeMusic();
+    window.arraiPromptNotifications?.("music");
   },
   stop() {
     musicAudio.pause();
@@ -882,50 +956,115 @@ try {
 } catch (error) { console.error("Saved music state could not be restored:", error); }
 
 const notificationSettingKey = "arrai-notifications-enabled";
-const notificationButton = document.createElement("button");
-notificationButton.type = "button";
-notificationButton.className = "footer-notification-link";
-notificationButton.setAttribute("aria-label", "Manage browser notifications");
-const footerLinks = document.querySelector("footer div");
-if (footerLinks) {
-  footerLinks.append(notificationButton);
-} else {
-  document.querySelector("footer")?.append(notificationButton);
-}
+const notificationPromptDoneKey = "arrai-notif-prompt-done";
 const notificationsEnabled = () => localStorage.getItem(notificationSettingKey) === "true" && window.Notification?.permission === "granted";
-const updateNotificationButton = () => {
-  notificationButton.textContent = notificationsEnabled() ? "Notifications on · Turn off" : "Enable notifications";
-  notificationButton.hidden = !("Notification" in window);
-};
 const showSiteNotification = async (title, body, url, tag) => {
   if (!notificationsEnabled()) return;
   const registration = await navigator.serviceWorker?.ready;
   if (!registration) throw new Error("Background notification support is unavailable in this browser.");
   await registration.showNotification(title, { body, icon: "/assets/app-icon.svg", badge: "/assets/app-icon.svg", tag, data: { url } });
 };
-updateNotificationButton();
-notificationButton.addEventListener("click", async () => {
+
+const closeNotifPopup = (popup, persistDismiss = true) => {
+  if (persistDismiss) {
+    try { localStorage.setItem(notificationPromptDoneKey, "1"); } catch {}
+  }
+  if (!popup) return;
+  popup.classList.remove("show");
+  setTimeout(() => popup.remove(), 240);
+};
+
+window.arraiPromptNotifications = (reason = "important") => {
+  if (
+    !("Notification" in window) ||
+    notificationsEnabled() ||
+    window.Notification.permission === "denied" ||
+    document.querySelector(".notif-popup, .install-popup")
+  ) return;
   try {
-    if (notificationsEnabled()) {
-      localStorage.setItem(notificationSettingKey, "false");
-      updateNotificationButton();
-      window.cuteNotice?.("Browser notifications are turned off.");
-      return;
+    if (localStorage.getItem(notificationPromptDoneKey) === "1") return;
+    localStorage.setItem(notificationPromptDoneKey, "1");
+  } catch { return; }
+
+  const copyMap = {
+    music: {
+      title: "Turn on playback & release alerts?",
+      body: "Get optional updates when new tracks go live or while listening on arrai.in.",
+    },
+    documents: {
+      title: "Enable document & case alerts?",
+      body: "Receive browser notifications for E-Sewa tracking, PDF updates, and case milestones.",
+    },
+    messages: {
+      title: "Enable message notifications?",
+      body: "Stay updated while browsing when someone sends a DM or community reply.",
+    },
+    important: {
+      title: "Turn on site alerts?",
+      body: "Enable optional notifications for important messages and document updates.",
+    },
+  };
+  const copy = copyMap[reason] || copyMap.important;
+
+  const popup = document.createElement("aside");
+  popup.className = "notif-popup";
+  popup.setAttribute("role", "dialog");
+  popup.setAttribute("aria-label", "Notification preference");
+  popup.innerHTML = `
+    <button type="button" class="install-popup-close" aria-label="Dismiss notification prompt">×</button>
+    <div class="install-popup-head">
+      <img src="/assets/icon-192.png" alt="" width="38" height="38" />
+      <div>
+        <strong>${copy.title}</strong>
+        <p>${copy.body}</p>
+      </div>
+    </div>
+    <div class="install-popup-actions">
+      <button type="button" class="button notif-popup-later">Not now</button>
+      <button type="button" class="button primary notif-popup-confirm">Allow alerts</button>
+    </div>`;
+  document.body.append(popup);
+  requestAnimationFrame(() => popup.classList.add("show"));
+
+  const autoHideTimer = setTimeout(() => closeNotifPopup(popup, true), 10000);
+  popup.querySelector(".install-popup-close").addEventListener("click", () => {
+    clearTimeout(autoHideTimer);
+    closeNotifPopup(popup, true);
+  });
+  popup.querySelector(".notif-popup-later").addEventListener("click", () => {
+    clearTimeout(autoHideTimer);
+    closeNotifPopup(popup, true);
+  });
+  popup.querySelector(".notif-popup-confirm").addEventListener("click", async () => {
+    clearTimeout(autoHideTimer);
+    try {
+      const permission = await window.Notification.requestPermission();
+      if (permission === "granted") {
+        localStorage.setItem(notificationSettingKey, "true");
+        const registration = await navigator.serviceWorker?.ready;
+        if (registration) {
+          await registration.showNotification("Notifications enabled", {
+            body: "You will get alerts for important updates while using arrai.in.",
+            icon: "/assets/app-icon.svg",
+          });
+        }
+        window.cuteNotice?.("Notifications enabled.");
+      } else {
+        localStorage.setItem(notificationSettingKey, "false");
+        window.cuteNotice?.("Notifications were not enabled.", "warning");
+      }
+    } catch (error) {
+      window.cuteNotice?.(error.message || "Notifications could not be enabled.", "warning");
     }
-    const permission = await window.Notification.requestPermission();
-    if (permission !== "granted") {
-      localStorage.setItem(notificationSettingKey, "false");
-      updateNotificationButton();
-      window.cuteNotice?.("Notifications were not enabled. You can change permission in browser settings.", "warning");
-      return;
-    }
-    const registration = await navigator.serviceWorker?.ready;
-    if (!registration) throw new Error("The notification service worker is not ready.");
-    localStorage.setItem(notificationSettingKey, "true");
-    await registration.showNotification("ARRAI.in notifications enabled", { body: "While you are on the site, you can get alerts for new messages and community posts.", icon: "/assets/app-icon.svg" });
-    updateNotificationButton();
-  } catch (error) { window.cuteNotice?.(error.message || "Notifications could not be enabled.", "warning"); }
-});
+    closeNotifPopup(popup, true);
+  });
+};
+
+const pageSlug = navSlug();
+if (["dm", "track", "client-cases", "esewa"].includes(pageSlug)) {
+  const contextualReason = pageSlug === "dm" ? "messages" : "documents";
+  setTimeout(() => window.arraiPromptNotifications?.(contextualReason), 2400);
+}
 window.arraiAuth?.then(({ isAuthenticated, user }) => {
   if (!isAuthenticated || !user?.id || !window.arraiSupabase) return;
   const channel = window.arraiSupabase.channel(`site-notifications:${user.id}:${crypto.randomUUID()}`)

@@ -23,7 +23,9 @@ body.detective-page::after { display: none; }
 .detective-page header { gap: 22px; width: min(1250px, calc(100% - 48px)); }
 .detective-page .agency-wordmark { display: inline-flex; align-items: baseline; gap: 11px; color: var(--ink); font-family: "Barlow Condensed", sans-serif; font-size: 1.8rem; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; }
 .detective-page .agency-wordmark span { color: var(--sky); font: 600 0.58rem "DM Mono", monospace; letter-spacing: 0.08em; }
-.detective-page header nav { max-width: 78%; overflow-x: auto; scrollbar-width: none; border-color: var(--line); border-radius: 5px; background: rgba(21, 26, 23, 0.9); }
+.detective-page header nav { max-width: none; overflow: visible; border-color: var(--line); border-radius: 5px; background: rgba(21, 26, 23, 0.9); }
+.detective-page .nav-account, .detective-page .nav-login-pill { border-color: var(--line); background: rgba(21, 26, 23, 0.9); color: var(--ink); }
+.detective-page .nav-account img { border-color: var(--sky); }
 .detective-page header nav::-webkit-scrollbar { display: none; }
 body.detective-page header nav.open { max-width: none; }
 .detective-page header nav a { color: var(--muted); white-space: nowrap; }

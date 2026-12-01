@@ -35,14 +35,14 @@
     <main class="dm-wrap">
       <section class="dm-intro">
         <div>
-          <p class="eyebrow">✦ Private Encrypted Inbox</p>
-          <h1>Real-time DMs &amp;<br /><em>HD Audio Calls.</em></h1>
-          <p>Instant chat with community members, send media and links, and launch encrypted calls directly in your browser.</p>
+          <p class="eyebrow">Direct Messages</p>
+          <h1>Messages &amp;<br /><em>Calls.</em></h1>
+          <p>Chat directly with community members and start voice or video calls from any conversation.</p>
         </div>
         <button class="button primary" id="introNewChat" type="button">Start a new chat <b>↗</b></button>
       </section>
 
-      <p id="dmStatus" class="community-status" aria-live="polite">Opening your secure inbox…</p>
+      <p id="dmStatus" class="community-status" aria-live="polite">Loading your inbox…</p>
 
       <section class="dm-shell" id="dmApp" hidden>
         <!-- Sidebar -->
@@ -78,8 +78,8 @@
                 <span><b id="chatName">—</b><small id="chatHandle">online</small></span>
               </button>
               <div style="display: flex; gap: 8px; align-items: center;">
-                <button type="button" class="button" style="padding: 7px 12px; font-size: 0.76rem;" onclick="window.startCall('voice')" title="Start Voice Call">📞 Call</button>
-                <button type="button" class="button" style="padding: 7px 12px; font-size: 0.76rem;" onclick="window.startCall('video')" title="Start Video Call">📹 Video</button>
+                <button type="button" class="button" id="dmVoiceCallBtn" style="padding: 7px 12px; font-size: 0.76rem;" title="Start Voice Call">📞 Voice</button>
+                <button type="button" class="button" id="dmVideoCallBtn" style="padding: 7px 12px; font-size: 0.76rem;" title="Start Video Call">📹 Video</button>
                 <a id="openProfile" class="text-button" href="#">Profile ↗</a>
               </div>
             </header>
@@ -87,13 +87,13 @@
             <div id="dmMessages" class="dm-messages"></div>
 
             <div class="dm-suggestions">
-              <button type="button">Hey, what are you building? ✦</button>
-              <button type="button">Check out the new story arc ♡</button>
-              <button type="button">Let’s collaborate on ARRAI 🚀</button>
+              <button type="button">Hey!</button>
+              <button type="button">Are you free to chat?</button>
+              <button type="button">Sounds good, thanks!</button>
             </div>
 
             <form id="dmForm" class="dm-compose">
-              <textarea name="body" maxlength="1500" placeholder="Type an encrypted message… (Enter to send)" aria-label="Message"></textarea>
+              <textarea name="body" maxlength="1500" placeholder="Write a message… (Enter to send, Shift+Enter for new line)" aria-label="Message"></textarea>
               <button class="button primary" type="submit">Send <b>↗</b></button>
             </form>
           </div>

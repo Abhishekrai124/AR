@@ -42,8 +42,23 @@ export default async function handler(request, response) {
       body: JSON.stringify({ p_session_hash: sessionHash }),
     });
     if (!stored.ok) throw new Error(`Analytics storage failed (${stored.status}).`);
+    const counts = (await stored.json().catch(() => ({}))) || {};
+    const total = Math.max(0, Number(counts.total) || 0);
+    const live = Number.isFinite(Number(counts.live)) ? Math.max(0, Number(counts.live)) : null;
+    const inactive = live === null ? null : Math.max(0, Number.isFinite(Number(counts.inactive)) ? Number(counts.inactive) : total - live);
+    const entries = Math.max(total, Number(counts.entries) || 0);
     response.setHeader("Cache-Control", "no-store");
-    return response.status(200).json(await stored.json());
+    return response.status(200).json({
+      live,
+      total,
+      inactive,
+      entries,
+      today: Number(counts.today) || 0,
+      yesterday: Number(counts.yesterday) || 0,
+      week: Number(counts.week) || 0,
+      month: Number(counts.month) || 0,
+      year: Number(counts.year) || 0,
+    });
   } catch (error) {
     console.error("Visitor count error:", error);
     return response.status(502).json({ error: "The website visit could not be counted." });
