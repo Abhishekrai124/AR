@@ -170,6 +170,9 @@ function renderOnionNoticeView(tab) {
       <p>
         Open this link inside the native Android <strong>ARRAI Browser</strong> app (Onion Mode), where all DNS queries and traffic are locked inside the local Tor SOCKS5 proxy with WebRTC disabled.
       </p>
+      <div style="margin-top:1rem;">
+        <a class="button primary" href="/downloads/arrai-browser-arm64.apk" download="ARRAI-Browser-v1.0.0-arm64.apk">⬇ Download ARRAI Browser APK (arm64-v8a · 87 MB)</a>
+      </div>
     </div>
   `;
 }
