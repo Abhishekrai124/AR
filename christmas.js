@@ -91,7 +91,8 @@
     stage.className = "xmas-stage";
     stage.setAttribute("aria-label", "Holiday 3D decorations");
     try {
-      if (localStorage.getItem("arrai-xmas-minimized") === "1") {
+      const savedMin = localStorage.getItem("arrai-xmas-minimized");
+      if (savedMin === "1" || (savedMin === null && window.innerWidth < 900)) {
         stage.classList.add("is-minimized");
       }
     } catch {}
