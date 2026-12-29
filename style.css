@@ -3627,6 +3627,44 @@ body.dm-embed-mode .dm-shell {
 .call-modal-topbar {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px;
 }
+.dm-dialer-avatar-wrap {
+  position: relative; width: 88px; height: 88px; margin: 10px auto 14px;
+  border-radius: 50%; border: 2px solid var(--sky);
+}
+.dm-dialer-ring {
+  position: absolute; inset: -8px; border-radius: 50%;
+  border: 2px solid rgba(56, 189, 248, 0.55);
+  animation: dmSonar 1.8s ease-out infinite;
+}
+.dm-dialer-ring.delay { animation-delay: 0.9s; }
+@keyframes dmSonar {
+  0% { transform: scale(0.95); opacity: 0.85; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+.dm-dialer-controls {
+  display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 6px;
+}
+.dm-dial-btn {
+  width: 52px; height: 52px; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(30, 41, 59, 0.92); color: #fff;
+  font-size: 1.25rem; cursor: pointer;
+  display: grid; place-items: center;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.dm-dial-btn:hover { transform: translateY(-2px) scale(1.06); border-color: var(--sky); }
+.dm-dial-btn[hidden] { display: none !important; }
+.dm-dial-btn.accept {
+  background: linear-gradient(135deg, #16a34a, #22c55e);
+  border-color: #86efac;
+  box-shadow: 0 0 22px rgba(34, 197, 94, 0.55);
+  animation: dmCallRing 1.4s ease-out infinite;
+}
+.dm-dial-btn.hangup {
+  background: linear-gradient(135deg, #dc2626, #ef4444);
+  border-color: #fca5a5;
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.45);
+}
 #callModal.is-call-fullscreen .call-modal-card {
   width: 100vw !important; max-width: 100vw !important; height: 100vh !important;
   border-radius: 0 !important; display: flex; flex-direction: column; justify-content: space-between;

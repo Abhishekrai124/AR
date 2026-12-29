@@ -239,24 +239,24 @@ function setupCallModal() {
             <button type="button" id="callFullBtn" class="button" style="padding:5px 10px; font-size:0.74rem;" title="Maximize / Fullscreen">⛶ Full</button>
           </div>
         </div>
-        <div id="callAvatarContainer" style="width: 74px; height: 74px; border-radius: 50%; margin: 8px auto 12px; overflow: hidden; border: 2px solid var(--sky); aspect-ratio: 1 / 1;">
-          <img id="callAvatar" src="" style="width:100%; height:100%; object-fit: cover;" alt="" />
+        <div id="callAvatarContainer" class="dm-dialer-avatar-wrap">
+          <span class="dm-dialer-ring"></span>
+          <span class="dm-dialer-ring delay"></span>
+          <img id="callAvatar" src="" style="width:100%; height:100%; object-fit: cover; border-radius:50%; position:relative; z-index:2;" alt="" />
         </div>
-        <h3 id="callName" style="margin: 0 0 4px; font-size: 1.25rem;">Calling…</h3>
-        <p id="callStatus" style="color: var(--sky); font-size: 0.84rem; margin: 0 0 14px;">Preparing call…</p>
+        <h3 id="callName" style="margin: 0 0 4px; font-size: 1.35rem;">Calling…</h3>
+        <p id="callStatus" style="color: var(--sky); font-size: 0.85rem; margin: 0 0 14px;">Preparing call…</p>
         <div id="dmCallVideoWrap" hidden style="display:grid; gap:10px; margin-bottom:14px;">
           <video id="dmRemoteVideo" autoplay playsinline style="width:100%; max-height:360px; border-radius:12px; background:#020617; object-fit:contain;"></video>
           <video id="dmLocalVideo" autoplay muted playsinline style="width:128px; max-height:96px; border-radius:8px; background:#0f172a; justify-self:end; border:1px solid var(--line);"></video>
         </div>
         <audio id="dmRemoteAudio" autoplay></audio>
-        <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
-          <button type="button" id="toggleMicBtn" class="button" style="padding: 9px 14px; border-radius: 999px;">🎙 Mute</button>
-          <button type="button" id="toggleCamBtn" class="button" hidden style="padding: 9px 14px; border-radius: 999px;">📹 Cam Off</button>
-          <button type="button" id="toggleScreenBtn" class="button" style="padding: 9px 14px; border-radius: 999px;">🖥️ Share Screen</button>
-          <button type="button" id="acceptCallBtn" class="button primary" hidden>Accept Call</button>
-          <button type="button" id="endCallBtn" class="button" style="background: #dc2626; border-color: #ef4444; color: #fff; padding: 10px 20px; border-radius: 999px; font-weight: 700;">
-            End Call
-          </button>
+        <div class="dm-dialer-controls">
+          <button type="button" id="toggleMicBtn" class="dm-dial-btn" title="Mute / Unmute">🎙</button>
+          <button type="button" id="toggleCamBtn" class="dm-dial-btn" hidden title="Camera On / Off">📹</button>
+          <button type="button" id="toggleScreenBtn" class="dm-dial-btn" title="Share Screen">🖥️</button>
+          <button type="button" id="acceptCallBtn" class="dm-dial-btn accept" hidden title="Answer Call">📞</button>
+          <button type="button" id="endCallBtn" class="dm-dial-btn hangup" title="End / Decline Call">✕</button>
         </div>
       </div>
     `;
@@ -309,7 +309,7 @@ function setupCallModal() {
         if (sender && camTrack) await sender.replaceTrack(camTrack);
         const localVideo = document.querySelector("#dmLocalVideo");
         if (localVideo) localVideo.srcObject = camTrack ? dmLocalStream : null;
-        btn.textContent = "🖥️ Share Screen";
+        btn.textContent = "🖥️";
         return;
       }
       if (!canShareScreen) {
@@ -323,12 +323,17 @@ function setupCallModal() {
         const screenTrack = dmScreenStream.getVideoTracks()[0];
         const sender = dmPeerConnection.getSenders().find((s) => s.track?.kind === "video");
         if (sender) await sender.replaceTrack(screenTrack);
-        else dmPeerConnection.addTrack(screenTrack, dmScreenStream);
+        else {
+          dmPeerConnection.addTrack(screenTrack, dmScreenStream);
+          const reOffer = await dmPeerConnection.createOffer();
+          await dmPeerConnection.setLocalDescription(reOffer);
+          if (dmActiveCall) await sendDmSignal(dmActiveCall.otherId, "offer", { description: reOffer, renegotiate: true, withVideo: true });
+        }
         const videoWrap = document.querySelector("#dmCallVideoWrap");
         const localVideo = document.querySelector("#dmLocalVideo");
         if (videoWrap) videoWrap.hidden = false;
         if (localVideo) localVideo.srcObject = dmScreenStream;
-        btn.textContent = "🛑 Stop Share";
+        btn.textContent = "🛑";
         screenTrack.onended = () => {
           if (dmScreenStream) document.querySelector("#toggleScreenBtn")?.click();
         };
@@ -347,13 +352,13 @@ function setupCallModal() {
       const audioTrack = dmLocalStream?.getAudioTracks?.()[0];
       if (!audioTrack) return;
       audioTrack.enabled = !audioTrack.enabled;
-      e.currentTarget.textContent = audioTrack.enabled ? "🎙 Mute" : "🔇 Unmute";
+      e.currentTarget.textContent = audioTrack.enabled ? "🎙" : "🔇";
     });
     document.querySelector("#toggleCamBtn")?.addEventListener("click", (e) => {
       const videoTrack = dmLocalStream?.getVideoTracks?.()[0];
       if (!videoTrack) return;
       videoTrack.enabled = !videoTrack.enabled;
-      e.currentTarget.textContent = videoTrack.enabled ? "📹 Cam Off" : "📷 Cam On";
+      e.currentTarget.textContent = videoTrack.enabled ? "📹" : "📷";
     });
   }
   return callModal;
@@ -394,7 +399,7 @@ async function createDmPeer(withVideo) {
     if (turnRes.ok) iceServers = await turnRes.json();
   } catch {}
 
-  dmPeerConnection = new RTCPeerConnection({ iceServers });
+  dmPeerConnection = new RTCPeerConnection({ iceServers, iceCandidatePoolSize: 10 });
   dmLocalStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: Boolean(withVideo) });
   dmLocalStream.getTracks().forEach((track) => dmPeerConnection.addTrack(track, dmLocalStream));
 
@@ -406,9 +411,15 @@ async function createDmPeer(withVideo) {
   if (localVideo) localVideo.srcObject = withVideo ? dmLocalStream : null;
 
   dmPeerConnection.ontrack = (event) => {
-    const stream = event.streams[0];
-    if (withVideo && remoteVideo) remoteVideo.srcObject = stream;
-    else if (remoteAudio) remoteAudio.srcObject = stream;
+    const stream = event.streams[0] || new MediaStream([event.track]);
+    if (event.track.kind === "video" && remoteVideo) {
+      if (videoWrap) videoWrap.hidden = false;
+      remoteVideo.srcObject = stream;
+      remoteVideo.play?.().catch(() => {});
+    } else if (remoteAudio) {
+      remoteAudio.srcObject = stream;
+      remoteAudio.play?.().catch(() => {});
+    }
   };
   dmPeerConnection.onicecandidate = (event) => {
     if (event.candidate && dmActiveCall) {
@@ -470,9 +481,9 @@ window.startCall = async (type = "voice") => {
   const modal = setupCallModal();
   document.querySelector("#acceptCallBtn").hidden = true;
   const camBtn = document.querySelector("#toggleCamBtn");
-  if (camBtn) { camBtn.hidden = !withVideo; camBtn.textContent = "📹 Cam Off"; }
+  if (camBtn) { camBtn.hidden = !withVideo; camBtn.textContent = "📹"; }
   const micBtn = document.querySelector("#toggleMicBtn");
-  if (micBtn) micBtn.textContent = "🎙 Mute";
+  if (micBtn) micBtn.textContent = "🎙";
   document.querySelector("#callAvatar").src = dmAvatar(activePerson);
   document.querySelector("#callAvatar")?.classList.add("dm-call-pulse");
   document.querySelector("#callName").textContent = activePerson.display_name;
@@ -522,6 +533,13 @@ async function acceptDmCall() {
 async function handleDmCallSignal(signal) {
   if (!signal || signal.recipient_id !== dmUser.sub) return;
   if (signal.kind === "offer") {
+    if (signal.payload?.renegotiate && dmActiveCall && signal.call_id === dmActiveCall.id && dmPeerConnection) {
+      await dmPeerConnection.setRemoteDescription(signal.payload.description);
+      const reAns = await dmPeerConnection.createAnswer();
+      await dmPeerConnection.setLocalDescription(reAns);
+      await sendDmSignal(dmActiveCall.otherId, "answer", { description: reAns });
+      return;
+    }
     dmPendingCall = signal;
     dmQueuedCandidates = [];
     window.arraiPlayTone?.("call");
@@ -625,10 +643,14 @@ async function startDm() {
       .select("*")
       .eq("call_id", answerCallId)
       .eq("recipient_id", dmUser.sub)
-      .eq("kind", "offer")
-      .order("created_at", { ascending: false })
-      .limit(1);
-    if (sigs?.[0]) await handleDmCallSignal(sigs[0]);
+      .order("created_at", { ascending: true });
+    const offerSig = (sigs || []).find((s) => s.kind === "offer");
+    if (offerSig) {
+      await handleDmCallSignal(offerSig);
+      for (const c of (sigs || []).filter((s) => s.kind === "candidate")) {
+        dmQueuedCandidates.push(c.payload);
+      }
+    }
   }
 
   document.addEventListener("visibilitychange", () => {
