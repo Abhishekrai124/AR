@@ -1085,12 +1085,117 @@ try {
 
 const notificationSettingKey = "arrai-notifications-enabled";
 const notificationPromptDoneKey = "arrai-notif-prompt-done";
+const customNotifToneKey = "arrai-custom-notif-tone";
 const notificationsEnabled = () => localStorage.getItem(notificationSettingKey) === "true" && window.Notification?.permission === "granted";
+
+// Built-in Web Audio Notification Tone & Call Ringtone (zero external dependencies)
+(() => {
+  let ctx = null;
+  let callTimer = null;
+  const ensureCtx = () => {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!ctx) ctx = new AudioCtx();
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    return ctx;
+  };
+  ["pointerdown", "keydown"].forEach((ev) => window.addEventListener(ev, ensureCtx, { once: true, passive: true }));
+
+  const beep = (freq, startOffset, duration, gainVal = 0.12, type = "sine") => {
+    const ac = ensureCtx();
+    if (!ac) return;
+    const t = ac.currentTime + startOffset;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(gainVal, t + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(t);
+    osc.stop(t + duration + 0.02);
+  };
+
+  window.arraiStopTone = () => {
+    if (callTimer) {
+      clearInterval(callTimer);
+      callTimer = null;
+    }
+  };
+
+  window.arraiPlayTone = (kind = "message") => {
+    try {
+      const customUrl = localStorage.getItem(customNotifToneKey);
+      if (customUrl && kind !== "call") {
+        const audio = new Audio(customUrl);
+        audio.volume = 0.7;
+        audio.play().catch(() => {});
+        return;
+      }
+      if (kind === "call") {
+        window.arraiStopTone();
+        const ringOnce = () => {
+          beep(784, 0, 0.22, 0.14, "triangle");
+          beep(1046.5, 0.24, 0.28, 0.14, "triangle");
+        };
+        ringOnce();
+        callTimer = setInterval(ringOnce, 1800);
+        setTimeout(() => window.arraiStopTone(), 25000);
+      } else if (kind === "notify") {
+        beep(987.77, 0, 0.18, 0.1, "sine");
+      } else {
+        beep(880, 0, 0.14, 0.11, "sine");
+        beep(1318.5, 0.12, 0.22, 0.11, "sine");
+      }
+    } catch {}
+  };
+})();
+
 const showSiteNotification = async (title, body, url, tag) => {
   if (!notificationsEnabled()) return;
-  const registration = await navigator.serviceWorker?.ready;
-  if (!registration) throw new Error("Background notification support is unavailable in this browser.");
-  await registration.showNotification(title, { body, icon: "/assets/app-icon.svg", badge: "/assets/app-icon.svg", tag, data: { url } });
+  try {
+    const registration = await navigator.serviceWorker?.ready;
+    if (registration) {
+      await registration.showNotification(title, { body, icon: "/assets/app-icon.svg", badge: "/assets/app-icon.svg", tag, data: { url } });
+      return;
+    }
+  } catch {}
+  try {
+    const n = new Notification(title, { body, icon: "/assets/app-icon.svg", tag });
+    n.onclick = () => { window.focus(); if (url) location.href = url; n.close(); };
+  } catch {}
+};
+
+window.arraiShowLiveAlert = ({ title, body, actionText = "Open ↗", url = "", isCall = false }) => {
+  const existing = document.querySelector(".arrai-live-alert");
+  if (existing) existing.remove();
+  const box = document.createElement("aside");
+  box.className = `notif-popup show arrai-live-alert${isCall ? " is-call" : ""}`;
+  box.setAttribute("role", "status");
+  box.innerHTML = `
+    <button type="button" class="install-popup-close" aria-label="Dismiss">×</button>
+    <div class="install-popup-head">
+      <img src="/assets/icon-192.png" alt="" width="36" height="36" />
+      <div>
+        <strong>${title}</strong>
+        <p>${body}</p>
+      </div>
+    </div>
+    <div class="install-popup-actions">
+      <button type="button" class="button arrai-alert-dismiss">Dismiss</button>
+      ${url ? `<a class="button primary" href="${url}">${actionText}</a>` : ""}
+    </div>`;
+  document.body.append(box);
+  const close = () => {
+    if (isCall) window.arraiStopTone?.();
+    box.classList.remove("show");
+    setTimeout(() => box.remove(), 220);
+  };
+  box.querySelector(".install-popup-close")?.addEventListener("click", close);
+  box.querySelector(".arrai-alert-dismiss")?.addEventListener("click", close);
+  setTimeout(close, isCall ? 25000 : 7500);
 };
 
 const closeNotifPopup = (popup, persistDismiss = true) => {
@@ -1219,25 +1324,67 @@ if (!document.body.dataset.natureTheme) {
   };
   document.body.dataset.natureTheme = natureThemeMap[pageSlug] || "ocean";
 }
-if (["dm", "track", "client-cases", "esewa"].includes(pageSlug)) {
-  const contextualReason = pageSlug === "dm" ? "messages" : "documents";
-  setTimeout(() => window.arraiPromptNotifications?.(contextualReason), 2400);
+if (["dm", "browser", "community", "track", "client-cases", "esewa"].includes(pageSlug)) {
+  const contextualReason = pageSlug === "dm" || pageSlug === "browser" ? "messages" : "documents";
+  setTimeout(() => window.arraiPromptNotifications?.(contextualReason), 1800);
 }
 window.arraiAuth?.then(({ isAuthenticated, user }) => {
   if (!isAuthenticated || !user?.id || !window.arraiSupabase) return;
-  const channel = window.arraiSupabase.channel(`site-notifications:${user.id}:${crypto.randomUUID()}`)
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages", filter: `recipient_id=eq.${user.id}` }, (event) => {
-      const message = event.new;
-      if (message.sender_id !== user.id) showSiteNotification("New ARRAI.in message", "You have a new private message.", `/dm.html?with=${encodeURIComponent(message.sender_id)}`, `message-${message.id}`).catch((error) => console.error("Message notification failed:", error));
-    })
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "posts" }, async (event) => {
-      if (event.new.author_id === user.id) return;
-      const { data: author, error } = await window.arraiSupabase.from("profiles").select("privacy").eq("id", event.new.author_id).maybeSingle();
-      if (error) { console.error("Community post visibility could not be checked:", error); return; }
-      if (author?.privacy === "private") return;
-      showSiteNotification("New community post", "A member shared a new update.", "/community.html", `post-${event.new.id}`).catch((notificationError) => console.error("Community notification failed:", notificationError));
-    })
-    .subscribe((status) => { if (status === "CHANNEL_ERROR") console.error("Site notification updates could not connect."); });
+  const subscribeGlobalRealtime = () => {
+    const channel = window.arraiSupabase.channel(`site-notifications:${user.id}:${crypto.randomUUID()}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages", filter: `recipient_id=eq.${user.id}` }, (event) => {
+        const message = event.new;
+        if (!message || message.sender_id === user.id) return;
+        const dmUrl = `/dm.html?with=${encodeURIComponent(message.sender_id)}`;
+        const activeWith = new URLSearchParams(location.search).get("with");
+        const inActiveThread = pageSlug === "dm" && activeWith === message.sender_id && !document.hidden;
+        if (!inActiveThread) {
+          window.arraiPlayTone?.("message");
+          window.arraiShowLiveAlert?.({
+            title: "New Direct Message",
+            body: (message.body || "Sent you a media message").slice(0, 90),
+            actionText: "Reply ↗",
+            url: dmUrl,
+          });
+        }
+        showSiteNotification("New ARRAI.in message", (message.body || "You have a new private message.").slice(0, 120), dmUrl, `message-${message.id}`).catch(() => {});
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "call_signals", filter: `recipient_id=eq.${user.id}` }, (event) => {
+        const sig = event.new;
+        if (!sig || pageSlug === "dm") return;
+        if (sig.kind === "offer") {
+          const caller = sig.payload?.callerName || "ARRAI Member";
+          const callType = sig.payload?.withVideo ? "Video" : "Voice";
+          const callUrl = `/dm.html?with=${encodeURIComponent(sig.sender_id)}&answer=${encodeURIComponent(sig.call_id)}`;
+          window.arraiPlayTone?.("call");
+          window.arraiShowLiveAlert?.({
+            title: `Incoming ${callType} Call`,
+            body: `${caller} is calling you now`,
+            actionText: "Answer ↗",
+            url: callUrl,
+            isCall: true,
+          });
+          showSiteNotification(`Incoming ${callType} Call`, `${caller} is calling you on ARRAI.in`, callUrl, `call-${sig.call_id}`).catch(() => {});
+        } else if (sig.kind === "hangup") {
+          window.arraiStopTone?.();
+          document.querySelector(".arrai-live-alert.is-call")?.remove();
+        }
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "posts" }, async (event) => {
+        if (event.new.author_id === user.id) return;
+        const { data: author, error } = await window.arraiSupabase.from("profiles").select("privacy").eq("id", event.new.author_id).maybeSingle();
+        if (error || author?.privacy === "private") return;
+        window.arraiPlayTone?.("notify");
+        showSiteNotification("New community post", "A member shared a new update.", "/community.html", `post-${event.new.id}`).catch(() => {});
+      })
+      .subscribe((status) => { if (status === "CHANNEL_ERROR") console.error("Site notification updates could not connect."); });
+    return channel;
+  };
+  let channel = subscribeGlobalRealtime();
+  window.addEventListener("online", () => {
+    try { window.arraiSupabase.removeChannel(channel); } catch {}
+    channel = subscribeGlobalRealtime();
+  });
   window.addEventListener("pagehide", () => window.arraiSupabase.removeChannel(channel), { once: true });
 }).catch((error) => console.error("Could not start site notifications:", error));
 

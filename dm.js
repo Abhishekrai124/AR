@@ -343,6 +343,7 @@ async function createDmPeer(withVideo) {
 }
 
 async function endDmCall(notify = true) {
+  window.arraiStopTone?.();
   if (callTimer) {
     clearInterval(callTimer);
     callTimer = null;
@@ -404,6 +405,7 @@ window.startCall = async (type = "voice") => {
 
 async function acceptDmCall() {
   if (!dmPendingCall) return;
+  window.arraiStopTone?.();
   const withVideo = Boolean(dmPendingCall.payload?.withVideo);
   document.querySelector("#acceptCallBtn").hidden = true;
   document.querySelector("#callStatus").textContent = "Connecting…";
@@ -428,6 +430,7 @@ async function handleDmCallSignal(signal) {
   if (signal.kind === "offer") {
     dmPendingCall = signal;
     dmQueuedCandidates = [];
+    window.arraiPlayTone?.("call");
     const modal = setupCallModal();
     document.querySelector("#callName").textContent = signal.payload?.callerName || "Incoming caller";
     document.querySelector("#callAvatar").src = dmFallbackUrl(signal.payload?.callerName || "AR");
@@ -456,10 +459,32 @@ async function handleDmCallSignal(signal) {
 }
 
 function subscribeDmCalls() {
+  if (dmCallChannel) {
+    try { dmDb.removeChannel(dmCallChannel); } catch {}
+  }
   dmCallChannel = dmDb
-    .channel(`dm-calls:${dmUser.sub}`)
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "call_signals" }, (payload) => {
+    .channel(`dm-calls:${dmUser.sub}:${crypto.randomUUID()}`)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "call_signals", filter: `recipient_id=eq.${dmUser.sub}` }, (payload) => {
       handleDmCallSignal(payload.new).catch((err) => dmSay(err.message || "Call signal failed.", "error"));
+    })
+    .subscribe();
+}
+
+let dmInboxChannel;
+function subscribeDmInbox() {
+  if (dmInboxChannel) {
+    try { dmDb.removeChannel(dmInboxChannel); } catch {}
+  }
+  dmInboxChannel = dmDb
+    .channel(`dm-inbox:${dmUser.sub}:${crypto.randomUUID()}`)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages", filter: `recipient_id=eq.${dmUser.sub}` }, (payload) => {
+      const msg = payload.new;
+      getChats();
+      if (activePerson && msg.sender_id === activePerson.id) {
+        loadThread();
+      } else {
+        window.arraiPlayTone?.("message");
+      }
     })
     .subscribe();
 }
@@ -492,10 +517,32 @@ async function startDm() {
   dm$("#dmApp").hidden = false;
   dmSay("Inbox ready.", "success");
   await getChats();
+  subscribeDmInbox();
   subscribeDmCalls();
 
-  const requested = new URLSearchParams(location.search).get("with");
+  const params = new URLSearchParams(location.search);
+  const requested = params.get("with");
   if (requested) await openDm(requested);
+
+  const answerCallId = params.get("answer");
+  if (answerCallId) {
+    const { data: sigs } = await dmDb
+      .from("call_signals")
+      .select("*")
+      .eq("call_id", answerCallId)
+      .eq("recipient_id", dmUser.sub)
+      .eq("kind", "offer")
+      .order("created_at", { ascending: false })
+      .limit(1);
+    if (sigs?.[0]) await handleDmCallSignal(sigs[0]);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && dmUser?.sub) {
+      getChats();
+      if (activePerson) loadThread();
+    }
+  });
 }
 
 // Event bindings
