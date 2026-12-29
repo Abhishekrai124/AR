@@ -432,26 +432,22 @@
           (o.phone && o.phone.replace(/[^0-9]/g, '') === query.replace(/[^0-9]/g, ''))
         );
 
-        // If not found locally, check Supabase
+        // If not found locally, check Supabase via secure tracking RPC
         if (!matched && window.arraiSupabase) {
           try {
-            const { data } = await window.arraiSupabase
-              .from('eseva_applications')
-              .select('*')
-              .or(`ref_id.eq.${query},phone.eq.${query}`)
-              .limit(1);
+            const { data: row } = await window.arraiSupabase.rpc('track_eseva_application', { p_query: query });
 
-            if (data && data.length > 0) {
-              const row = data[0];
-              matched = row.details || {
+            if (row && row.ref_id) {
+              matched = {
+                ...(row.details || {}),
                 refId: row.ref_id,
-                service: row.service_name,
-                name: row.applicant_name,
-                phone: row.phone,
-                email: row.email,
-                fee: row.fee_paid,
-                utr: row.payment_ref,
-                status: 'In-Progress'
+                service: row.details?.service || row.service_name,
+                name: row.details?.name || row.applicant_name,
+                phone: row.details?.phone || row.phone,
+                email: row.details?.email || row.email,
+                fee: row.details?.fee || row.fee_paid,
+                utr: row.details?.utr || row.payment_ref,
+                status: row.status || row.details?.status || 'Pending'
               };
             }
           } catch {}
@@ -588,5 +584,6 @@
       // Init on load
       initTracking();
     </script>
+    <script src="christmas.js" defer></script>
   </body>
 </html>

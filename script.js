@@ -22,6 +22,12 @@ window.cuteNotice = (message, type = "success") => {
   setTimeout(() => { notice.classList.remove("show"); setTimeout(() => notice.remove(), 220); }, 3200);
 };
 if (!document.querySelector('link[rel="manifest"]')) { const manifest = document.createElement("link"); manifest.rel = "manifest"; manifest.href = "/manifest.webmanifest"; document.head.append(manifest); }
+if (!window.__arraiXmasLoaded && !document.querySelector('script[src*="christmas.js"]')) {
+  const xmasScript = document.createElement("script");
+  xmasScript.src = "christmas.js";
+  xmasScript.defer = true;
+  document.head.append(xmasScript);
+}
 const appleIcon = document.querySelector('link[rel="apple-touch-icon"]') || document.createElement("link");
 appleIcon.rel = "apple-touch-icon";
 appleIcon.href = "/assets/apple-touch-icon.png";
@@ -443,6 +449,7 @@ const mountAssistant = () => {
       appendReply("Your saved conversation memory has been cleared.");
     } catch (error) { appendReply(error.message || "Memory could not be cleared."); }
   });
+  let assistantSessionHistory = [];
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const question = input.value.trim();
@@ -461,11 +468,26 @@ const mountAssistant = () => {
     if (result.external) {
       try {
         const { data: { session } = {} } = await window.arraiSupabase?.auth.getSession() || {};
-        const response = await fetch("/api/assistant", { method: "POST", headers: { "Content-Type": "application/json", ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}) }, body: JSON.stringify({ question }) });
-        const external = await response.json();
-        result = { ...result, text: response.ok ? external.answer || "The live source returned an empty reply." : external.error || "Live lookup is unavailable." };
+        const historyToSend = (Array.isArray(result.history) && result.history.length ? result.history : assistantSessionHistory).slice(-8);
+        const response = await fetch("/api/assistant", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}) },
+          body: JSON.stringify({
+            question,
+            history: historyToSend,
+            location: detectedVisitorLocation || undefined,
+            place: detectedVisitorLocation?.place || undefined,
+          }),
+        });
+        const external = await response.json().catch(() => ({}));
+        const replyText = response.ok ? external.answer || "The live source returned an empty reply." : external.error || "Live lookup is unavailable.";
+        result = { ...result, text: replyText };
+        if (response.ok && core?.saveTurn) {
+          await core.saveTurn(window.arraiSupabase, auth?.user?.sub || null, question, replyText).catch(() => {});
+        }
       } catch (error) { result = { ...result, text: `Live lookup failed: ${error.message || "the service could not be reached."}` }; }
     }
+    assistantSessionHistory = [...assistantSessionHistory, { role: "user", text: question }, { role: "assistant", text: result.text || "" }].slice(-12);
     status.remove();
     if (result.action && core) appendAction(result.text, result.action, context, core);
     else appendReply(result.text || "I couldn't prepare a reply.");
@@ -647,6 +669,8 @@ const fetchWeatherForCoords = async (latitude, longitude, cityName = "") => {
   }
 };
 
+let detectedVisitorLocation = null;
+
 // Automatic Dynamic IP & Location Detection for the Visiting User
 const autoDetectLocationAndWeather = async () => {
   let userCity = "";
@@ -713,6 +737,11 @@ const autoDetectLocationAndWeather = async () => {
   }
 
   if (userCoords) {
+    detectedVisitorLocation = {
+      latitude: Number(userCoords.lat),
+      longitude: Number(userCoords.lon),
+      place: [userCity, userCountry].filter(Boolean).join(", "),
+    };
     await fetchWeatherForCoords(userCoords.lat, userCoords.lon, userCity);
   } else {
     if (localWeather) localWeather.textContent = "Local Skies · Pleasant ✦";
