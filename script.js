@@ -941,12 +941,8 @@ function renderHomeCodexShowcase() {
 document.addEventListener("DOMContentLoaded", renderHomeCodexShowcase);
 renderHomeCodexShowcase();
 
-const pageVisitCounter = document.querySelector(".site-visit-counter") || document.createElement("small");
-pageVisitCounter.className = "site-visit-counter";
-pageVisitCounter.title = "Anonymous aggregate visitor counts. Zero individual user data is shown or tracked.";
-pageVisitCounter.setAttribute("aria-live", "polite");
-pageVisitCounter.textContent = "Live stats: checking anonymous sessions…";
-if (!pageVisitCounter.isConnected) document.querySelector("footer")?.append(pageVisitCounter);
+const pageVisitCounter = document.querySelector(".site-visit-counter");
+if (pageVisitCounter) pageVisitCounter.remove();
 
 try {
   localStorage.removeItem("arrai-visitor-id");
@@ -968,38 +964,18 @@ const countVisitorSession = async () => {
       body: JSON.stringify({ sessionId }),
     }).catch(() => null);
 
-    if (!response || !response.ok) {
-      pageVisitCounter.textContent = "Visitor stats: offline (server analytics unavailable)";
-      return;
-    }
+    if (!response || !response.ok) return;
 
     const result = await response.json().catch(() => ({}));
-    if (!Number.isFinite(Number(result.total))) {
-      pageVisitCounter.textContent = "Visitor stats: pending database sync";
-      return;
-    }
+    if (!Number.isFinite(Number(result.total))) return;
 
     const fmt = (value) => new Intl.NumberFormat().format(Math.max(0, Number(value) || 0));
     const total = Number(result.total) || 0;
-    const entries = Number.isFinite(Number(result.entries)) ? Number(result.entries) : total;
-    const parts = [];
-    if (Number.isFinite(Number(result.live)) && result.live !== null) {
-      const live = Number(result.live);
-      const inactive = Number.isFinite(Number(result.inactive)) && result.inactive !== null
-        ? Number(result.inactive)
-        : Math.max(0, total - live);
-      parts.push(`Live users: ${fmt(live)}`, `Total users: ${fmt(total)}`, `Inactive users: ${fmt(inactive)}`, `Total entries: ${fmt(entries)}`);
-    } else {
-      parts.push(`Total users: ${fmt(total)}`, `Total entries: ${fmt(entries)}`);
-    }
-    pageVisitCounter.textContent = parts.join(" · ");
 
     document.querySelectorAll(".owner-analytics [data-visitor-sessions-total]").forEach((item) => {
-      item.textContent = `Total unique users: ${fmt(total)}`;
+      item.textContent = `Total unique sessions: ${fmt(total)}`;
     });
-  } catch {
-    pageVisitCounter.textContent = "Visitor stats: unavailable";
-  }
+  } catch {}
 };
 void countVisitorSession();
 const visitHeartbeat = setInterval(() => {
