@@ -1800,10 +1800,28 @@ const applyMasterProfileToForms = (profile) => {
     }
   });
 
-  // Immediately hydrate from localStorage so signed-in users never see "Guest Explorer" flash
+  // Immediately hydrate from localStorage (or Supabase auth token) so signed-in users never see "Sign In"
   try {
-    const cachedMaster = JSON.parse(localStorage.getItem("arrai_master_profile") || "null");
-    const cachedUser = JSON.parse(localStorage.getItem("arrai_current_user") || "null");
+    let cachedMaster = JSON.parse(localStorage.getItem("arrai_master_profile") || "null");
+    let cachedUser = JSON.parse(localStorage.getItem("arrai_current_user") || "null");
+    if (!cachedUser?.id) {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("sb-") && k.endsWith("-auth-token")) {
+          const parsed = JSON.parse(localStorage.getItem(k) || "null");
+          const u = parsed?.user || parsed?.currentSession?.user;
+          if (u?.id) {
+            cachedUser = {
+              id: u.id,
+              email: u.email,
+              name: u.user_metadata?.full_name || u.user_metadata?.name || u.email?.split("@")[0] || "Member",
+              avatarUrl: u.user_metadata?.avatar_url || u.user_metadata?.picture || "",
+            };
+            break;
+          }
+        }
+      }
+    }
     if (cachedMaster?.id) {
       window.arraiMasterProfile = cachedMaster;
       renderBubbleUser(cachedMaster);
@@ -1932,7 +1950,7 @@ const applyMasterProfileToForms = (profile) => {
     else renderBubbleUser(null);
   }).catch(() => {});
 
-  window.arraiSupabase?.auth?.onAuthStateChange?.((_event, session) => {
+  window.arraiSupabase?.auth?.onAuthStateChange?.((event, session) => {
     const sUser = session?.user;
     if (sUser) {
       syncLiveProfile({
@@ -1941,7 +1959,7 @@ const applyMasterProfileToForms = (profile) => {
         name: sUser.user_metadata?.full_name || sUser.user_metadata?.name || sUser.email?.split("@")[0],
         avatarUrl: sUser.user_metadata?.avatar_url || sUser.user_metadata?.picture || "",
       });
-    } else {
+    } else if (event === "SIGNED_OUT") {
       renderBubbleUser(null);
     }
   });

@@ -20,11 +20,11 @@ window.arraiGetAuthSettings = async () => {
 };
 
 window.arraiAuth = window.arraiSupabase
-  ? window.arraiSupabase.auth.getUser().then(async ({ data, error }) => {
-      let source = data?.user || null;
+  ? window.arraiSupabase.auth.getSession().then(async ({ data: sessData }) => {
+      let source = sessData?.session?.user || null;
       if (!source) {
-        const sess = await window.arraiSupabase.auth.getSession().catch(() => null);
-        source = sess?.data?.session?.user || null;
+        const { data } = await window.arraiSupabase.auth.getUser().catch(() => ({ data: null }));
+        source = data?.user || null;
       }
       if (!source) {
         localStorage.removeItem("arrai_current_user");
