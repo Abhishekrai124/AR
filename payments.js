@@ -344,7 +344,7 @@ const qrStatus = document.querySelector("#qrStatus");
 const btnRefreshQr = document.querySelector("#btnRefreshQr");
 const btnCopyUpiId = document.querySelector("#btnCopyUpiId");
 
-const VPA_ADDRESS = "abhishekrai6897@okaxis";
+const VPA_ADDRESS = "kuzu@ptyes";
 
 function updateUpiQr() {
   const amt = Number(qrAmountInput?.value || 500);

@@ -627,15 +627,19 @@
                   <strong>ABHISHEK RAI</strong>
                   <span class="arrai-upi-badge">✓ 0% Fee · Verified UPI</span>
                 </div>
+                <div style="display:flex; gap:6px; justify-content:center; margin:6px 0 10px;">
+                  <button type="button" class="button primary" style="padding:5px 10px; font-size:0.72rem;" onclick="window.arraiActiveUpi='kuzu@ptyes';const c=this.closest('.arrai-upi-card');c.querySelector('img').src='https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=H&data='+encodeURIComponent('upi://pay?pa=kuzu@ptyes&pn=ABHISHEK%20RAI&cu=INR');c.querySelector('.arrai-upi-id-pill').textContent='kuzu@ptyes';c.querySelector('[data-upi-pay]').href='upi://pay?pa=kuzu@ptyes&pn=ABHISHEK%20RAI&cu=INR';c.querySelector('[data-upi-copy]').dataset.upi='kuzu@ptyes';">★ Primary: kuzu@ptyes</button>
+                  <button type="button" class="button" style="padding:5px 10px; font-size:0.72rem;" onclick="window.arraiActiveUpi='raizade@fam';const c=this.closest('.arrai-upi-card');c.querySelector('img').src='https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=H&data='+encodeURIComponent('upi://pay?pa=raizade@fam&pn=ABHISHEK%20RAI&cu=INR');c.querySelector('.arrai-upi-id-pill').textContent='raizade@fam';c.querySelector('[data-upi-pay]').href='upi://pay?pa=raizade@fam&pn=ABHISHEK%20RAI&cu=INR';c.querySelector('[data-upi-copy]').dataset.upi='raizade@fam';">Secondary: raizade@fam</button>
+                </div>
                 <div class="arrai-upi-qr-frame">
-                  <img id="upiDynamicQr" src="https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=H&data=upi%3A%2F%2Fpay%3Fpa%3Draizade%40fam%26pn%3DABHISHEK%2520RAI%26cu%3DINR" alt="UPI QR Code for ABHISHEK RAI (raizade@fam)" />
+                  <img id="upiDynamicQr" src="https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=H&data=upi%3A%2F%2Fpay%3Fpa%3Dkuzu%40ptyes%26pn%3DABHISHEK%2520RAI%26cu%3DINR" alt="UPI QR Code for ABHISHEK RAI (kuzu@ptyes)" />
                   <span class="arrai-upi-qr-center">AR</span>
                 </div>
-                <div class="arrai-upi-id-pill">raizade@fam</div>
+                <div class="arrai-upi-id-pill">kuzu@ptyes</div>
                 <p style="font-size:0.78rem; color:#94a3b8; margin:0 0 10px 0;">किसी भी UPI ऐप (GPay, PhonePe, Paytm, BHIM) से स्कैन करें</p>
                 <div class="arrai-upi-actions">
-                  <button type="button" class="button" onclick="navigator.clipboard?.writeText('raizade@fam').then(()=>window.cuteNotice?.('UPI ID raizade@fam copied!'))">📋 Copy UPI ID</button>
-                  <a class="button primary" href="upi://pay?pa=raizade@fam&pn=ABHISHEK%20RAI&cu=INR">⚡ Pay via UPI App ↗</a>
+                  <button type="button" class="button" data-upi-copy data-upi="kuzu@ptyes" onclick="const u=this.dataset.upi||'kuzu@ptyes';navigator.clipboard?.writeText(u).then(()=>window.cuteNotice?.('UPI ID '+u+' copied!'))">📋 Copy UPI ID</button>
+                  <a class="button primary" data-upi-pay href="upi://pay?pa=kuzu@ptyes&pn=ABHISHEK%20RAI&cu=INR">⚡ Pay via UPI App ↗</a>
                 </div>
               </div>
               <div style="max-width:400px; margin:14px auto 0;">
@@ -2944,7 +2948,7 @@
           // Update QR Code Amount
           const qrImg = document.getElementById('applyUpiQrCode');
           if (qrImg && totalBaseFee > 0) {
-            const upiUrl = `upi://pay?pa=raizade@fam&pn=ABHISHEK%20RAI&am=${totalBaseFee}&cu=INR&tn=${encodeURIComponent(activeSubService.name + ' - ' + chosenState)}`;
+            const upiUrl = `upi://pay?pa=${encodeURIComponent(window.arraiActiveUpi || 'kuzu@ptyes')}&pn=ABHISHEK%20RAI&am=${totalBaseFee}&cu=INR&tn=${encodeURIComponent(activeSubService.name + ' - ' + chosenState)}`;
             qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=H&data=${encodeURIComponent(upiUrl)}`;
           }
         } else {
