@@ -1,4 +1,4 @@
-const CACHE = "arrai-shell-v22";
+const CACHE = "arrai-shell-v23";
 const SHELL = [
   "/",
   "/index.html",
@@ -7,6 +7,7 @@ const SHELL = [
   "/assets/hero-nature.jpg",
   "/assets/showcase-design.jpg",
   "/assets/wall-cosmic-tree.jpg",
+  "/assets/anime-zenitsu-flowers.jpg",
   "/assets/wall-coastal-sail.jpg",
   "/assets/anime-hoodie-cat.jpg",
   "/assets/anime-dazai.jpg",
