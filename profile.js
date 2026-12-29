@@ -136,7 +136,9 @@ async function loadProfilePage() {
         ${socialPills ? `<div style="display:flex; flex-wrap:wrap; gap:8px; margin:12px 0;">${socialPills}</div>` : ""}
         <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:12px;">
           ${isOwnProfile
-            ? `<button type="button" class="button primary" id="toggleEditProfile">✏️ Edit Profile &amp; Visibility</button>
+            ? `<button type="button" class="button primary" id="toggleEditProfile">✏️ Edit Profile &amp; Instagram/Socials</button>
+               <button type="button" class="button" id="profileChangePhotoBtn">📷 Change Photo</button>
+               <input type="file" id="profilePhotoFileInput" accept="image/*" hidden />
                <a class="button" href="payments.html">💳 Open Wallet</a>`
             : `<a class="button primary" href="/dm.html?with=${encodeURIComponent(targetId)}">Message <b>↗</b></a>`}
         </div>
@@ -226,8 +228,34 @@ async function loadProfilePage() {
       setTimeout(() => location.reload(), 650);
     });
     pResetBg?.addEventListener("click", () => {
-      window.arraiSetWallpaper?.("");
+      window.arraiSetWallpaper?.("", { global: true, isMature: false });
       window.cuteNotice?.("Background image reset to default.");
+    });
+
+    const profPhotoBtn = card.querySelector("#profileChangePhotoBtn");
+    const profPhotoInput = card.querySelector("#profilePhotoFileInput");
+    profPhotoBtn?.addEventListener("click", () => profPhotoInput?.click());
+    profPhotoInput?.addEventListener("change", async () => {
+      const file = profPhotoInput.files?.[0];
+      if (!file) return;
+      profPhotoBtn.disabled = true;
+      profPhotoBtn.textContent = "Uploading…";
+      try {
+        const path = `${targetId}/avatar-${Date.now()}-${file.name.replace(/[^a-z0-9._-]/gi, "-")}`;
+        const { error: upErr } = await db.storage.from("avatars").upload(path, file, { upsert: true });
+        if (upErr) throw upErr;
+        const newUrl = db.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+        await db.from("profiles").update({ avatar_url: newUrl }).eq("id", targetId);
+        card.querySelector("#profileAvatarImg").src = newUrl;
+        document.querySelectorAll(".nav-account img, #bubbleProfileAvatar, #arraiTriggerAvatar").forEach((img) => { img.src = newUrl; });
+        window.cuteNotice?.("Profile photo updated! ✨");
+      } catch (err) {
+        window.cuteNotice?.(err.message || "Photo upload failed.", "error");
+      } finally {
+        profPhotoBtn.disabled = false;
+        profPhotoBtn.textContent = "📷 Change Photo";
+        profPhotoInput.value = "";
+      }
     });
 
     const editBtn = card.querySelector("#toggleEditProfile");

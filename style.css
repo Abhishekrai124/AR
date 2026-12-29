@@ -154,18 +154,25 @@ body::after {
   margin: auto;
 }
 header {
-  min-height: 80px;
+  min-height: 78px;
   width: 100%;
-  max-width: 1360px;
-  padding: 10px 20px;
+  max-width: 1400px;
+  padding: 10px 24px;
   margin: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 14px;
   border-bottom: 1px solid var(--line);
   position: relative;
   z-index: 60;
+  box-sizing: border-box;
+}
+header nav {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .brand {
   color: var(--ink);
@@ -3439,15 +3446,34 @@ body[data-nature-theme="emerald"] .ambient.two { background: #0284c7; }
 .arrai-custom-wallpaper {
   position: fixed;
   inset: 0;
-  z-index: -2;
+  z-index: 0;
   background-size: cover;
   background-position: center;
-  opacity: 0.28;
+  opacity: 0.44;
   filter: saturate(1.12) contrast(1.06);
   pointer-events: none;
 }
+.arrai-custom-wallpaper::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(6, 13, 24, 0.52) 0%, rgba(6, 13, 24, 0.72) 100%);
+}
 body.has-custom-wallpaper {
   background-color: #060d18;
+}
+body.has-custom-wallpaper main,
+body.has-custom-wallpaper footer {
+  position: relative;
+  z-index: 2;
+}
+body.has-custom-wallpaper .hero-editorial,
+body.has-custom-wallpaper .page-hero,
+body.has-custom-wallpaper .fluid-band {
+  background: rgba(6, 13, 24, 0.32) !important;
+}
+body.has-custom-wallpaper .hero-art-layer {
+  opacity: 0.18;
 }
 .arrai-snowflake {
   position: absolute;

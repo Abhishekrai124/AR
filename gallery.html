@@ -667,7 +667,7 @@
             <small id="pinLightboxResolution" style="color:var(--sky); font-size:0.75rem;"></small>
           </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <button type="button" id="pinLightboxSetWall" class="button">Set My Wallpaper ✨</button>
+            <button type="button" id="pinLightboxSetWall" class="button">Set Global Wallpaper ✨</button>
             <a id="pinLightboxDownload" href="" download class="button primary">Download ↓</a>
           </div>
         </div>
@@ -797,13 +797,13 @@
         };
 
         const setSiteWallpaper = (src) => {
-          window.arraiSetWallpaper?.(src);
-          window.cuteNotice?.("Personal wallpaper applied to your view only! ✨");
+          window.arraiSetWallpaper?.(src, { global: true, isMature: false });
+          window.cuteNotice?.("Global wallpaper updated for everyone instantly! ✨");
         };
 
         resetWallBtn?.addEventListener("click", () => {
-          window.arraiSetWallpaper?.("");
-          window.cuteNotice?.("Default nature theme restored.");
+          window.arraiSetWallpaper?.("", { global: true, isMature: false });
+          window.cuteNotice?.("Default site background restored for everyone.");
         });
 
         lbSetWall?.addEventListener("click", () => {

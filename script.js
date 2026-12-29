@@ -1186,10 +1186,12 @@ window.arraiAuth?.then(({ isAuthenticated, user }) => {
   window.addEventListener("pagehide", () => window.arraiSupabase.removeChannel(channel), { once: true });
 }).catch((error) => console.error("Could not start site notifications:", error));
 
-// Personal Wallpaper Engine (Strictly scoped to the current user's browser/profile — never global)
+// Universal General Wallpaper Engine (Instant Global Sync for General Wallpapers; 18+ strictly blocked)
 (() => {
   const BASE_WALL_KEY = "arrai-custom-wallpaper";
+  const GLOBAL_WALL_CACHE = "arrai_global_wallpaper_cache";
   let activeScope = "guest";
+  let wallChannel = null;
   try {
     const cachedUser = JSON.parse(localStorage.getItem("arrai_current_user") || "null");
     if (cachedUser?.id) activeScope = cachedUser.id;
@@ -1214,29 +1216,71 @@ window.arraiAuth?.then(({ isAuthenticated, user }) => {
     document.body.classList.add("has-custom-wallpaper");
   };
 
-  window.arraiSetWallpaper = (url) => {
+  window.arraiSetWallpaper = async (url, { global = true, isMature = false } = {}) => {
+    if (isMature) {
+      window.cuteNotice?.("18+ media cannot be set as global wallpaper.", "warning");
+      return;
+    }
+    const cleanUrl = String(url || "").trim();
     try {
-      if (url) localStorage.setItem(getKey(), url);
+      if (cleanUrl) localStorage.setItem(getKey(), cleanUrl);
       else localStorage.removeItem(getKey());
+      if (global) {
+        if (cleanUrl) localStorage.setItem(GLOBAL_WALL_CACHE, cleanUrl);
+        else localStorage.removeItem(GLOBAL_WALL_CACHE);
+      }
     } catch {}
-    applyWallpaper(url);
+    applyWallpaper(cleanUrl);
+
+    if (global) {
+      try {
+        await fetch("/api/wallpaper", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: cleanUrl, isMature: false }),
+        });
+        wallChannel?.send({
+          type: "broadcast",
+          event: "wallpaper-update",
+          payload: { url: cleanUrl },
+        });
+      } catch {}
+    }
   };
 
   try {
     localStorage.removeItem(BASE_WALL_KEY);
-    const saved = localStorage.getItem(getKey());
-    if (saved) applyWallpaper(saved);
+    const initialWall = localStorage.getItem(GLOBAL_WALL_CACHE) || localStorage.getItem(getKey()) || "";
+    if (initialWall) applyWallpaper(initialWall);
   } catch {}
 
-  window.arraiAuth?.then(({ isAuthenticated, user }) => {
-    const nextScope = isAuthenticated && user?.id ? user.id : "guest";
-    if (nextScope !== activeScope) {
-      activeScope = nextScope;
+  // Fetch latest global general wallpaper & subscribe for instant updates across all users
+  fetch("/api/wallpaper")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (!data?.ok) return;
+      const globalUrl = data.url || "";
       try {
-        applyWallpaper(localStorage.getItem(getKey()) || "");
+        if (globalUrl) localStorage.setItem(GLOBAL_WALL_CACHE, globalUrl);
+        else localStorage.removeItem(GLOBAL_WALL_CACHE);
       } catch {}
-    }
-  }).catch(() => {});
+      applyWallpaper(globalUrl);
+    })
+    .catch(() => {});
+
+  if (window.arraiSupabase) {
+    wallChannel = window.arraiSupabase
+      .channel("arrai-global-wallpaper")
+      .on("broadcast", { event: "wallpaper-update" }, (msg) => {
+        const nextUrl = msg?.payload?.url || "";
+        try {
+          if (nextUrl) localStorage.setItem(GLOBAL_WALL_CACHE, nextUrl);
+          else localStorage.removeItem(GLOBAL_WALL_CACHE);
+        } catch {}
+        applyWallpaper(nextUrl);
+      })
+      .subscribe();
+  }
 })();
 
 // Toggleable Winter Snowfall ("Barf")
