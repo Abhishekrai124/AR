@@ -173,6 +173,7 @@ async function openChat(personId, name) {
   $("#messageForm").hidden = false;
   $("#messageShortcuts").hidden = false;
   $("#callButton").disabled = false;
+  if ($("#voiceCallButton")) $("#voiceCallButton").disabled = false;
   await loadMessages();
   if (realtimeChannel) db.removeChannel(realtimeChannel);
   realtimeChannel = db
@@ -203,13 +204,13 @@ async function sendCallSignal(recipientId, kind, payload = {}) {
   if (error) throw error;
 }
 
-async function getPeerConnection() {
+async function getPeerConnection(withVideo = true) {
   let iceServers = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }];
   try { const response = await fetch("/api/turn"); if (response.ok) iceServers = await response.json(); } catch { /* public STUN fallback */ }
   peerConnection = new RTCPeerConnection({ iceServers });
   if (!navigator.mediaDevices?.getUserMedia) throw new Error("Your browser does not support calls.");
-  localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
-  $("#localVideo").srcObject = localStream;
+  localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: Boolean(withVideo) });
+  $("#localVideo").srcObject = withVideo ? localStream : null;
   localStream.getTracks().forEach((track) => peerConnection.addTrack(track, localStream));
   peerConnection.ontrack = (event) => { $("#remoteVideo").srcObject = event.streams[0]; };
   peerConnection.onicecandidate = (event) => {
@@ -226,14 +227,14 @@ function showCallDialog() {
   if (!dialog.open) dialog.showModal();
 }
 
-async function startCall() {
+async function startCall(withVideo = true) {
   try {
     activeCall = { id: crypto.randomUUID(), otherId: activeChat.id };
-    $("#callState").textContent = "Connecting secure video call";
+    $("#callState").textContent = withVideo ? "Connecting secure video call" : "Connecting secure voice call";
     $("#callTitle").textContent = `Calling ${activeChat.name}…`;
     $("#acceptCall").hidden = true;
     showCallDialog();
-    const connection = await getPeerConnection();
+    const connection = await getPeerConnection(withVideo);
     const offer = await connection.createOffer();
     await connection.setLocalDescription(offer);
     await sendCallSignal(activeChat.id, "offer", { description: offer, callerName: profile.display_name });
@@ -244,10 +245,10 @@ async function acceptCall() {
   if (!pendingCall) return;
   try {
     activeCall = { id: pendingCall.id, otherId: pendingCall.sender_id };
-    $("#callState").textContent = "Connecting secure video call";
+    $("#callState").textContent = withVideo ? "Connecting secure video call" : "Connecting secure voice call";
     $("#callTitle").textContent = `Calling ${pendingCall.payload.callerName || "friend"}…`;
     $("#acceptCall").hidden = true;
-    const connection = await getPeerConnection();
+    const connection = await getPeerConnection(withVideo);
     await connection.setRemoteDescription(pendingCall.payload.description);
     for (const candidate of queuedCandidates) await connection.addIceCandidate(candidate);
     queuedCandidates = [];
@@ -508,7 +509,8 @@ $("#messageShortcuts").addEventListener("click", (event) => {
   }
 });
 
-$("#callButton").addEventListener("click", startCall);
+$("#callButton").addEventListener("click", () => startCall(true));
+$("#voiceCallButton")?.addEventListener("click", () => startCall(false));
 $("#acceptCall").addEventListener("click", acceptCall);
 $("#endCall").addEventListener("click", () => endCall());
 $("#closeCall").addEventListener("click", () => endCall());

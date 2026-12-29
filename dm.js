@@ -90,14 +90,15 @@ async function openDm(id) {
   try {
     const { data: person } = await dmDb
       .from("profiles")
-      .select("id,username,display_name,avatar_url")
+      .select("id,username,display_name,avatar_url,blue_tick,gold_tick,community_role")
       .eq("id", id)
       .maybeSingle();
 
     activePerson = person || { id, display_name: "User", username: id.slice(0, 8) };
     dm$("#dmEmpty").hidden = true;
     dm$("#dmThread").hidden = false;
-    dm$("#chatName").textContent = activePerson.display_name;
+    const isVerified = Boolean(activePerson.blue_tick || activePerson.gold_tick || activePerson.community_role === "owner");
+    dm$("#chatName").innerHTML = dmEscape(activePerson.display_name) + (isVerified ? '<span class="verified blue" title="Verified">✓</span>' : "");
     dm$("#chatHandle").textContent = `@${activePerson.username}`;
     const avatarEl = dm$("#chatAvatar");
     avatarEl.src = dmAvatar(activePerson);
@@ -237,7 +238,9 @@ function setupCallModal() {
           <video id="dmLocalVideo" autoplay muted playsinline style="width:120px; max-height:90px; border-radius:8px; background:#0f172a; justify-self:end; border:1px solid var(--line);"></video>
         </div>
         <audio id="dmRemoteAudio" autoplay></audio>
-        <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+          <button type="button" id="toggleMicBtn" class="button" style="padding: 10px 16px; border-radius: 999px;">🎙 Mute</button>
+          <button type="button" id="toggleCamBtn" class="button" hidden style="padding: 10px 16px; border-radius: 999px;">📹 Cam Off</button>
           <button type="button" id="acceptCallBtn" class="button primary" hidden>Accept Call</button>
           <button type="button" id="endCallBtn" class="button" style="background: #dc2626; border-color: #ef4444; color: #fff; padding: 11px 24px; border-radius: 999px; font-weight: 700;">
             End Call
@@ -251,6 +254,18 @@ function setupCallModal() {
     });
     document.querySelector("#acceptCallBtn")?.addEventListener("click", () => {
       void acceptDmCall();
+    });
+    document.querySelector("#toggleMicBtn")?.addEventListener("click", (e) => {
+      const audioTrack = dmLocalStream?.getAudioTracks?.()[0];
+      if (!audioTrack) return;
+      audioTrack.enabled = !audioTrack.enabled;
+      e.currentTarget.textContent = audioTrack.enabled ? "🎙 Mute" : "🔇 Unmute";
+    });
+    document.querySelector("#toggleCamBtn")?.addEventListener("click", (e) => {
+      const videoTrack = dmLocalStream?.getVideoTracks?.()[0];
+      if (!videoTrack) return;
+      videoTrack.enabled = !videoTrack.enabled;
+      e.currentTarget.textContent = videoTrack.enabled ? "📹 Cam Off" : "📷 Cam On";
     });
   }
   return callModal;
@@ -343,6 +358,7 @@ async function endDmCall(notify = true) {
   dmActiveCall = null;
   dmPendingCall = null;
   dmQueuedCandidates = [];
+  document.querySelector("#callAvatar")?.classList.remove("dm-call-pulse");
   const modal = document.querySelector("#callModal");
   if (modal) {
     modal.hidden = true;
@@ -358,7 +374,12 @@ window.startCall = async (type = "voice") => {
   const withVideo = type === "video";
   const modal = setupCallModal();
   document.querySelector("#acceptCallBtn").hidden = true;
+  const camBtn = document.querySelector("#toggleCamBtn");
+  if (camBtn) { camBtn.hidden = !withVideo; camBtn.textContent = "📹 Cam Off"; }
+  const micBtn = document.querySelector("#toggleMicBtn");
+  if (micBtn) micBtn.textContent = "🎙 Mute";
   document.querySelector("#callAvatar").src = dmAvatar(activePerson);
+  document.querySelector("#callAvatar")?.classList.add("dm-call-pulse");
   document.querySelector("#callName").textContent = activePerson.display_name;
   document.querySelector("#callStatus").textContent = `Requesting ${withVideo ? "camera & microphone" : "microphone"}…`;
   modal.hidden = false;

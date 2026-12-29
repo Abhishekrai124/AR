@@ -3494,7 +3494,7 @@ body.has-custom-wallpaper .hero-art-layer {
   position: fixed;
   right: 18px;
   bottom: 20px;
-  z-index: 950;
+  z-index: 9990;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -3561,9 +3561,18 @@ body.has-custom-wallpaper .hero-art-layer {
 }
 @media (max-width: 640px) {
   .anime-companion { right: 12px; bottom: 18px; }
+  body.community-page .anime-companion { bottom: 82px; }
   .anime-companion-meta { display: none; }
   .anime-companion-btn { padding: 4px; }
   .menu-button { display: none !important; }
+}
+.dm-call-pulse {
+  animation: dmCallRing 1.6s ease-out infinite;
+}
+@keyframes dmCallRing {
+  0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55); }
+  70% { box-shadow: 0 0 0 18px rgba(56, 189, 248, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
 }
 
 .anime-bubble-menu {
