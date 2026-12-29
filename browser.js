@@ -6,20 +6,46 @@ const TRACKING_PARAMS = new Set([
 
 const SEARCH_TEMPLATES = {
   ddg: "https://duckduckgo.com/?q=%s",
+  google: "https://www.google.com/search?q=%s",
   brave: "https://search.brave.com/search?q=%s",
   startpage: "https://www.startpage.com/do/search?query=%s",
   wiki: "https://en.wikipedia.org/wiki/Special:Search?search=%s",
 };
 
 const QUICK_SITES = [
-  { title: "ARRAI Home", url: "https://www.arrai.in/", tag: "Main Hub" },
-  { title: "ARRAI Pinboard", url: "https://www.arrai.in/gallery.html", tag: "Anime & Wallpapers" },
-  { title: "Shan E-Sewa", url: "https://www.arrai.in/esewa.html", tag: "Citizen Services" },
-  { title: "Universal Wallet", url: "https://www.arrai.in/payments.html", tag: "UPI & Balance" },
+  { title: "DMs & Chats", url: "arrai://dm", tag: "Live Inbox & Calls" },
+  { title: "Gmail.com", url: "https://mail.google.com/", tag: "Email Access" },
+  { title: "Search History", url: "arrai://history", tag: "Browsing Log" },
+  { title: "Files & Viewer", url: "arrai://files", tag: "Open Local Files" },
+  { title: "ARRAI Pinboard", url: "arrai://gallery", tag: "Anime & Wallpapers" },
+  { title: "Shan E-Sewa", url: "arrai://esewa", tag: "Citizen Services" },
+  { title: "Universal Wallet", url: "arrai://wallet", tag: "UPI & Balance" },
+  { title: "Community", url: "arrai://community", tag: "Feed & Friends" },
   { title: "Tor Check", url: "https://check.torproject.org/", tag: "Network Status" },
   { title: "Wikipedia Privacy", url: "https://en.wikipedia.org/wiki/Internet_privacy", tag: "Encyclopedia" },
-  { title: "EFF Cover Your Tracks", url: "https://coveryourtracks.eff.org/", tag: "Audit Guide" },
 ];
+
+const ARRAI_EMBED_MAP = {
+  "arrai://dm": { title: "DMs & Calls", src: "dm.html" },
+  "arrai://community": { title: "Community", src: "community.html" },
+  "arrai://profile": { title: "Master Profile", src: "profile.html" },
+  "arrai://gallery": { title: "ARRAI Pinboard", src: "gallery.html" },
+  "arrai://esewa": { title: "Shan E-Sewa", src: "esewa.html" },
+  "arrai://wallet": { title: "Universal Wallet", src: "payments.html" },
+};
+
+const HISTORY_KEY = "arrai_browser_history";
+function getBrowserHistory() {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch { return []; }
+}
+function recordBrowserHistory(title, url) {
+  if (!url || url === "arrai://home" || url === "arrai://history") return;
+  try {
+    const list = getBrowserHistory().filter((item) => item.url !== url);
+    list.unshift({ title: title || url, url, at: new Date().toISOString() });
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 40)));
+  } catch {}
+}
 
 const state = {
   mode: "shield",
@@ -113,10 +139,13 @@ function renderArraiPassCard() {
       <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; padding:16px 20px; border-radius:20px; border:1px solid rgba(56,189,248,0.3); background:linear-gradient(135deg, rgba(15,23,42,0.9), rgba(30,41,59,0.75)); margin-bottom:20px;">
         <div>
           <span style="font-size:0.7rem; font-weight:800; color:#7dd3fc; text-transform:uppercase; letter-spacing:0.08em;">✦ ARRAI Account Pass</span>
-          <h3 style="margin:4px 0 2px; font-size:1.1rem; color:#fff;">Sign in with your ARRAI ID</h3>
-          <small style="color:var(--muted);">Use one universal AR-ID across ARRAI Browser, Pinboard, Wallet, E-Sewa &amp; DMs.</small>
+          <h3 style="margin:4px 0 2px; font-size:1.1rem; color:#fff;">Sign in with Google or ARRAI ID</h3>
+          <small style="color:var(--muted);">Access DMs, Chats, Search History, Files &amp; Wallet directly inside ARRAI Browser.</small>
         </div>
-        <a class="button primary" href="auth.html?next=browser">Sign In with ARRAI ID ↗</a>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="button" id="browserGoogleSignInBtn">Continue with Google</button>
+          <a class="button primary" href="auth.html?next=browser">ARRAI ID Login ↗</a>
+        </div>
       </div>`;
   }
   const arraiId = profile.arraiId || `AR-${String(profile.id).replace(/-/g, "").slice(0, 4).toUpperCase()}-${String(profile.id).replace(/-/g, "").slice(4, 8).toUpperCase()}`;
@@ -265,6 +294,62 @@ function renderAuditView(tab) {
   `;
 }
 
+function renderHistoryView() {
+  const list = getBrowserHistory();
+  return `
+    <div class="browser-reader-card">
+      <div class="browser-reader-meta">
+        <span>🕒 Browsing &amp; Search History (${list.length})</span>
+        <button type="button" class="button" id="clearHistoryViewBtn">🗑 Clear All</button>
+      </div>
+      <h2>Your Browser History</h2>
+      ${
+        list.length
+          ? `<div style="display:grid; gap:8px; margin-top:12px;">${list
+              .map(
+                (item) => `
+              <button type="button" class="browser-quick-card" data-open-url="${esc(item.url)}">
+                <span class="browser-quick-icon">🕒</span>
+                <span style="min-width:0; text-align:left;">
+                  <strong>${esc(item.title)}</strong>
+                  <small style="display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(item.url)} · ${esc(new Date(item.at).toLocaleString())}</small>
+                </span>
+              </button>`
+              )
+              .join("")}</div>`
+          : `<p class="browser-reader-desc">No history recorded yet. Search or visit any page to see it here.</p>`
+      }
+    </div>
+  `;
+}
+
+function renderFilesView() {
+  return `
+    <div class="browser-reader-card">
+      <div class="browser-reader-meta">
+        <span>📁 Local Files &amp; Document Reader</span>
+        <label class="button primary" style="cursor:pointer;">Open File from Device <input type="file" id="browserLocalFileInput" accept="text/*,.md,.json,.csv,image/*,application/pdf" hidden /></label>
+      </div>
+      <h2>Open Any Local File Inside Browser</h2>
+      <p class="browser-reader-desc">Inspect text files, Markdown, JSON, CSV, images, or PDFs privately without uploading them anywhere.</p>
+      <div id="browserLocalFilePreview" style="margin-top:14px;"></div>
+    </div>
+  `;
+}
+
+function renderEmbedView(tab) {
+  const meta = ARRAI_EMBED_MAP[tab.url];
+  return `
+    <div style="display:grid; gap:10px;">
+      <div class="browser-reader-meta">
+        <span>✦ Integrated App: <strong>${esc(meta?.title || tab.title)}</strong></span>
+        <a href="${esc(meta?.src || "index.html")}" target="_blank" class="text-link">Open Fullscreen ↗</a>
+      </div>
+      <iframe class="browser-embed-frame" src="${esc(meta?.src || "index.html")}" title="${esc(meta?.title || "ARRAI App")}"></iframe>
+    </div>
+  `;
+}
+
 function renderViewport() {
   const tab = currentTab();
   const vp = $b("#browserViewport");
@@ -276,12 +361,20 @@ function renderViewport() {
   renderModeButtons();
   updateStatsBar();
 
+  const backBtn = $b("#browserBackBtn");
+  const fwdBtn = $b("#browserForwardBtn");
+  if (backBtn) backBtn.disabled = !(tab.history && tab.historyIndex > 0);
+  if (fwdBtn) fwdBtn.disabled = !(tab.history && tab.historyIndex < tab.history.length - 1);
+
   if (input) input.value = tab.url === "arrai://home" || tab.url.startsWith("arrai://") ? "" : tab.url;
   if (clearBtn) clearBtn.hidden = !input?.value;
   if (lock) lock.textContent = tab.kind === "onion" ? "🧅" : "🔒";
 
   if (!vp) return;
   if (tab.kind === "home") vp.innerHTML = renderHomeView();
+  else if (tab.kind === "history") vp.innerHTML = renderHistoryView();
+  else if (tab.kind === "files") vp.innerHTML = renderFilesView();
+  else if (tab.kind === "embed") vp.innerHTML = renderEmbedView(tab);
   else if (tab.kind === "onion") vp.innerHTML = renderOnionNoticeView(tab);
   else if (tab.kind === "search") vp.innerHTML = renderSearchView(tab);
   else if (tab.kind === "audit") vp.innerHTML = renderAuditView(tab);
@@ -292,8 +385,50 @@ function renderViewport() {
   }
 }
 
-async function navigate(raw) {
+function pushTabHistory(tab, url) {
+  if (!Array.isArray(tab.history)) {
+    tab.history = ["arrai://home"];
+    tab.historyIndex = 0;
+  }
+  if (tab.history[tab.historyIndex] !== url) {
+    tab.history = tab.history.slice(0, tab.historyIndex + 1);
+    tab.history.push(url);
+    tab.historyIndex = tab.history.length - 1;
+  }
+}
+
+async function navigate(raw, skipHistoryPush = false) {
   const tab = currentTab();
+  const trimmed = String(raw || "").trim();
+
+  if (trimmed === "arrai://history") {
+    tab.title = "History";
+    tab.url = trimmed;
+    tab.kind = "history";
+    if (!skipHistoryPush) pushTabHistory(tab, trimmed);
+    setStatus("Showing browsing & search history.");
+    renderViewport();
+    return;
+  }
+  if (trimmed === "arrai://files") {
+    tab.title = "Files";
+    tab.url = trimmed;
+    tab.kind = "files";
+    if (!skipHistoryPush) pushTabHistory(tab, trimmed);
+    setStatus("Local file viewer ready.");
+    renderViewport();
+    return;
+  }
+  if (ARRAI_EMBED_MAP[trimmed]) {
+    tab.title = ARRAI_EMBED_MAP[trimmed].title;
+    tab.url = trimmed;
+    tab.kind = "embed";
+    if (!skipHistoryPush) pushTabHistory(tab, trimmed);
+    setStatus(`Opened ${tab.title} inside ARRAI Browser.`);
+    renderViewport();
+    return;
+  }
+
   const res = sanitizeInput(raw);
 
   if (res.upgraded) state.stats.https += 1;
@@ -304,6 +439,7 @@ async function navigate(raw) {
     tab.url = "arrai://home";
     tab.kind = "home";
     tab.data = null;
+    if (!skipHistoryPush) pushTabHistory(tab, "arrai://home");
     setStatus("Shield Mode ready.");
     renderViewport();
     return;
@@ -315,6 +451,8 @@ async function navigate(raw) {
     tab.url = res.url;
     tab.kind = "onion";
     tab.data = null;
+    if (!skipHistoryPush) pushTabHistory(tab, res.url);
+    recordBrowserHistory(".onion Link", res.url);
     setStatus("Onion address isolated. Native ARRAI Browser Android app required for Tor routing.");
     renderViewport();
     return;
@@ -325,6 +463,8 @@ async function navigate(raw) {
     tab.url = res.query;
     tab.kind = "search";
     tab.data = { query: res.query, wikiSummary: null };
+    if (!skipHistoryPush) pushTabHistory(tab, res.query);
+    recordBrowserHistory(`Search: ${res.query}`, res.query);
     setStatus(`Prepared private search for “${res.query}”. Checking instant reference…`);
     renderViewport();
 
@@ -344,6 +484,8 @@ async function navigate(raw) {
 
   tab.url = res.url;
   tab.title = new URL(res.url).hostname;
+  if (!skipHistoryPush) pushTabHistory(tab, res.url);
+  recordBrowserHistory(tab.title, res.url);
   setStatus(`Fetching ${tab.title} cleanly without trackers…`);
   $b("#browserViewport").innerHTML = '<div class="browser-reader-card"><p>Loading sanitized reader view…</p></div>';
 
@@ -484,6 +626,19 @@ document.querySelectorAll(".browser-mode-btn").forEach((btn) => {
 });
 
 $b("#browserViewport")?.addEventListener("click", (e) => {
+  if (e.target.closest("#browserGoogleSignInBtn")) {
+    window.arraiSupabase?.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/browser.html` },
+    });
+    return;
+  }
+  if (e.target.closest("#clearHistoryViewBtn")) {
+    try { localStorage.removeItem(HISTORY_KEY); } catch {}
+    renderViewport();
+    window.cuteNotice?.("Browser history cleared.");
+    return;
+  }
   const quick = e.target.closest("[data-open-url]");
   if (quick) {
     navigate(quick.dataset.openUrl);
@@ -491,6 +646,70 @@ $b("#browserViewport")?.addEventListener("click", (e) => {
   }
   if (e.target.closest("#startAuditBtn") || e.target.closest("#rerunAuditBtn")) {
     runLeakAudit();
+  }
+});
+
+$b("#browserViewport")?.addEventListener("change", (e) => {
+  if (e.target.id !== "browserLocalFileInput") return;
+  const file = e.target.files?.[0];
+  const preview = $b("#browserLocalFilePreview");
+  if (!file || !preview) return;
+  const objUrl = URL.createObjectURL(file);
+  if (file.type.startsWith("image/")) {
+    preview.innerHTML = `<img src="${objUrl}" alt="${esc(file.name)}" style="max-width:100%; max-height:480px; border-radius:12px;" />`;
+  } else if (file.type === "application/pdf") {
+    preview.innerHTML = `<iframe src="${objUrl}" style="width:100%; height:520px; border:0; border-radius:12px;"></iframe>`;
+  } else {
+    const reader = new FileReader();
+    reader.onload = () => {
+      preview.innerHTML = `<pre style="white-space:pre-wrap; padding:14px; border-radius:12px; background:#08101d; border:1px solid var(--line); max-height:460px; overflow:auto; color:#e2e8f0; font-size:0.84rem;">${esc(reader.result)}</pre>`;
+    };
+    reader.readAsText(file);
+  }
+});
+
+$b("#browserBackBtn")?.addEventListener("click", () => {
+  const tab = currentTab();
+  if (tab.history && tab.historyIndex > 0) {
+    tab.historyIndex -= 1;
+    navigate(tab.history[tab.historyIndex], true);
+  }
+});
+$b("#browserForwardBtn")?.addEventListener("click", () => {
+  const tab = currentTab();
+  if (tab.history && tab.historyIndex < tab.history.length - 1) {
+    tab.historyIndex += 1;
+    navigate(tab.history[tab.historyIndex], true);
+  }
+});
+$b("#browserReloadBtn")?.addEventListener("click", () => navigate(currentTab().url, true));
+$b("#browserHomeBtn")?.addEventListener("click", () => navigate("arrai://home"));
+
+const menuBtn = $b("#browserMenuBtn");
+const menuDrop = $b("#browserMenuDropdown");
+menuBtn?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  const next = menuDrop.hidden;
+  menuDrop.hidden = !next;
+  menuBtn.setAttribute("aria-expanded", String(next));
+});
+menuDrop?.addEventListener("click", (e) => {
+  const tabBtn = e.target.closest("[data-arrai-tab]");
+  if (tabBtn) {
+    menuDrop.hidden = true;
+    navigate(tabBtn.dataset.arraiTab);
+    return;
+  }
+  if (e.target.closest("#browserMenuClearHist")) {
+    try { localStorage.removeItem(HISTORY_KEY); } catch {}
+    menuDrop.hidden = true;
+    if (currentTab()?.kind === "history") renderViewport();
+    window.cuteNotice?.("Browser history cleared.");
+  }
+});
+document.addEventListener("click", (e) => {
+  if (menuDrop && !menuDrop.hidden && !menuDrop.contains(e.target) && e.target !== menuBtn) {
+    menuDrop.hidden = true;
   }
 });
 

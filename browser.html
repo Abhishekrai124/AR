@@ -64,25 +64,44 @@
           </div>
 
           <form id="browserOmnibarForm" class="browser-omnibar-row">
+            <div class="browser-nav-btns">
+              <button type="button" id="browserBackBtn" class="browser-icon-btn" title="Back" disabled>←</button>
+              <button type="button" id="browserForwardBtn" class="browser-icon-btn" title="Forward" disabled>→</button>
+              <button type="button" id="browserReloadBtn" class="browser-icon-btn" title="Reload">↻</button>
+              <button type="button" id="browserHomeBtn" class="browser-icon-btn" title="Home">🏠</button>
+            </div>
             <div class="browser-omnibar-input-wrap">
               <span id="omnibarLockIcon" class="browser-lock-badge">🔒</span>
               <input
                 id="browserOmnibarInput"
                 type="text"
                 autocomplete="off"
-                placeholder="Enter website URL (e.g. https://www.arrai.in) or search privately…"
+                placeholder="Enter URL (e.g. gmail.com, arrai.in) or search privately…"
                 aria-label="Address or private search"
               />
               <button type="button" id="clearOmnibarBtn" class="browser-clear-btn" hidden>×</button>
             </div>
             <select id="browserSearchSelect" aria-label="Search engine">
               <option value="ddg">DuckDuckGo</option>
+              <option value="google">Google</option>
               <option value="brave">Brave Search</option>
               <option value="startpage">Startpage</option>
               <option value="wiki">Wikipedia</option>
             </select>
             <button type="submit" class="button primary">Go <b>↗</b></button>
             <button type="button" id="runLeakAuditBtn" class="button">Leak Audit</button>
+            <div class="browser-menu-wrap">
+              <button type="button" id="browserMenuBtn" class="browser-icon-btn" title="Browser Menu" aria-expanded="false">⋮</button>
+              <div id="browserMenuDropdown" class="browser-menu-dropdown" hidden>
+                <button type="button" data-arrai-tab="arrai://history">🕒 History</button>
+                <button type="button" data-arrai-tab="arrai://files">📁 Files &amp; Viewer</button>
+                <button type="button" data-arrai-tab="arrai://dm">💬 DMs &amp; Chats</button>
+                <button type="button" data-arrai-tab="arrai://community">🌐 Community</button>
+                <button type="button" data-arrai-tab="arrai://profile">👤 Master Profile</button>
+                <a href="https://mail.google.com" target="_blank" rel="noreferrer noopener">✉️ Open Gmail.com ↗</a>
+                <button type="button" id="browserMenuClearHist">🗑 Clear History</button>
+              </div>
+            </div>
           </form>
         </div>
 
