@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>3D Digital Book Reader — arrai.in</title>
+    <link rel="icon" type="image/svg+xml" href="assets/app-icon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      .book-studio-wrap { max-width: 1140px; margin: 28px auto 70px; padding: 0 18px; display: grid; gap: 22px; }
+      .book-toolbar {
+        display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+        padding: 14px 18px; border: 1px solid var(--line); border-radius: 18px;
+        background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(12px);
+      }
+      .book-toolbar-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .book-stage {
+        perspective: 2000px;
+        display: flex; justify-content: center; align-items: center;
+        padding: 18px 0;
+      }
+      .book-spread {
+        position: relative;
+        width: min(960px, 100%);
+        min-height: 520px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border-radius: 18px;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255,255,255,0.12);
+        transform-style: preserve-3d;
+        overflow: hidden;
+      }
+      .book-spread::after {
+        content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 22px;
+        transform: translateX(-50%);
+        background: linear-gradient(90deg, rgba(0,0,0,0.28), rgba(255,255,255,0.06), rgba(0,0,0,0.32));
+        pointer-events: none; z-index: 3;
+      }
+      .book-page {
+        position: relative;
+        padding: 34px 36px 48px;
+        display: flex; flex-direction: column; justify-content: space-between;
+        min-height: 520px;
+        transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+        transform-origin: center center;
+        backface-visibility: hidden;
+      }
+      .book-page.flip-next { animation: bookFlipNext 0.52s cubic-bezier(0.22, 1, 0.36, 1); }
+      .book-page.flip-prev { animation: bookFlipPrev 0.52s cubic-bezier(0.22, 1, 0.36, 1); }
+      @keyframes bookFlipNext {
+        0% { transform: rotateY(0deg); }
+        45% { transform: rotateY(-18deg) scale(0.985); opacity: 0.72; }
+        100% { transform: rotateY(0deg); opacity: 1; }
+      }
+      @keyframes bookFlipPrev {
+        0% { transform: rotateY(0deg); }
+        45% { transform: rotateY(18deg) scale(0.985); opacity: 0.72; }
+        100% { transform: rotateY(0deg); opacity: 1; }
+      }
+
+      /* Book Themes */
+      .book-spread[data-book-theme="midnight"] .book-page { background: linear-gradient(145deg, #0f172a, #162238); color: #f8fafc; }
+      .book-spread[data-book-theme="parchment"] .book-page { background: linear-gradient(145deg, #f6eedb, #eadbc0); color: #2a2118; }
+      .book-spread[data-book-theme="emerald"] .book-page { background: linear-gradient(145deg, #071e1a, #0d2f29); color: #ecfdf5; }
+
+      .book-page-section { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; margin-bottom: 10px; }
+      .book-page-title { font-family: "Playfair Display", Georgia, serif; font-size: 1.45rem; margin: 0 0 14px; line-height: 1.25; }
+      .book-page-body { font-size: var(--book-font-size, 1rem); line-height: 1.78; white-space: pre-wrap; word-break: break-word; flex: 1; }
+      .book-page-foot { display: flex; justify-content: space-between; align-items: center; font-size: 0.74rem; opacity: 0.68; padding-top: 16px; border-top: 1px solid rgba(148,163,184,0.2); }
+
+      .book-nav-controls { display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap; }
+      .book-toc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+      .book-toc-item { text-align: left; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(15,23,42,0.65); color: var(--ink); cursor: pointer; font: inherit; font-size: 0.84rem; }
+      .book-toc-item:hover { border-color: var(--sky); }
+
+      @media (max-width: 780px) {
+        .book-spread { grid-template-columns: 1fr; }
+        .book-spread::after { display: none; }
+        .book-page--right { display: none; }
+        .book-page { min-height: 420px; padding: 24px 22px 34px; }
+      }
+    </style>
+  </head>
+  <body class="stories-page">
+    <div class="ambient one"></div>
+    <div class="ambient two"></div>
+    <header>
+      <a class="brand" href="index.html">ar<span>rai</span>.in <b>✦</b></a>
+      <button class="menu-button" aria-label="Open navigation" aria-expanded="false">☰</button>
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="stories.html">Stories &amp; Lore</a>
+        <a class="active" href="book.html">Book Reader</a>
+        <a href="projects.html">Work</a>
+        <a href="music.html">Music</a>
+        <a href="community.html">Community</a>
+        <a href="contact.html">Contact</a>
+        <a href="auth.html">Login</a>
+      </nav>
+    </header>
+
+    <main class="book-studio-wrap">
+      <section class="page-hero" style="padding: 16px 0 4px;">
+        <p class="eyebrow">✦ Interactive 3D Book Studio</p>
+        <h1>Read &amp; publish<br /><em>page-flipping books.</em></h1>
+        <p>Upload any `.txt` or `.md` manuscript—or paste text in any language (Hindi, English, Punjabi, Urdu, or more). Sections and pages are formatted automatically.</p>
+      </section>
+
+      <section class="book-toolbar">
+        <div class="book-toolbar-group">
+          <input type="file" id="bookFileInput" accept=".txt,.md,text/plain" hidden />
+          <button type="button" class="button primary" id="bookUploadBtn">📄 Upload Text / Book File</button>
+          <button type="button" class="button" id="bookPasteToggle">✍️ Paste / Write Text</button>
+          <button type="button" class="button" id="bookTocToggle">📑 Sections</button>
+        </div>
+        <div class="book-toolbar-group">
+          <select id="bookThemeSelect" class="social-input" style="padding:7px 12px; width:auto;" aria-label="Book theme">
+            <option value="midnight">🌙 Midnight Ink</option>
+            <option value="parchment">📜 Classic Parchment</option>
+            <option value="emerald">🌿 Nature Emerald</option>
+          </select>
+          <button type="button" class="button" id="bookFontDown" aria-label="Decrease font size">A−</button>
+          <button type="button" class="button" id="bookFontUp" aria-label="Increase font size">A+</button>
+        </div>
+      </section>
+
+      <section id="bookPastePanel" class="social-card" hidden>
+        <p class="eyebrow">Create or Paste Your Book (Any Language)</p>
+        <form id="bookPasteForm" style="display:grid; gap:12px;">
+          <input id="bookTitleInput" class="social-input" placeholder="Book Title (e.g., मेरी कहानी / Midnight Chronicles)" required />
+          <textarea id="bookTextInput" class="social-input" rows="8" placeholder="Paste your full text here... Use # or Chapter / अध्याय to start new sections automatically." required></textarea>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="submit" class="button primary">Build 3D Book 📖</button>
+            <button type="button" class="button" id="bookPasteClose">Close</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="bookTocPanel" class="social-card" hidden>
+        <p class="eyebrow">Sections &amp; Chapters</p>
+        <div id="bookTocGrid" class="book-toc-grid"></div>
+      </section>
+
+      <section class="book-stage">
+        <div class="book-spread" id="bookSpread" data-book-theme="midnight">
+          <article class="book-page book-page--left" id="bookLeftPage"></article>
+          <article class="book-page book-page--right" id="bookRightPage"></article>
+        </div>
+      </section>
+
+      <section class="book-nav-controls">
+        <button type="button" class="button" id="bookPrevBtn">← Previous Page</button>
+        <span id="bookPageIndicator" style="font-size:0.86rem; color:var(--muted);">Page 1</span>
+        <button type="button" class="button primary" id="bookNextBtn">Next Page →</button>
+      </section>
+    </main>
+
+    <footer>
+      <a class="brand" href="index.html">ar<span>rai</span>.in</a>
+      <p>© 2026 Abhishek Rai. All rights reserved.</p>
+      <div style="display:flex; gap:12px; flex-wrap:wrap;">
+        <a href="privacy.html">Privacy</a>
+        <a href="privacy.html#terms">Terms</a>
+      </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js"></script>
+    <script src="script.js"></script>
+    <script>
+      (() => {
+        const STORAGE_KEY = "arrai_custom_book_v1";
+        const defaultBook = {
+          title: "ARRAI Chronicles — Sample Edition",
+          raw: `# Chapter 1 · The Forest Beyond\nMist drifted softly through the emerald pines as twilight settled over the valley. Every page in this reader turns like a physical book, and supports any language you upload.\n\n# अध्याय 2 · आपकी अपनी किताब\nआप अपनी कोई भी कहानी, नोट्स, या किताब (.txt या .md फाइल) यहाँ अपलोड कर सकते हैं। यह रीडर अपने आप सेक्शंस और पेज बनाकर उन्हें 3D पेज-फ्लिप के साथ दिखाता है।\n\n# Chapter 3 · Designed for Any Language\nUse headings like "# Section Title", "Chapter 1", or "अध्याय 1" to automatically generate clickable chapters in the Sections menu.`
+        };
+
+        let bookData = defaultBook;
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) bookData = JSON.parse(saved);
+        } catch {}
+
+        const isRtl = (text) => /[\u0600-\u06FF\u0590-\u05FF]/.test(text);
+
+        function parseBookIntoPages(title, rawText) {
+          const lines = String(rawText || "").replace(/\r\n/g, "\n").split("\n");
+          const sections = [];
+          let current = { heading: title || "Introduction", body: [] };
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            const isHeading =
+              /^#{1,3}\s+/.test(trimmed) ||
+              /^(chapter|section|part|अध्याय|भाग)\s+[\divx]+/i.test(trimmed);
+            if (isHeading) {
+              if (current.body.join("\n").trim()) sections.push(current);
+              current = { heading: trimmed.replace(/^#{1,3}\s+/, ""), body: [] };
+            } else {
+              current.body.push(line);
+            }
+          }
+          if (current.body.join("\n").trim() || !sections.length) sections.push(current);
+
+          const pages = [];
+          const charsPerPage = window.innerWidth < 780 ? 540 : 620;
+          sections.forEach((sec, sIdx) => {
+            const fullText = sec.body.join("\n").trim();
+            if (!fullText) {
+              pages.push({ section: sec.heading, sectionIdx: sIdx, text: "", title: sec.heading });
+              return;
+            }
+            const words = fullText.split(/(\s+)/);
+            let chunk = "";
+            let first = true;
+            for (const w of words) {
+              if ((chunk + w).length > charsPerPage && chunk.trim()) {
+                pages.push({ section: sec.heading, sectionIdx: sIdx, text: chunk.trim(), title: first ? sec.heading : "" });
+                chunk = w;
+                first = false;
+              } else {
+                chunk += w;
+              }
+            }
+            if (chunk.trim()) {
+              pages.push({ section: sec.heading, sectionIdx: sIdx, text: chunk.trim(), title: first ? sec.heading : "" });
+            }
+          });
+          return { sections, pages };
+        }
+
+        let parsed = parseBookIntoPages(bookData.title, bookData.raw);
+        let spreadIndex = 0;
+        let fontSize = 1;
+
+        const spreadEl = document.querySelector("#bookSpread");
+        const leftEl = document.querySelector("#bookLeftPage");
+        const rightEl = document.querySelector("#bookRightPage");
+        const indicatorEl = document.querySelector("#bookPageIndicator");
+        const tocGrid = document.querySelector("#bookTocGrid");
+
+        const esc = (v) => { const d = document.createElement("div"); d.textContent = v || ""; return d.innerHTML; };
+
+        function renderPageHtml(page, pageNum) {
+          if (!page) {
+            return `<div class="book-page-section">${esc(bookData.title)}</div><div class="book-page-body" style="opacity:0.45; display:grid; place-items:center;">✦ End of Book ✦</div><div class="book-page-foot"><span>${esc(bookData.title)}</span><span>—</span></div>`;
+          }
+          const dir = isRtl(page.text) ? "rtl" : "ltr";
+          return `
+            <div dir="${dir}">
+              <div class="book-page-section">${esc(page.section)}</div>
+              ${page.title ? `<h2 class="book-page-title">${esc(page.title)}</h2>` : ""}
+              <div class="book-page-body">${esc(page.text)}</div>
+            </div>
+            <div class="book-page-foot"><span>${esc(bookData.title)}</span><span>Page ${pageNum} of ${parsed.pages.length}</span></div>
+          `;
+        }
+
+        function renderSpread(animClass = "") {
+          const isMobile = window.innerWidth < 780;
+          const leftPage = parsed.pages[spreadIndex];
+          const rightPage = isMobile ? null : parsed.pages[spreadIndex + 1];
+          leftEl.innerHTML = renderPageHtml(leftPage, spreadIndex + 1);
+          if (!isMobile) rightEl.innerHTML = renderPageHtml(rightPage, spreadIndex + 2);
+          indicatorEl.textContent = isMobile
+            ? `Page ${spreadIndex + 1} / ${parsed.pages.length}`
+            : `Pages ${spreadIndex + 1}${rightPage ? `–${spreadIndex + 2}` : ""} / ${parsed.pages.length}`;
+          if (animClass) {
+            leftEl.classList.remove("flip-next", "flip-prev");
+            rightEl.classList.remove("flip-next", "flip-prev");
+            void leftEl.offsetWidth;
+            leftEl.classList.add(animClass);
+            rightEl.classList.add(animClass);
+          }
+        }
+
+        function renderToc() {
+          tocGrid.innerHTML = parsed.sections.map((s, idx) => {
+            const targetPageIdx = parsed.pages.findIndex((p) => p.sectionIdx === idx);
+            return `<button type="button" class="book-toc-item" data-page-idx="${Math.max(0, targetPageIdx)}"><strong>${esc(s.heading)}</strong><br /><small style="color:var(--muted);">Page ${Math.max(1, targetPageIdx + 1)}</small></button>`;
+          }).join("");
+          tocGrid.querySelectorAll(".book-toc-item").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const idx = Number(btn.dataset.pageIdx || 0);
+              const step = window.innerWidth < 780 ? 1 : 2;
+              spreadIndex = step === 2 ? idx - (idx % 2) : idx;
+              renderSpread("flip-next");
+              document.querySelector("#bookTocPanel").hidden = true;
+            });
+          });
+        }
+
+        const stepSize = () => (window.innerWidth < 780 ? 1 : 2);
+        document.querySelector("#bookNextBtn").addEventListener("click", () => {
+          const step = stepSize();
+          if (spreadIndex + step < parsed.pages.length) {
+            spreadIndex += step;
+            renderSpread("flip-next");
+          }
+        });
+        document.querySelector("#bookPrevBtn").addEventListener("click", () => {
+          const step = stepSize();
+          if (spreadIndex - step >= 0) {
+            spreadIndex -= step;
+            renderSpread("flip-prev");
+          }
+        });
+        document.addEventListener("keydown", (e) => {
+          if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+          if (e.key === "ArrowRight") document.querySelector("#bookNextBtn").click();
+          if (e.key === "ArrowLeft") document.querySelector("#bookPrevBtn").click();
+        });
+
+        document.querySelector("#bookThemeSelect").addEventListener("change", (e) => {
+          spreadEl.dataset.bookTheme = e.target.value;
+        });
+        document.querySelector("#bookFontUp").addEventListener("click", () => {
+          fontSize = Math.min(1.35, +(fontSize + 0.08).toFixed(2));
+          spreadEl.style.setProperty("--book-font-size", `${fontSize}rem`);
+        });
+        document.querySelector("#bookFontDown").addEventListener("click", () => {
+          fontSize = Math.max(0.82, +(fontSize - 0.08).toFixed(2));
+          spreadEl.style.setProperty("--book-font-size", `${fontSize}rem`);
+        });
+
+        document.querySelector("#bookTocToggle").addEventListener("click", () => {
+          const panel = document.querySelector("#bookTocPanel");
+          panel.hidden = !panel.hidden;
+        });
+        document.querySelector("#bookPasteToggle").addEventListener("click", () => {
+          document.querySelector("#bookPastePanel").hidden = false;
+        });
+        document.querySelector("#bookPasteClose").addEventListener("click", () => {
+          document.querySelector("#bookPastePanel").hidden = true;
+        });
+
+        const loadNewBook = (title, raw) => {
+          bookData = { title: title || "Untitled Book", raw };
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(bookData)); } catch {}
+          parsed = parseBookIntoPages(bookData.title, bookData.raw);
+          spreadIndex = 0;
+          renderToc();
+          renderSpread("flip-next");
+        };
+
+        document.querySelector("#bookPasteForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          loadNewBook(document.querySelector("#bookTitleInput").value.trim(), document.querySelector("#bookTextInput").value);
+          document.querySelector("#bookPastePanel").hidden = true;
+        });
+
+        const fileInput = document.querySelector("#bookFileInput");
+        document.querySelector("#bookUploadBtn").addEventListener("click", () => fileInput.click());
+        fileInput.addEventListener("change", async () => {
+          const file = fileInput.files?.[0];
+          if (!file) return;
+          const text = await file.text();
+          loadNewBook(file.name.replace(/\.[^.]+$/, ""), text);
+          fileInput.value = "";
+        });
+
+        renderToc();
+        renderSpread();
+      })();
+    </script>
+  </body>
+</html>

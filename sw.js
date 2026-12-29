@@ -1,12 +1,15 @@
-const CACHE = "arrai-shell-v19";
+const CACHE = "arrai-shell-v20";
 const SHELL = [
   "/",
   "/index.html",
+  "/assets/hero-nature.jpg",
+  "/assets/showcase-design.jpg",
   "/browser.html",
   "/dm.html",
   "/community.html",
   "/profile.html",
   "/stories.html",
+  "/book.html",
   "/esewa.html",
   "/payments.html",
   "/style.css",
