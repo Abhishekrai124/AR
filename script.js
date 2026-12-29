@@ -205,7 +205,8 @@ const avatarFallback = (name) => `https://ui-avatars.com/api/?name=${encodeURICo
 const makeAccountLink = (user, profile = {}) => {
   const account = document.createElement("a");
   const name = String(profile.display_name || user?.name || user?.email?.split("@")[0] || "Account").trim();
-  account.href = "community.html";
+  const isVerified = Boolean(profile.blue_tick || profile.is_vip || profile.community_role === "owner" || user?.email?.toLowerCase() === ownerEmail);
+  account.href = "profile.html";
   account.className = "nav-account";
   account.title = name;
   account.setAttribute("aria-label", `Open ${name}'s profile`);
@@ -216,11 +217,18 @@ const makeAccountLink = (user, profile = {}) => {
   const label = document.createElement("span");
   label.textContent = name;
   account.append(image, label);
+  if (isVerified) {
+    const tick = document.createElement("span");
+    tick.className = profile.gold_tick ? "verified gold" : "verified blue";
+    tick.title = "Verified";
+    tick.textContent = "✓";
+    account.append(tick);
+  }
   return account;
 };
 const loadNavigationProfile = async (user) => {
   if (!window.arraiSupabase || !user?.id) return {};
-  const { data } = await window.arraiSupabase.from("profiles").select("display_name, avatar_url").eq("id", user.id).maybeSingle();
+  const { data } = await window.arraiSupabase.from("profiles").select("display_name, avatar_url, blue_tick, gold_tick, community_role").eq("id", user.id).maybeSingle();
   return data || {};
 };
 const updateNavigationForUser = ({ isAuthenticated, user }) => {
@@ -505,7 +513,7 @@ if (contactUserForm && contactUserInput && contactUserResults && window.arraiSup
     contactUserResults.innerHTML = '<small style="color:var(--muted);">Searching members…</small>';
     const { data, error } = await window.arraiSupabase
       .from("profiles")
-      .select("id,username,display_name,bio,avatar_url,privacy")
+      .select("id,username,display_name,bio,avatar_url,privacy,blue_tick,gold_tick,community_role")
       .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`)
       .limit(9);
     if (error) {
@@ -519,12 +527,13 @@ if (contactUserForm && contactUserInput && contactUserResults && window.arraiSup
     }
     contactUserResults.innerHTML = visible.map((p) => {
       const pic = p.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.display_name || "AR")}&background=38bdf8&color=0f172a&bold=true`;
+      const tick = p.gold_tick ? '<span class="verified gold" title="Verified">✓</span>' : ((p.blue_tick || p.community_role === "owner") ? '<span class="verified blue" title="Verified">✓</span>' : "");
       return `
         <div class="social-card" style="padding:14px; display:grid; gap:8px;">
           <div style="display:flex; align-items:center; gap:10px;">
             <img src="${esc(pic)}" alt="" width="40" height="40" style="border-radius:50%; object-fit:cover;" />
             <div style="min-width:0;">
-              <strong style="display:block;">${esc(p.display_name)}</strong>
+              <strong style="display:block;">${esc(p.display_name)}${tick}</strong>
               <small style="color:var(--sky);">@${esc(p.username)}</small>
             </div>
           </div>
@@ -1378,7 +1387,7 @@ const applyMasterProfileToForms = (profile) => {
     if (window.arraiSupabase) {
       const { data } = await window.arraiSupabase
         .from("profiles")
-        .select("username,display_name,avatar_url,bio,privacy,social_links")
+        .select("username,display_name,avatar_url,bio,privacy,social_links,blue_tick,gold_tick,community_role")
         .eq("id", user.id)
         .maybeSingle()
         .catch(() => ({ data: null }));
@@ -1387,6 +1396,7 @@ const applyMasterProfileToForms = (profile) => {
     const displayName = profileRow.display_name || user.name || user.email?.split("@")[0] || "Member";
     const username = profileRow.username || user.email?.split("@")[0] || "member";
     const avatarUrl = profileRow.avatar_url || user.avatarUrl || avatarFallback(displayName);
+    const isVerified = Boolean(profileRow.blue_tick || profileRow.community_role === "owner" || user.email?.toLowerCase() === ownerEmail);
     window.arraiMasterProfile = {
       id: user.id,
       email: user.email || "",
@@ -1396,6 +1406,8 @@ const applyMasterProfileToForms = (profile) => {
       bio: profileRow.bio || "",
       privacy: profileRow.privacy || "public",
       socialLinks: profileRow.social_links || {},
+      blueTick: isVerified,
+      goldTick: Boolean(profileRow.gold_tick),
     };
     try { localStorage.setItem("arrai_master_profile", JSON.stringify(window.arraiMasterProfile)); } catch {}
     const linkEl = wrap.querySelector("#bubbleMasterProfile");
@@ -1403,7 +1415,16 @@ const applyMasterProfileToForms = (profile) => {
     const handleEl = wrap.querySelector("#bubbleProfileHandle");
     const avatarEl = wrap.querySelector("#bubbleProfileAvatar");
     if (linkEl) linkEl.href = "profile.html";
-    if (nameEl) nameEl.textContent = displayName;
+    if (nameEl) {
+      nameEl.textContent = displayName;
+      if (isVerified) {
+        const tick = document.createElement("span");
+        tick.className = profileRow.gold_tick ? "verified gold" : "verified blue";
+        tick.title = "Verified";
+        tick.textContent = "✓";
+        nameEl.append(tick);
+      }
+    }
     if (handleEl) handleEl.textContent = `@${username} · Master Profile ↗`;
     if (avatarEl) avatarEl.src = avatarUrl;
     applyMasterProfileToForms(window.arraiMasterProfile);
