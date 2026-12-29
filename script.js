@@ -1393,6 +1393,7 @@ const applyMasterProfileToForms = (profile) => {
         <button type="button" class="anime-bubble-setting-btn" id="bubbleSnowToggle">❄️ Snow: ON</button>
         <button type="button" class="anime-bubble-setting-btn" id="bubbleXmasToggle">🎄 Festive: OFF</button>
         <button type="button" class="anime-bubble-setting-btn" id="bubbleResetBg">↺ Reset BG</button>
+        <button type="button" class="anime-bubble-setting-btn" id="bubbleLogoutBtn" hidden style="border-color:rgba(244,63,94,0.45); color:#fda4af;">🚪 Sign Out</button>
       </div>
     </div>
     <button type="button" class="anime-companion-btn" id="arraiBubbleTrigger" aria-expanded="false" aria-label="Open ARRAI Quick Bubble Menu">
@@ -1411,6 +1412,77 @@ const applyMasterProfileToForms = (profile) => {
   const snowBtn = wrap.querySelector("#bubbleSnowToggle");
   const xmasBtn = wrap.querySelector("#bubbleXmasToggle");
   const resetBgBtn = wrap.querySelector("#bubbleResetBg");
+  const bubbleLogoutBtn = wrap.querySelector("#bubbleLogoutBtn");
+
+  // Ensure standalone pages (e.g. apply.html) without style.css still render the Bubble Menu cleanly on top
+  if (!document.querySelector('link[href*="style.css"]')) {
+    const fallbackStyle = document.createElement("style");
+    fallbackStyle.textContent = `
+      .anime-companion{position:fixed;right:18px;bottom:20px;z-index:2147483000!important;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none;font-family:system-ui,-apple-system,sans-serif}
+      .anime-companion-btn{pointer-events:auto;display:flex;align-items:center;gap:9px;padding:5px 12px 5px 5px;border-radius:999px;border:1px solid rgba(249,168,212,.48);background:rgba(15,23,42,.94);color:#fff;cursor:grab;touch-action:none;user-select:none;box-shadow:0 12px 32px rgba(0,0,0,.48)}
+      .anime-companion-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid #f9a8d4}
+      .anime-companion-meta{text-align:left;line-height:1.15}.anime-companion-meta b{display:block;font-size:12px;color:#fbcfe8}.anime-companion-meta small{font-size:10px;color:#38bdf8}
+      .anime-bubble-menu{pointer-events:auto;width:min(350px,calc(100vw - 24px));max-height:76vh;overflow-y:auto;padding:16px;border-radius:24px;border:1px solid rgba(249,168,212,.36);background:rgba(9,17,30,.97);box-shadow:0 24px 70px rgba(0,0,0,.65);display:grid;gap:12px}
+      .anime-bubble-menu[hidden]{display:none!important}
+      .anime-bubble-profile-row{display:flex;align-items:center;gap:8px}.anime-bubble-profile{flex:1;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:999px;background:rgba(30,41,59,.85);color:#fff;text-decoration:none}
+      .anime-bubble-avatar-ring{width:40px;height:40px;border-radius:50%;overflow:hidden;flex-shrink:0}.anime-bubble-avatar-ring img{width:100%;height:100%;object-fit:cover}
+      .anime-bubble-cam-btn{width:38px;height:38px;border-radius:50%;border:1px solid rgba(125,211,252,.36);background:rgba(15,23,42,.9);color:#fff;cursor:pointer}
+      .anime-bubble-grid,.anime-bubble-settings{display:flex;flex-wrap:wrap;gap:7px}
+      .anime-bubble-pill,.anime-bubble-setting-btn{padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.15);background:rgba(15,23,42,.85);color:#e2e8f0;font-size:12px;font-weight:700;text-decoration:none;cursor:pointer}
+      .anime-bubble-setting-btn.is-on{border-color:rgba(16,185,129,.55);color:#6ee7b7}
+    `;
+    document.head.append(fallbackStyle);
+  }
+  const cyberDock = document.getElementById("cyberQuickDock");
+  if (cyberDock) cyberDock.style.bottom = "86px";
+
+  // Hold & Drag Anywhere (persists position in localStorage; stays default bottom-right until moved)
+  const POS_KEY = "arrai_bubble_pos";
+  const clampPos = (left, top) => ({
+    left: Math.max(8, Math.min(window.innerWidth - 64, left)),
+    top: Math.max(8, Math.min(window.innerHeight - 64, top)),
+  });
+  try {
+    const savedPos = JSON.parse(localStorage.getItem(POS_KEY) || "null");
+    if (savedPos && Number.isFinite(savedPos.left) && Number.isFinite(savedPos.top)) {
+      const c = clampPos(savedPos.left, savedPos.top);
+      wrap.style.right = "auto";
+      wrap.style.bottom = "auto";
+      wrap.style.left = `${c.left}px`;
+      wrap.style.top = `${c.top}px`;
+    }
+  } catch {}
+
+  let dragStart = null;
+  let wasDragged = false;
+  trigger.addEventListener("pointerdown", (e) => {
+    if (e.button && e.button !== 0) return;
+    const rect = wrap.getBoundingClientRect();
+    dragStart = { x: e.clientX, y: e.clientY, left: rect.left, top: rect.top };
+    wasDragged = false;
+    trigger.setPointerCapture?.(e.pointerId);
+  });
+  trigger.addEventListener("pointermove", (e) => {
+    if (!dragStart) return;
+    const dx = e.clientX - dragStart.x;
+    const dy = e.clientY - dragStart.y;
+    if (!wasDragged && Math.hypot(dx, dy) < 6) return;
+    wasDragged = true;
+    const c = clampPos(dragStart.left + dx, dragStart.top + dy);
+    wrap.style.right = "auto";
+    wrap.style.bottom = "auto";
+    wrap.style.left = `${c.left}px`;
+    wrap.style.top = `${c.top}px`;
+  });
+  trigger.addEventListener("pointerup", () => {
+    if (dragStart && wasDragged) {
+      const rect = wrap.getBoundingClientRect();
+      try { localStorage.setItem(POS_KEY, JSON.stringify({ left: rect.left, top: rect.top })); } catch {}
+    }
+    dragStart = null;
+  });
+
+  bubbleLogoutBtn?.addEventListener("click", () => window.logout?.());
 
   const camBtn = wrap.querySelector("#bubbleChangePhotoBtn");
   const photoInput = wrap.querySelector("#bubblePhotoInput");
@@ -1435,11 +1507,13 @@ const applyMasterProfileToForms = (profile) => {
       if (trigSub) trigSub.textContent = "Tap for Bubbles";
       if (ownerPill) ownerPill.hidden = true;
       if (camBtn) camBtn.hidden = true;
+      if (bubbleLogoutBtn) bubbleLogoutBtn.hidden = true;
       return;
     }
 
     if (linkEl) linkEl.href = "profile.html";
     if (camBtn) camBtn.hidden = false;
+    if (bubbleLogoutBtn) bubbleLogoutBtn.hidden = false;
     if (nameEl) {
       nameEl.textContent = profile.displayName;
       if (profile.blueTick || profile.goldTick) {
@@ -1530,6 +1604,7 @@ const applyMasterProfileToForms = (profile) => {
 
   trigger.addEventListener("click", (e) => {
     e.stopPropagation();
+    if (wasDragged) { wasDragged = false; return; }
     const opening = menu.hidden;
     menu.hidden = !opening;
     trigger.setAttribute("aria-expanded", String(opening));

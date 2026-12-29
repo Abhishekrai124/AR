@@ -3494,7 +3494,7 @@ body.has-custom-wallpaper .hero-art-layer {
   position: fixed;
   right: 18px;
   bottom: 20px;
-  z-index: 9990;
+  z-index: 2147483000 !important;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -3526,9 +3526,14 @@ body.has-custom-wallpaper .hero-art-layer {
   border: 1px solid rgba(249, 168, 212, 0.48);
   background: linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(49, 24, 66, 0.9));
   color: #fff;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), 0 0 18px rgba(249, 168, 212, 0.22);
   transition: transform 0.22s ease, border-color 0.22s ease;
+}
+.anime-companion-btn:active {
+  cursor: grabbing;
 }
 .anime-companion-btn:hover {
   transform: translateY(-3px) scale(1.03);

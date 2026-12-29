@@ -139,7 +139,8 @@ async function loadProfilePage() {
             ? `<button type="button" class="button primary" id="toggleEditProfile">✏️ Edit Profile &amp; Instagram/Socials</button>
                <button type="button" class="button" id="profileChangePhotoBtn">📷 Change Photo</button>
                <input type="file" id="profilePhotoFileInput" accept="image/*" hidden />
-               <a class="button" href="payments.html">💳 Open Wallet</a>`
+               <a class="button" href="payments.html">💳 Open Wallet</a>
+               <button type="button" class="button" id="profileLogoutBtn" style="border-color:rgba(244,63,94,0.45); color:#fda4af;">🚪 Sign Out</button>`
             : `<a class="button primary" href="/dm.html?with=${encodeURIComponent(targetId)}">Message <b>↗</b></a>`}
         </div>
         ${isOwnProfile ? `<div id="profileWalletSummary" style="margin-top:12px; padding:10px 14px; border-radius:12px; border:1px solid var(--line); background:rgba(15,23,42,0.55); display:inline-flex; gap:10px; align-items:center;"><small style="color:var(--muted);">Checking universal wallet…</small></div>
@@ -234,6 +235,7 @@ async function loadProfilePage() {
 
     const profPhotoBtn = card.querySelector("#profileChangePhotoBtn");
     const profPhotoInput = card.querySelector("#profilePhotoFileInput");
+    card.querySelector("#profileLogoutBtn")?.addEventListener("click", () => window.logout?.());
     profPhotoBtn?.addEventListener("click", () => profPhotoInput?.click());
     profPhotoInput?.addEventListener("change", async () => {
       const file = profPhotoInput.files?.[0];

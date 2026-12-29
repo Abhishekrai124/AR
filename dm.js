@@ -477,10 +477,11 @@ async function startDm() {
 
   let { data: mine } = await dmDb.from("profiles").select("id,display_name,username").eq("id", dmUser.sub).maybeSingle();
   if (!mine) {
+    const baseUser = (dmUser.email?.split("@")[0] || "user").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 14) || "user";
     const newProfile = {
       id: dmUser.sub,
       display_name: dmUser.name || "AR Member",
-      username: (dmUser.email?.split("@")[0] || "user").toLowerCase().replace(/[^a-z0-9_]/g, ""),
+      username: `${baseUser}_${Math.floor(1000 + Math.random() * 9000)}`,
       account_status: "active",
     };
     await dmDb.from("profiles").insert(newProfile).catch(() => {});
