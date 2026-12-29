@@ -346,25 +346,6 @@ if (button && nav) {
   });
 }
 
-const arraiMakimaReady = new Promise((resolve) => {
-  const coreScript = document.createElement("script");
-  coreScript.src = "/lib/arrai-core.js";
-  coreScript.onload = () => resolve(window.arraiMakima || null);
-  coreScript.onerror = () => resolve(null);
-  document.head.append(coreScript);
-});
-
-const localAssistantReply = (question) => {
-  const q = question.toLowerCase();
-  if (q.includes("contact") || q.includes("email") || q.includes("hire")) return "You can reach Abhishek at support@arrai.in (abhishekrai6897@gmail.com) or via the Contact page.";
-  if (q.includes("detective") || q.includes("case") || q.includes("investigation")) return "You can file a confidential enquiry or track a Case ID on detective.html, or sign in at client-cases.html.";
-  if (q.includes("esewa") || q.includes("e-sewa") || q.includes("seva") || q.includes("document")) return "Open esewa.html to apply for citizen E-Sewa documentation services, or track.html to check status.";
-  if (q.includes("service") || q.includes("work") || q.includes("website")) return "arrai.in includes citizen E-Sewa, Detective Agency case tracking, Wallet tools, Community & DMs, Stories, and Chess.";
-  if (q.includes("founder") || q.includes("abhishek") || q.includes("ceo")) return "Abhishek Rai is the founder of arrai.in, RaiGenZ Foundation, and AR Tech Solutions.";
-  if (q.includes("project") || q.includes("portfolio")) return "Open projects.html to view recent work, or reach out through contact.html.";
-  return "I am Miss Makima, the ARRAI.in assistant. Ask me about E-Sewa, Detective Agency cases, Wallet ledger tools, Community DMs, Stories, or pages on the site.";
-};
-
 // Owner-selected theme is the default across every page. VIP members may override it locally.
 const applyGlobalTheme = async () => {
   if (!window.arraiSupabase) return "midnight";
@@ -510,108 +491,11 @@ const mountOwnerHomePhotoControls = async () => {
 };
 mountOwnerHomePhotoControls();
 
-const mountAssistant = () => {
-  const shell = document.createElement("section");
-  shell.innerHTML = `
-    <button class="ai-launcher" type="button" aria-label="Open AR AI support">✦</button>
-    <aside class="ai-panel" aria-label="AR AI support assistant">
-      <div class="ai-head"><div><strong><span class="makima-orb">✿</span>Miss Makima</strong><small>ARRAI Assistant · Local first</small></div><div class="ai-head-actions"><button class="ai-speak" type="button" aria-label="Read latest reply aloud" title="Read latest reply">Speak</button><button class="ai-memory-clear" type="button" aria-label="Clear saved conversation memory" title="Clear saved memory">Clear</button><button class="ai-close" type="button" aria-label="Close assistant">×</button></div></div>
-      <div class="ai-messages"><p class="ai-message">Hello! I’m Miss Makima. Ask me about pages, E-Sewa, Detective cases, your wallet, or messages on arrai.in.</p></div>
-      <form class="ai-form"><input required maxlength="500" aria-label="Your message" placeholder="Ask anything…" /><button type="submit">Send</button></form>
-    </aside>`;
-  document.body.append(shell);
-  const panel = shell.querySelector(".ai-panel"), launcher = shell.querySelector(".ai-launcher"), close = shell.querySelector(".ai-close"), clearMemory = shell.querySelector(".ai-memory-clear"), speak = shell.querySelector(".ai-speak"), form = shell.querySelector("form"), input = shell.querySelector("input"), messages = shell.querySelector(".ai-messages");
-  const appendReply = (text) => { const reply = document.createElement("p"); reply.className = "ai-message"; reply.textContent = text; messages.append(reply); messages.scrollTop = messages.scrollHeight; };
-  const appendAction = (text, action, context, core) => {
-    const card = document.createElement("div"); card.className = "ai-message ai-action";
-    const description = document.createElement("p"); description.textContent = text;
-    const controls = document.createElement("div"); controls.className = "ai-action-controls";
-    const confirm = document.createElement("button"); confirm.type = "button"; confirm.className = "button primary"; confirm.textContent = "Confirm";
-    const cancel = document.createElement("button"); cancel.type = "button"; cancel.className = "button"; cancel.textContent = "Cancel";
-    controls.append(confirm, cancel); card.append(description, controls); messages.append(card); messages.scrollTop = messages.scrollHeight;
-    confirm.addEventListener("click", async () => {
-      confirm.disabled = true; cancel.disabled = true;
-      try { appendReply(await core.execute(action, context)); }
-      catch (error) { appendReply(error.message || "That action could not be completed."); }
-      card.remove();
-    });
-    cancel.addEventListener("click", () => { card.remove(); appendReply("No action taken."); });
-  };
-  const toggle = (open) => { panel.classList.toggle("open", open); launcher.setAttribute("aria-expanded", open); if (open) input.focus(); else window.speechSynthesis?.cancel(); };
-  launcher.addEventListener("click", () => toggle(!panel.classList.contains("open")));
-  close.addEventListener("click", () => toggle(false));
-  speak.addEventListener("click", () => {
-    const Speech = window.SpeechSynthesisUtterance;
-    if (!window.speechSynthesis || !Speech) return appendReply("Speech output is not available in this browser.");
-    const replies = [...messages.querySelectorAll(".ai-message:not(.user):not(.status)")];
-    const latest = replies[replies.length - 1]?.textContent.trim();
-    if (!latest) return;
-    window.speechSynthesis.cancel();
-    const utterance = new Speech(latest);
-    utterance.lang = navigator.language || "en-IN";
-    window.speechSynthesis.speak(utterance);
-  });
-  clearMemory.addEventListener("click", async () => {
-    try {
-      const auth = window.arraiAuth ? await window.arraiAuth : null;
-      if (!auth?.isAuthenticated) throw new Error("Sign in to manage saved memory.");
-      const core = await arraiMakimaReady;
-      if (!core) throw new Error("The local guide is unavailable.");
-      await core.clearMemory(window.arraiSupabase, auth.user.sub);
-      appendReply("Your saved conversation memory has been cleared.");
-    } catch (error) { appendReply(error.message || "Memory could not be cleared."); }
-  });
-  let assistantSessionHistory = [];
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const question = input.value.trim();
-    if (!question) return;
-    messages.insertAdjacentHTML("beforeend", `<p class="ai-message user"></p>`);
-    messages.lastElementChild.textContent = question;
-    input.value = "";
-    const status = document.createElement("p"); status.className = "ai-message status"; status.textContent = "Thinking ✦"; messages.append(status); messages.scrollTop = messages.scrollHeight;
-    const core = await arraiMakimaReady;
-    let auth = null;
-    try {
-      auth = window.arraiAuth ? await window.arraiAuth : null;
-    } catch { auth = null; }
-    const context = { db: window.arraiSupabase, user: auth?.user || null, isOwner: auth?.user?.email?.toLowerCase() === ownerEmail };
-    let result = core ? await core.respond(question, context) : { text: localAssistantReply(question) };
-    if (result.external) {
-      try {
-        const { data: { session } = {} } = await window.arraiSupabase?.auth.getSession() || {};
-        const historyToSend = (Array.isArray(result.history) && result.history.length ? result.history : assistantSessionHistory).slice(-8);
-        const response = await fetch("/api/assistant", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}) },
-          body: JSON.stringify({
-            question,
-            history: historyToSend,
-            location: detectedVisitorLocation || undefined,
-            place: detectedVisitorLocation?.place || undefined,
-          }),
-        });
-        const external = await response.json().catch(() => ({}));
-        const replyText = response.ok ? external.answer || "The live source returned an empty reply." : external.error || "Live lookup is unavailable.";
-        result = { ...result, text: replyText };
-        if (response.ok && core?.saveTurn) {
-          await core.saveTurn(window.arraiSupabase, auth?.user?.sub || null, question, replyText).catch(() => {});
-        }
-      } catch (error) { result = { ...result, text: `Live lookup failed: ${error.message || "the service could not be reached."}` }; }
-    }
-    assistantSessionHistory = [...assistantSessionHistory, { role: "user", text: question }, { role: "assistant", text: result.text || "" }].slice(-12);
-    status.remove();
-    if (result.action && core) appendAction(result.text, result.action, context, core);
-    else appendReply(result.text || "I couldn't prepare a reply.");
-  });
-};
-mountAssistant();
-
 const tooltip = document.createElement("div");
 tooltip.className = "cute-tooltip";
 tooltip.setAttribute("role", "tooltip");
 document.body.append(tooltip);
-const tooltipTargets = [...document.querySelectorAll("button, a, .social-card")].filter((node) => !node.closest(".ai-panel"));
+const tooltipTargets = [...document.querySelectorAll("button, a")];
 const tooltipText = (node) => node.dataset.cuteTip || node.getAttribute("aria-label") || node.textContent.trim().replace(/\s+/g, " ").slice(0, 72);
 const placeTooltip = (node) => { const rect = node.getBoundingClientRect(); tooltip.textContent = tooltipText(node); tooltip.style.left = `${rect.left + rect.width / 2}px`; tooltip.style.top = `${Math.max(8, rect.top - 34)}px`; tooltip.classList.add("show"); };
 tooltipTargets.forEach((node) => {

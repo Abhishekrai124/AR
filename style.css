@@ -1477,7 +1477,7 @@ footer div {
     left: 0;
     right: 0;
     max-width: none;
-    max-height: min(74vh, 560px);
+    max-height: calc(100vh - 84px);
     overflow-y: auto;
     flex-direction: column;
     align-items: stretch;
