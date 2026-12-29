@@ -50,6 +50,7 @@
             <button type="button" class="gallery-filter-btn" data-filter="ringtone">🔔 Ringtones</button>
             <button type="button" class="gallery-filter-btn" data-filter="notification">🔊 Notifications</button>
             <button type="button" class="gallery-filter-btn" data-filter="concept">🖥 404 Concepts</button>
+            <button type="button" class="gallery-filter-btn" data-filter="mature-18" style="border-color:rgba(244,63,94,0.42); color:#fda4af;">🔞 18+ Vault</button>
             <button type="button" class="gallery-filter-btn" id="toggleUploadStudioBtn" style="border-color:rgba(56,189,248,0.5); color:var(--sky);">＋ Upload Pic / Video / Sound</button>
             <button type="button" class="gallery-filter-btn" id="safeModeToggleBtn" style="border-color:rgba(16,185,129,0.5); color:#6ee7b7;">🛡 Safe Mode: ON</button>
             <button type="button" class="gallery-filter-btn" id="resetWallpaperBtn" style="margin-left:auto; border-color:rgba(249,168,212,0.4); color:#fbcfe8;">↺ Reset Site Wallpaper</button>
@@ -82,6 +83,7 @@
                   <option value="live-wallpaper">🎬 Live Wallpaper / Video</option>
                   <option value="ringtone">🔔 Ringtone</option>
                   <option value="notification">🔊 Notification Sound</option>
+                  <option value="mature-18">🔞 18+ / Restricted Vault</option>
                 </select>
               </label>
               <label>
@@ -610,6 +612,28 @@
           </article>
         </div>
       </section>
+
+      <!-- Centralized Separate 18+ Restricted Vault Section -->
+      <section class="wrap restricted-vault-section" id="restrictedVaultSection">
+        <div class="restricted-vault-head">
+          <div>
+            <p class="eyebrow" style="color:#fda4af;">🔞 Restricted · Age-Gated Zone</p>
+            <h2>18+ &amp; Sensitive Media Vault</h2>
+            <p style="color:var(--muted); font-size:0.88rem; max-width:600px; margin:6px 0 0;">
+              Sensitive, blurry, or 18+ artwork &amp; videos are automatically routed here—never shown in the general gallery or global backgrounds. Visible only to age-verified users &amp; friend circles.
+            </p>
+          </div>
+          <button type="button" class="button" id="vaultUnlockBtn" style="border-color:rgba(244,63,94,0.5); color:#fda4af;">🔞 Unlock 18+ Vault</button>
+        </div>
+
+        <div class="restricted-vault-locked" id="restrictedVaultLocked">
+          <span style="font-size:2rem;">🔒</span>
+          <strong>Safe Mode Active — 18+ Media Hidden Globally</strong>
+          <p>Sign in and verify that you are 18+ to view restricted community uploads or share with your friend circle.</p>
+        </div>
+
+        <div class="masonry-grid" id="restrictedVaultGrid" hidden></div>
+      </section>
     </main>
 
     <div class="pin-lightbox" id="pinLightbox" hidden>
@@ -656,6 +680,10 @@
     <script>
       (() => {
         const grid = document.getElementById("masonryGrid");
+        const vaultGrid = document.getElementById("restrictedVaultGrid");
+        const vaultLocked = document.getElementById("restrictedVaultLocked");
+        const vaultSection = document.getElementById("restrictedVaultSection");
+        const vaultUnlockBtn = document.getElementById("vaultUnlockBtn");
         const filterBtns = document.querySelectorAll(".gallery-filter-btn[data-filter]");
         const lightbox = document.getElementById("pinLightbox");
         const lbImg = document.getElementById("pinLightboxImg");
@@ -683,39 +711,63 @@
         const autoNote = document.getElementById("galleryAutoDetectNote");
 
         let activeFilter = "all";
+        let currentUserId = "guest";
         let matureUnlocked = false;
-        try { matureUnlocked = sessionStorage.getItem("arrai_18plus_verified") === "1"; } catch {}
+        const get18Key = () => `arrai_18plus_verified:${currentUserId}`;
+        try {
+          const cached = JSON.parse(localStorage.getItem("arrai_current_user") || "null");
+          if (cached?.id) currentUserId = cached.id;
+          matureUnlocked = localStorage.getItem(get18Key()) === "1";
+        } catch {}
 
         const syncSafeModeUI = () => {
-          if (!safeModeBtn) return;
-          safeModeBtn.textContent = matureUnlocked ? "🔞 18+ Unlocked" : "🛡 Safe Mode: ON";
-          safeModeBtn.style.borderColor = matureUnlocked ? "rgba(244,63,94,0.55)" : "rgba(16,185,129,0.5)";
-          safeModeBtn.style.color = matureUnlocked ? "#fda4af" : "#6ee7b7";
+          if (safeModeBtn) {
+            safeModeBtn.textContent = matureUnlocked ? "🔞 18+ Unlocked" : "🛡 Safe Mode: ON";
+            safeModeBtn.style.borderColor = matureUnlocked ? "rgba(244,63,94,0.55)" : "rgba(16,185,129,0.5)";
+            safeModeBtn.style.color = matureUnlocked ? "#fda4af" : "#6ee7b7";
+          }
+          if (vaultUnlockBtn) {
+            vaultUnlockBtn.textContent = matureUnlocked ? "🛡 Lock 18+ Vault" : "🔞 Unlock 18+ Vault";
+          }
+          if (vaultLocked) vaultLocked.hidden = matureUnlocked;
+          if (vaultGrid) vaultGrid.hidden = !matureUnlocked;
           document.body.classList.toggle("arrai-18plus-unlocked", matureUnlocked);
         };
         syncSafeModeUI();
 
-        safeModeBtn?.addEventListener("click", async () => {
-          if (matureUnlocked) {
-            matureUnlocked = false;
-            try { sessionStorage.removeItem("arrai_18plus_verified"); } catch {}
+        window.arraiAuth?.then(({ isAuthenticated, user }) => {
+          if (isAuthenticated && user?.id) {
+            currentUserId = user.id;
+            try { matureUnlocked = localStorage.getItem(get18Key()) === "1"; } catch {}
             syncSafeModeUI();
             applyFilter(activeFilter);
-            window.cuteNotice?.("Safe Mode enabled. 18+ content is now hidden.");
+          }
+        }).catch(() => {});
+
+        const handleSafeModeToggle = async () => {
+          if (matureUnlocked) {
+            matureUnlocked = false;
+            try { localStorage.removeItem(get18Key()); } catch {}
+            syncSafeModeUI();
+            applyFilter(activeFilter);
+            window.cuteNotice?.("Safe Mode enabled. 18+ Vault locked.");
             return;
           }
           const ok = await window.cuteConfirm?.(
-            "Some community pins may contain 18+ / mature anime artwork. By continuing, you confirm you are 18 years or older.",
-            { title: "18+ Age Verification", danger: true }
+            "This restricted vault contains 18+ / sensitive community media. By continuing, you confirm you are 18+ and want to unlock it for your account.",
+            { title: "18+ Age & Friend-Circle Verification", danger: true }
           );
           if (ok) {
             matureUnlocked = true;
-            try { sessionStorage.setItem("arrai_18plus_verified", "1"); } catch {}
+            try { localStorage.setItem(get18Key(), "1"); } catch {}
             syncSafeModeUI();
             applyFilter(activeFilter);
-            window.cuteNotice?.("18+ age verification confirmed for this session.");
+            window.cuteNotice?.("18+ Vault unlocked for your account.");
           }
-        });
+        };
+
+        safeModeBtn?.addEventListener("click", handleSafeModeToggle);
+        vaultUnlockBtn?.addEventListener("click", handleSafeModeToggle);
 
         const CATEGORY_LABELS = {
           anime: "Anime Art",
@@ -745,11 +797,12 @@
 
         const applyFilter = (filter) => {
           activeFilter = filter;
-          document.querySelectorAll(".masonry-pin").forEach((pin) => {
-            const isMature = pin.dataset.mature === "true";
+          if (filter === "mature-18") {
+            vaultSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+          grid.querySelectorAll(".masonry-pin").forEach((pin) => {
             const catMatch = filter === "all" || pin.dataset.category === filter;
-            const show = catMatch && (!isMature || matureUnlocked);
-            pin.style.display = show ? "inline-block" : "none";
+            pin.style.display = catMatch ? "inline-block" : "none";
           });
         };
 
@@ -904,6 +957,8 @@
           }
           if (hasMatureKeyword(name) && matureCheck) {
             matureCheck.checked = true;
+            categorySelect.value = "mature-18";
+            autoNote.textContent = "🔞 Auto-routed to 18+ Restricted Vault (Hidden globally)";
           }
           if (type.startsWith("video/")) {
             categorySelect.value = "live-wallpaper";
@@ -934,21 +989,26 @@
 
         const renderUserPin = (item) => {
           const article = document.createElement("article");
-          article.className = "masonry-pin";
-          article.dataset.category = item.category || "anime";
-          if (item.isMature || hasMatureKeyword(item.title)) {
-            article.dataset.mature = "true";
-          }
-          const tag = (article.dataset.mature === "true" ? "🔞 18+ · " : "") + (CATEGORY_LABELS[item.category] || "Community Pin");
+          const isMature = Boolean(item.isMature) || item.category === "mature-18" || hasMatureKeyword(item.title);
+          article.className = `masonry-pin${isMature ? " is-mature-pin" : ""}`;
+          article.dataset.category = isMature ? "mature-18" : (item.category || "anime");
+          if (isMature) article.dataset.mature = "true";
+
+          const tag = (isMature ? "🔞 18+ Restricted · " : "") + (CATEGORY_LABELS[item.category] || "Community Pin");
           let mediaHtml = "";
-          let wallBtn = "";
+          let extraActions = "";
           if (item.mediaType === "video") {
             mediaHtml = `<video src="${item.url}" muted loop autoplay playsinline style="width:100%; display:block; max-height:360px; object-fit:cover;"></video>`;
           } else if (item.mediaType === "audio") {
             mediaHtml = `<div style="padding:28px 16px 70px; text-align:center; background:linear-gradient(145deg,#13223b,#2a173d);"><span style="font-size:2.4rem; display:block; margin-bottom:10px;">${item.category === "notification" ? "🔊" : "🔔"}</span><audio src="${item.url}" controls style="width:100%;"></audio></div>`;
           } else {
             mediaHtml = `<img src="${item.url}" alt="${item.title}" loading="lazy" />`;
-            wallBtn = `<button type="button" class="pin-btn pin-wall-btn" data-wall="${item.url}">Set BG ✨</button>`;
+            if (!isMature) {
+              extraActions = `<button type="button" class="pin-btn pin-wall-btn" data-wall="${item.url}">Set BG ✨</button>`;
+            }
+          }
+          if (isMature) {
+            extraActions += `<button type="button" class="pin-btn pin-unblur-btn">👁 Reveal</button><a href="dm.html" class="pin-btn">Share ↗</a>`;
           }
           article.innerHTML = `
             ${mediaHtml}
@@ -957,12 +1017,17 @@
               <h3>${item.title}</h3>
               <div class="pin-actions">
                 <button type="button" class="pin-btn pin-view-btn">Expand ↗</button>
-                ${wallBtn}
+                ${extraActions}
                 <a href="${item.url}" download class="pin-btn">Save ↓</a>
               </div>
             </div>
           `;
-          grid.prepend(article);
+          article.querySelector(".pin-unblur-btn")?.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const unblurred = article.classList.toggle("is-unblurred");
+            e.currentTarget.textContent = unblurred ? "🙈 Blur" : "👁 Reveal";
+          });
+          (isMature && vaultGrid ? vaultGrid : grid).prepend(article);
           bindPinEvents(article);
           applyFilter(activeFilter);
         };

@@ -3792,6 +3792,43 @@ body.has-custom-wallpaper {
   height: 18px;
   accent-color: #f43f5e;
 }
+.restricted-vault-section {
+  padding: 28px 0 84px;
+  border-top: 1px solid rgba(244, 63, 94, 0.26);
+}
+.restricted-vault-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.restricted-vault-locked {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 40px 20px;
+  border-radius: 20px;
+  border: 1px dashed rgba(244, 63, 94, 0.36);
+  background: rgba(24, 12, 24, 0.55);
+}
+.restricted-vault-locked p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  max-width: 480px;
+}
+.is-mature-pin img,
+.is-mature-pin video {
+  filter: blur(22px) brightness(0.7);
+  transition: filter 0.3s ease, transform 0.5s ease;
+}
+.is-mature-pin.is-unblurred img,
+.is-mature-pin.is-unblurred video {
+  filter: none;
+}
 
 /* ==========================================================================
    Premium UPI QR Card (raizade@fam · ABHISHEK RAI)
