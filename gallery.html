@@ -634,7 +634,7 @@
             <p class="eyebrow" style="color:#fda4af;">🔞 Restricted · Age-Gated Zone</p>
             <h2>18+ &amp; Sensitive Media Vault</h2>
             <p style="color:var(--muted); font-size:0.88rem; max-width:600px; margin:6px 0 0;">
-              Sensitive, blurry, or 18+ artwork &amp; videos are automatically routed here—never shown in the general gallery or global backgrounds. Visible only to age-verified users &amp; friend circles.
+              Sensitive, blurry, or 18+ artwork &amp; videos are automatically routed here—never shown in the general gallery or global defaults. Visible only to age-verified mutual friends (who follow each other).
             </p>
           </div>
           <button type="button" class="button" id="vaultUnlockBtn" style="border-color:rgba(244,63,94,0.5); color:#fda4af;">🔞 Unlock 18+ Vault</button>
@@ -1059,18 +1059,36 @@
           } catch {}
           if (window.arraiSupabase) {
             try {
+              let mutualFriendIds = new Set();
+              const authState = await window.arraiAuth.catch(() => null);
+              const myId = authState?.isAuthenticated ? authState.user?.id : null;
+              if (myId) {
+                mutualFriendIds.add(myId);
+                const [{ data: iFollow }, { data: followMe }] = await Promise.all([
+                  window.arraiSupabase.from("follows").select("following_id").eq("follower_id", myId),
+                  window.arraiSupabase.from("follows").select("follower_id").eq("following_id", myId),
+                ]);
+                const followingSet = new Set((iFollow || []).map((r) => r.following_id));
+                (followMe || []).forEach((r) => {
+                  if (followingSet.has(r.follower_id)) mutualFriendIds.add(r.follower_id);
+                });
+              }
+
               const { data } = await window.arraiSupabase
                 .from("music_tracks")
-                .select("title,media_url,media_type,description")
+                .select("owner_id,title,media_url,media_type,description")
                 .ilike("description", "%[arrai-pin:%")
                 .order("created_at", { ascending: false })
                 .limit(24);
               (data || []).forEach((row) => {
                 if (!row.media_url || seen.has(row.media_url)) return;
-                seen.add(row.media_url);
                 const match = String(row.description || "").match(/\[arrai-pin:([a-z-]+)\]/);
                 const cat = match ? match[1] : "anime";
-                const isMature = /\[mature:18\+\]/.test(String(row.description || "")) || hasMatureKeyword(row.title);
+                const isMature = /\[mature:18\+\]/.test(String(row.description || "")) || cat === "mature-18" || hasMatureKeyword(row.title);
+                if (isMature && (!myId || (row.owner_id && !mutualFriendIds.has(row.owner_id)))) {
+                  return;
+                }
+                seen.add(row.media_url);
                 const mType = String(row.media_type || "").startsWith("video") ? "video" : String(row.media_type || "").startsWith("audio") ? "audio" : "image";
                 renderUserPin({ title: row.title, url: row.media_url, category: cat, mediaType: mType, isMature });
               });

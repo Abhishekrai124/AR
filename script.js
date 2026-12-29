@@ -589,8 +589,14 @@ const writer = new IntersectionObserver((entries) => entries.forEach((entry) => 
 }), { threshold: .55 });
 if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) typeTargets.forEach((node) => writer.observe(node));
 
-// A gentle sakura shower and a small sparkle trail make every page feel alive.
-if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+// A gentle sakura shower (toggleable from Profile & Bubble Menu) and a small sparkle trail make every page feel alive.
+const SAKURA_KEY = "arrai-sakura-enabled";
+window.arraiIsSakuraEnabled = () => {
+  try { return localStorage.getItem(SAKURA_KEY) !== "0"; } catch { return true; }
+};
+const renderSakuraPetals = (enabled) => {
+  document.querySelectorAll(".sakura-petal").forEach((el) => el.remove());
+  if (!enabled || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const petalCount = 18;
   for (let i = 0; i < petalCount; i += 1) {
     const petal = document.createElement("span");
@@ -604,6 +610,15 @@ if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     petal.style.transform = `scale(${0.65 + Math.random() * 0.8})`;
     document.body.append(petal);
   }
+};
+window.arraiToggleSakura = () => {
+  const next = !window.arraiIsSakuraEnabled();
+  try { localStorage.setItem(SAKURA_KEY, next ? "1" : "0"); } catch {}
+  renderSakuraPetals(next);
+  return next;
+};
+if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  renderSakuraPetals(window.arraiIsSakuraEnabled());
 
   let lastSparkle = 0;
   const makeSparkle = (x, y, burst = false) => {
@@ -1317,6 +1332,7 @@ const applyMasterProfileToForms = (profile) => {
         <a class="anime-bubble-pill" href="profile.html">👤 Profile</a>
       </div>
       <div class="anime-bubble-settings">
+        <button type="button" class="anime-bubble-setting-btn" id="bubbleSakuraToggle">🌸 Sakura: ON</button>
         <button type="button" class="anime-bubble-setting-btn" id="bubbleSnowToggle">❄️ Snow: ON</button>
         <button type="button" class="anime-bubble-setting-btn" id="bubbleXmasToggle">🎄 Festive: OFF</button>
         <button type="button" class="anime-bubble-setting-btn" id="bubbleResetBg">↺ Reset BG</button>
@@ -1334,19 +1350,24 @@ const applyMasterProfileToForms = (profile) => {
 
   const menu = wrap.querySelector("#arraiBubbleMenu");
   const trigger = wrap.querySelector("#arraiBubbleTrigger");
+  const sakuraBtn = wrap.querySelector("#bubbleSakuraToggle");
   const snowBtn = wrap.querySelector("#bubbleSnowToggle");
   const xmasBtn = wrap.querySelector("#bubbleXmasToggle");
   const resetBgBtn = wrap.querySelector("#bubbleResetBg");
 
   const syncSettingsUI = () => {
+    const sakuraOn = window.arraiIsSakuraEnabled?.() ?? true;
     const snowOn = window.arraiIsSnowEnabled?.() ?? true;
     const xmasOn = isXmasOn();
+    sakuraBtn.textContent = sakuraOn ? "🌸 Sakura: ON" : "🌸 Sakura: OFF";
+    sakuraBtn.classList.toggle("is-on", sakuraOn);
     snowBtn.textContent = snowOn ? "❄️ Snow: ON" : "❄️ Snow: OFF";
     snowBtn.classList.toggle("is-on", snowOn);
     xmasBtn.textContent = xmasOn ? "🎄 Festive: ON" : "🎄 Festive: OFF";
     xmasBtn.classList.toggle("is-on", xmasOn);
   };
   syncSettingsUI();
+  window.arraiSyncEffectToggles = syncSettingsUI;
 
   trigger.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -1360,6 +1381,12 @@ const applyMasterProfileToForms = (profile) => {
       menu.hidden = true;
       trigger.setAttribute("aria-expanded", "false");
     }
+  });
+
+  sakuraBtn.addEventListener("click", () => {
+    const next = window.arraiToggleSakura?.();
+    syncSettingsUI();
+    window.cuteNotice?.(next ? "Sakura petals enabled 🌸" : "Sakura petals paused.");
   });
 
   snowBtn.addEventListener("click", () => {

@@ -140,7 +140,13 @@ async function loadProfilePage() {
                <a class="button" href="payments.html">💳 Open Wallet</a>`
             : `<a class="button primary" href="/dm.html?with=${encodeURIComponent(targetId)}">Message <b>↗</b></a>`}
         </div>
-        ${isOwnProfile ? `<div id="profileWalletSummary" style="margin-top:12px; padding:10px 14px; border-radius:12px; border:1px solid var(--line); background:rgba(15,23,42,0.55); display:inline-flex; gap:10px; align-items:center;"><small style="color:var(--muted);">Checking universal wallet…</small></div>` : ""}
+        ${isOwnProfile ? `<div id="profileWalletSummary" style="margin-top:12px; padding:10px 14px; border-radius:12px; border:1px solid var(--line); background:rgba(15,23,42,0.55); display:inline-flex; gap:10px; align-items:center;"><small style="color:var(--muted);">Checking universal wallet…</small></div>
+        <div id="profileEffectsBar" style="margin-top:14px; display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="anime-bubble-setting-btn" id="profSakuraToggle">🌸 Sakura: ON</button>
+          <button type="button" class="anime-bubble-setting-btn" id="profSnowToggle">❄️ Snow: ON</button>
+          <button type="button" class="anime-bubble-setting-btn" id="profXmasToggle">🎄 Festive: OFF</button>
+          <button type="button" class="anime-bubble-setting-btn" id="profResetBgBtn">↺ Reset BG</button>
+        </div>` : ""}
       </div>
     </section>
 
@@ -183,6 +189,47 @@ async function loadProfilePage() {
 
   if (isOwnProfile) {
     fetchUserWalletPreview(card);
+    const pSakura = card.querySelector("#profSakuraToggle");
+    const pSnow = card.querySelector("#profSnowToggle");
+    const pXmas = card.querySelector("#profXmasToggle");
+    const pResetBg = card.querySelector("#profResetBgBtn");
+    const syncProfEffects = () => {
+      const sOn = window.arraiIsSakuraEnabled?.() ?? true;
+      const wOn = window.arraiIsSnowEnabled?.() ?? true;
+      let xOn = false;
+      try { xOn = localStorage.getItem("arrai-xmas-preview") === "1"; } catch {}
+      if (pSakura) { pSakura.textContent = sOn ? "🌸 Sakura: ON" : "🌸 Sakura: OFF"; pSakura.classList.toggle("is-on", sOn); }
+      if (pSnow) { pSnow.textContent = wOn ? "❄️ Snow: ON" : "❄️ Snow: OFF"; pSnow.classList.toggle("is-on", wOn); }
+      if (pXmas) { pXmas.textContent = xOn ? "🎄 Festive: ON" : "🎄 Festive: OFF"; pXmas.classList.toggle("is-on", xOn); }
+    };
+    syncProfEffects();
+    pSakura?.addEventListener("click", () => {
+      const next = window.arraiToggleSakura?.();
+      syncProfEffects();
+      window.arraiSyncEffectToggles?.();
+      window.cuteNotice?.(next ? "Sakura petals enabled 🌸" : "Sakura petals paused.");
+    });
+    pSnow?.addEventListener("click", () => {
+      const next = window.arraiToggleSnow?.();
+      syncProfEffects();
+      window.arraiSyncEffectToggles?.();
+      window.cuteNotice?.(next ? "Snowfall enabled ❄️" : "Snowfall paused.");
+    });
+    pXmas?.addEventListener("click", () => {
+      let next = true;
+      try {
+        next = localStorage.getItem("arrai-xmas-preview") !== "1";
+        localStorage.setItem("arrai-xmas-preview", next ? "1" : "0");
+      } catch {}
+      syncProfEffects();
+      window.cuteNotice?.(next ? "Festive 3D mode enabled! Reloading…" : "Festive mode turned off. Reloading…");
+      setTimeout(() => location.reload(), 650);
+    });
+    pResetBg?.addEventListener("click", () => {
+      window.arraiSetWallpaper?.("");
+      window.cuteNotice?.("Background image reset to default.");
+    });
+
     const editBtn = card.querySelector("#toggleEditProfile");
     const editPanel = card.querySelector("#profileEditPanel");
     const editForm = card.querySelector("#profileEditForm");
