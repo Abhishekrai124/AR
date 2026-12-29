@@ -3512,13 +3512,114 @@ body.has-custom-wallpaper {
   color: var(--sky);
 }
 @media (max-width: 640px) {
-  .anime-companion { right: 12px; bottom: 76px; }
+  .anime-companion { right: 12px; bottom: 18px; }
   .anime-companion-meta { display: none; }
   .anime-companion-btn { padding: 4px; }
+  .menu-button { display: none !important; }
+}
+
+.anime-bubble-menu {
+  pointer-events: auto;
+  width: min(320px, calc(100vw - 24px));
+  padding: 16px;
+  border-radius: 26px;
+  border: 1px solid rgba(249, 168, 212, 0.36);
+  background: rgba(9, 17, 30, 0.96);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), 0 0 28px rgba(56, 189, 248, 0.16);
+  backdrop-filter: blur(18px);
+  display: grid;
+  gap: 12px;
+  animation: cutePop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.anime-bubble-menu[hidden] { display: none !important; }
+
+.anime-bubble-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.85), rgba(49, 24, 66, 0.62));
+  border: 1px solid rgba(125, 211, 252, 0.28);
+  text-decoration: none;
+  color: var(--ink);
+}
+.anime-bubble-avatar-ring {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  padding: 2px;
+  background: linear-gradient(135deg, var(--sky), var(--pink));
+  flex-shrink: 0;
+}
+.anime-bubble-avatar-ring img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+.anime-bubble-profile b {
+  display: block;
+  font-size: 0.84rem;
+  color: #fff;
+}
+.anime-bubble-profile small {
+  display: block;
+  font-size: 0.68rem;
+  color: var(--sky);
+}
+
+.anime-bubble-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.anime-bubble-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 23, 42, 0.82);
+  color: #e2e8f0;
+  font: 700 0.74rem Manrope, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+.anime-bubble-pill:hover {
+  transform: translateY(-2px) scale(1.03);
+  border-color: var(--sky);
+  background: rgba(56, 189, 248, 0.16);
+  color: #fff;
+}
+
+.anime-bubble-settings {
+  padding-top: 10px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.anime-bubble-setting-btn {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(125, 211, 252, 0.25);
+  background: rgba(15, 23, 42, 0.7);
+  color: var(--muted);
+  font: 700 0.68rem Manrope, sans-serif;
+  cursor: pointer;
+}
+.anime-bubble-setting-btn.is-on {
+  border-color: rgba(16, 185, 129, 0.55);
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.14);
 }
 
 /* ==========================================================================
-   Homepage Anime & Visual Pinboard Strip + Pinterest Masonry Gallery
+   Homepage Anime & Visual Pinboard Strip + ARRAI Masonry Gallery
    ========================================================================== */
 .home-pin-strip {
   display: grid;

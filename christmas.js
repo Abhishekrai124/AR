@@ -7,11 +7,9 @@
       const params = new URLSearchParams(window.location.search);
       if (params.get("xmas") === "0") return false;
       if (params.get("xmas") === "1") return true;
-      if (localStorage.getItem("arrai-xmas-preview") === "1") return true;
+      return localStorage.getItem("arrai-xmas-preview") === "1";
     } catch {}
-    const now = new Date();
-    // Active Dec 20 through Dec 31 every year (month is 0-indexed: 11 = December)
-    return now.getMonth() === 11 && now.getDate() >= 20 && now.getDate() <= 31;
+    return false;
   };
 
   if (!isFestiveSeason()) return;

@@ -1215,62 +1215,197 @@ window.arraiAuth?.then(({ isAuthenticated, user }) => {
   }).catch(() => {});
 })();
 
-// Gentle site-wide Winter Snowfall ("Barf")
+// Toggleable Winter Snowfall ("Barf")
 (() => {
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-  if (document.querySelector(".arrai-snow-layer")) return;
-  const snowLayer = document.createElement("div");
-  snowLayer.className = "arrai-snow-layer";
-  snowLayer.setAttribute("aria-hidden", "true");
-  const count = window.innerWidth < 700 ? 22 : 38;
-  for (let i = 0; i < count; i += 1) {
-    const flake = document.createElement("span");
-    flake.className = "arrai-snowflake";
-    const size = 2.5 + Math.random() * 4.5;
-    flake.style.width = `${size}px`;
-    flake.style.height = `${size}px`;
-    flake.style.left = `${Math.random() * 100}%`;
-    flake.style.setProperty("--snow-dur", `${8 + Math.random() * 10}s`);
-    flake.style.setProperty("--snow-delay", `${-Math.random() * 14}s`);
-    flake.style.setProperty("--snow-drift", `${(Math.random() - 0.5) * 90}px`);
-    flake.style.setProperty("--snow-alpha", `${0.4 + Math.random() * 0.5}`);
-    snowLayer.append(flake);
-  }
-  document.body.append(snowLayer);
+  const SNOW_KEY = "arrai-snow-enabled";
+  const renderSnow = (enabled) => {
+    const existing = document.querySelector(".arrai-snow-layer");
+    if (!enabled || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing) return;
+    const snowLayer = document.createElement("div");
+    snowLayer.className = "arrai-snow-layer";
+    snowLayer.setAttribute("aria-hidden", "true");
+    const count = window.innerWidth < 700 ? 22 : 38;
+    for (let i = 0; i < count; i += 1) {
+      const flake = document.createElement("span");
+      flake.className = "arrai-snowflake";
+      const size = 2.5 + Math.random() * 4.5;
+      flake.style.width = `${size}px`;
+      flake.style.height = `${size}px`;
+      flake.style.left = `${Math.random() * 100}%`;
+      flake.style.setProperty("--snow-dur", `${8 + Math.random() * 10}s`);
+      flake.style.setProperty("--snow-delay", `${-Math.random() * 14}s`);
+      flake.style.setProperty("--snow-drift", `${(Math.random() - 0.5) * 90}px`);
+      flake.style.setProperty("--snow-alpha", `${0.4 + Math.random() * 0.5}`);
+      snowLayer.append(flake);
+    }
+    document.body.append(snowLayer);
+  };
+  const isSnowOn = () => {
+    try { return localStorage.getItem(SNOW_KEY) !== "0"; } catch { return true; }
+  };
+  window.arraiIsSnowEnabled = isSnowOn;
+  window.arraiToggleSnow = () => {
+    const next = !isSnowOn();
+    try { localStorage.setItem(SNOW_KEY, next ? "1" : "0"); } catch {}
+    renderSnow(next);
+    return next;
+  };
+  renderSnow(isSnowOn());
 })();
 
-// Cute Interactive Anime Companion
+// Universal Master User Profile (Synced across E-Sewa, Contact, Detective, Wallet, Community & Bubble Menu)
+window.arraiMasterProfile = null;
+const applyMasterProfileToForms = (profile) => {
+  if (!profile) return;
+  const fillIfEmpty = (selectors, value) => {
+    if (!value) return;
+    document.querySelectorAll(selectors).forEach((el) => {
+      if (el && !el.value) el.value = value;
+    });
+  };
+  fillIfEmpty('input[name="name"], #applicantName, #custName, #fullName, #clientName', profile.displayName);
+  fillIfEmpty('input[name="email"], #applicantEmail, #custEmail, #clientEmail', profile.email);
+  document.querySelectorAll(".nav-account").forEach((el) => {
+    el.href = "profile.html";
+  });
+};
+
+// Red Anime Mascot Bubble Menu + User Settings (Festive Mode, Snowfall, Reset BG, Navigation & Master Profile)
 (() => {
   if (document.body.classList.contains("auth-page") || document.querySelector(".anime-companion")) return;
-  const quotes = [
-    "Barf gir rahi hai~ ❄️ Stay warm & explore arrai.in!",
-    "Check out the new Pinterest-style Anime Gallery! 🎴",
-    "Need Citizen E-Sewa or UPI? Everything's ready ✨",
-    "Tap me anytime for good vibes ✦",
-  ];
-  let quoteIndex = 0;
   const wrap = document.createElement("aside");
   wrap.className = "anime-companion";
-  wrap.setAttribute("aria-label", "Anime companion");
+  wrap.setAttribute("aria-label", "ARRAI Quick Menu & Profile");
+
+  const isXmasOn = () => {
+    try { return localStorage.getItem("arrai-xmas-preview") === "1"; } catch { return false; }
+  };
+
   wrap.innerHTML = `
-    <div class="anime-companion-bubble" hidden></div>
-    <button type="button" class="anime-companion-btn" aria-label="Say hi to Arrai-chan">
-      <img class="anime-companion-avatar" src="assets/anime-hoodie-cat.jpg" alt="Arrai Anime Mascot" />
+    <div class="anime-bubble-menu" id="arraiBubbleMenu" hidden>
+      <a class="anime-bubble-profile" href="auth.html" id="bubbleMasterProfile">
+        <span class="anime-bubble-avatar-ring">
+          <img id="bubbleProfileAvatar" src="assets/anime-hoodie-cat.jpg" alt="Profile" />
+        </span>
+        <div>
+          <b id="bubbleProfileName">Guest Explorer</b>
+          <small id="bubbleProfileHandle">Tap to Sign In / Master Profile ↗</small>
+        </div>
+      </a>
+      <div class="anime-bubble-grid">
+        <a class="anime-bubble-pill" href="index.html">🏠 Home</a>
+        <a class="anime-bubble-pill" href="esewa.html">🏛 E-Sewa</a>
+        <a class="anime-bubble-pill" href="gallery.html">🎴 Pinboard</a>
+        <a class="anime-bubble-pill" href="stories.html">📖 Stories</a>
+        <a class="anime-bubble-pill" href="payments.html">💳 Wallet</a>
+        <a class="anime-bubble-pill" href="detective.html">🔍 Detective</a>
+        <a class="anime-bubble-pill" href="community.html">💬 Community</a>
+        <a class="anime-bubble-pill" href="contact.html">✉️ Contact</a>
+        <a class="anime-bubble-pill" href="profile.html">👤 Profile</a>
+      </div>
+      <div class="anime-bubble-settings">
+        <button type="button" class="anime-bubble-setting-btn" id="bubbleSnowToggle">❄️ Snow: ON</button>
+        <button type="button" class="anime-bubble-setting-btn" id="bubbleXmasToggle">🎄 Festive: OFF</button>
+        <button type="button" class="anime-bubble-setting-btn" id="bubbleResetBg">↺ Reset BG</button>
+      </div>
+    </div>
+    <button type="button" class="anime-companion-btn" id="arraiBubbleTrigger" aria-expanded="false" aria-label="Open ARRAI Quick Bubble Menu">
+      <img class="anime-companion-avatar" src="assets/anime-hoodie-cat.jpg" alt="ARRAI Menu Mascot" />
       <div class="anime-companion-meta">
-        <b>Arrai-chan ✦</b>
-        <small>Winter Mode ❄️</small>
+        <b>ARRAI Menu ✦</b>
+        <small>Tap for Bubbles</small>
       </div>
     </button>
   `;
   document.body.append(wrap);
-  const bubble = wrap.querySelector(".anime-companion-bubble");
-  const btn = wrap.querySelector(".anime-companion-btn");
-  let hideTimer;
-  btn.addEventListener("click", () => {
-    bubble.textContent = quotes[quoteIndex % quotes.length];
-    quoteIndex += 1;
-    bubble.hidden = false;
-    clearTimeout(hideTimer);
-    hideTimer = setTimeout(() => { bubble.hidden = true; }, 4500);
+
+  const menu = wrap.querySelector("#arraiBubbleMenu");
+  const trigger = wrap.querySelector("#arraiBubbleTrigger");
+  const snowBtn = wrap.querySelector("#bubbleSnowToggle");
+  const xmasBtn = wrap.querySelector("#bubbleXmasToggle");
+  const resetBgBtn = wrap.querySelector("#bubbleResetBg");
+
+  const syncSettingsUI = () => {
+    const snowOn = window.arraiIsSnowEnabled?.() ?? true;
+    const xmasOn = isXmasOn();
+    snowBtn.textContent = snowOn ? "❄️ Snow: ON" : "❄️ Snow: OFF";
+    snowBtn.classList.toggle("is-on", snowOn);
+    xmasBtn.textContent = xmasOn ? "🎄 Festive: ON" : "🎄 Festive: OFF";
+    xmasBtn.classList.toggle("is-on", xmasOn);
+  };
+  syncSettingsUI();
+
+  trigger.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const opening = menu.hidden;
+    menu.hidden = !opening;
+    trigger.setAttribute("aria-expanded", String(opening));
   });
+
+  document.addEventListener("click", (e) => {
+    if (!menu.hidden && !wrap.contains(e.target)) {
+      menu.hidden = true;
+      trigger.setAttribute("aria-expanded", "false");
+    }
+  });
+
+  snowBtn.addEventListener("click", () => {
+    const next = window.arraiToggleSnow?.();
+    syncSettingsUI();
+    window.cuteNotice?.(next ? "Winter snowfall enabled ❄️" : "Snowfall paused.");
+  });
+
+  xmasBtn.addEventListener("click", () => {
+    const next = !isXmasOn();
+    try { localStorage.setItem("arrai-xmas-preview", next ? "1" : "0"); } catch {}
+    syncSettingsUI();
+    window.cuteNotice?.(next ? "Festive 3D mode enabled! Reloading…" : "Festive mode turned off. Reloading…");
+    setTimeout(() => window.location.reload(), 650);
+  });
+
+  resetBgBtn.addEventListener("click", () => {
+    window.arraiSetWallpaper?.("");
+    window.cuteNotice?.("Personal background reset to site theme.");
+  });
+
+  window.arraiAuth?.then(async ({ isAuthenticated, user }) => {
+    if (!isAuthenticated || !user?.id) return;
+    let profileRow = {};
+    if (window.arraiSupabase) {
+      const { data } = await window.arraiSupabase
+        .from("profiles")
+        .select("username,display_name,avatar_url,bio,privacy,social_links")
+        .eq("id", user.id)
+        .maybeSingle()
+        .catch(() => ({ data: null }));
+      profileRow = data || {};
+    }
+    const displayName = profileRow.display_name || user.name || user.email?.split("@")[0] || "Member";
+    const username = profileRow.username || user.email?.split("@")[0] || "member";
+    const avatarUrl = profileRow.avatar_url || user.avatarUrl || avatarFallback(displayName);
+    window.arraiMasterProfile = {
+      id: user.id,
+      email: user.email || "",
+      displayName,
+      username,
+      avatarUrl,
+      bio: profileRow.bio || "",
+      privacy: profileRow.privacy || "public",
+      socialLinks: profileRow.social_links || {},
+    };
+    try { localStorage.setItem("arrai_master_profile", JSON.stringify(window.arraiMasterProfile)); } catch {}
+    const linkEl = wrap.querySelector("#bubbleMasterProfile");
+    const nameEl = wrap.querySelector("#bubbleProfileName");
+    const handleEl = wrap.querySelector("#bubbleProfileHandle");
+    const avatarEl = wrap.querySelector("#bubbleProfileAvatar");
+    if (linkEl) linkEl.href = "profile.html";
+    if (nameEl) nameEl.textContent = displayName;
+    if (handleEl) handleEl.textContent = `@${username} · Master Profile ↗`;
+    if (avatarEl) avatarEl.src = avatarUrl;
+    applyMasterProfileToForms(window.arraiMasterProfile);
+  }).catch(() => {});
 })();
