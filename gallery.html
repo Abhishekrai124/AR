@@ -51,6 +51,7 @@
             <button type="button" class="gallery-filter-btn" data-filter="notification">🔊 Notifications</button>
             <button type="button" class="gallery-filter-btn" data-filter="concept">🖥 404 Concepts</button>
             <button type="button" class="gallery-filter-btn" id="toggleUploadStudioBtn" style="border-color:rgba(56,189,248,0.5); color:var(--sky);">＋ Upload Pic / Video / Sound</button>
+            <button type="button" class="gallery-filter-btn" id="safeModeToggleBtn" style="border-color:rgba(16,185,129,0.5); color:#6ee7b7;">🛡 Safe Mode: ON</button>
             <button type="button" class="gallery-filter-btn" id="resetWallpaperBtn" style="margin-left:auto; border-color:rgba(249,168,212,0.4); color:#fbcfe8;">↺ Reset Site Wallpaper</button>
           </div>
 
@@ -86,6 +87,10 @@
               <label>
                 <span>Or Direct Media URL (Optional)</span>
                 <input type="url" id="galleryUrlInput" placeholder="https://..." />
+              </label>
+              <label class="gallery-mature-check">
+                <input type="checkbox" id="galleryMatureCheck" />
+                <span>🔞 Mark as 18+ / Mature Content (Blurred &amp; Age-Gated)</span>
               </label>
               <div class="gallery-upload-actions">
                 <span id="galleryAutoDetectNote" style="font-size:0.78rem; color:var(--sky);">✦ Select any file to auto-detect type &amp; device recommendation</span>
@@ -624,7 +629,7 @@
             <small id="pinLightboxResolution" style="color:var(--sky); font-size:0.75rem;"></small>
           </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <button type="button" id="pinLightboxSetWall" class="button">Set as Wallpaper ✨</button>
+            <button type="button" id="pinLightboxSetWall" class="button">Set My Wallpaper ✨</button>
             <a id="pinLightboxDownload" href="" download class="button primary">Download ↓</a>
           </div>
         </div>
@@ -673,9 +678,44 @@
         const titleInput = document.getElementById("galleryTitleInput");
         const categorySelect = document.getElementById("galleryCategorySelect");
         const urlInput = document.getElementById("galleryUrlInput");
+        const matureCheck = document.getElementById("galleryMatureCheck");
+        const safeModeBtn = document.getElementById("safeModeToggleBtn");
         const autoNote = document.getElementById("galleryAutoDetectNote");
 
         let activeFilter = "all";
+        let matureUnlocked = false;
+        try { matureUnlocked = sessionStorage.getItem("arrai_18plus_verified") === "1"; } catch {}
+
+        const syncSafeModeUI = () => {
+          if (!safeModeBtn) return;
+          safeModeBtn.textContent = matureUnlocked ? "🔞 18+ Unlocked" : "🛡 Safe Mode: ON";
+          safeModeBtn.style.borderColor = matureUnlocked ? "rgba(244,63,94,0.55)" : "rgba(16,185,129,0.5)";
+          safeModeBtn.style.color = matureUnlocked ? "#fda4af" : "#6ee7b7";
+          document.body.classList.toggle("arrai-18plus-unlocked", matureUnlocked);
+        };
+        syncSafeModeUI();
+
+        safeModeBtn?.addEventListener("click", async () => {
+          if (matureUnlocked) {
+            matureUnlocked = false;
+            try { sessionStorage.removeItem("arrai_18plus_verified"); } catch {}
+            syncSafeModeUI();
+            applyFilter(activeFilter);
+            window.cuteNotice?.("Safe Mode enabled. 18+ content is now hidden.");
+            return;
+          }
+          const ok = await window.cuteConfirm?.(
+            "Some community pins may contain 18+ / mature anime artwork. By continuing, you confirm you are 18 years or older.",
+            { title: "18+ Age Verification", danger: true }
+          );
+          if (ok) {
+            matureUnlocked = true;
+            try { sessionStorage.setItem("arrai_18plus_verified", "1"); } catch {}
+            syncSafeModeUI();
+            applyFilter(activeFilter);
+            window.cuteNotice?.("18+ age verification confirmed for this session.");
+          }
+        });
 
         const CATEGORY_LABELS = {
           anime: "Anime Art",
@@ -690,7 +730,7 @@
 
         const setSiteWallpaper = (src) => {
           window.arraiSetWallpaper?.(src);
-          window.cuteNotice?.("Wallpaper applied across arrai.in! ✨");
+          window.cuteNotice?.("Personal wallpaper applied to your view only! ✨");
         };
 
         resetWallBtn?.addEventListener("click", () => {
@@ -706,7 +746,9 @@
         const applyFilter = (filter) => {
           activeFilter = filter;
           document.querySelectorAll(".masonry-pin").forEach((pin) => {
-            const show = filter === "all" || pin.dataset.category === filter;
+            const isMature = pin.dataset.mature === "true";
+            const catMatch = filter === "all" || pin.dataset.category === filter;
+            const show = catMatch && (!isMature || matureUnlocked);
             pin.style.display = show ? "inline-block" : "none";
           });
         };
@@ -851,12 +893,17 @@
           uploadStudio.hidden = true;
         });
 
+        const hasMatureKeyword = (text) => /\b(18\+|nsfw|hentai|ecchi|adult|mature)\b/i.test(text || "");
+
         const autoDetectCategory = (file) => {
           if (!file) return;
           const name = (file.name || "").toLowerCase();
           const type = (file.type || "").toLowerCase();
           if (!titleInput.value.trim()) {
             titleInput.value = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").slice(0, 50);
+          }
+          if (hasMatureKeyword(name) && matureCheck) {
+            matureCheck.checked = true;
           }
           if (type.startsWith("video/")) {
             categorySelect.value = "live-wallpaper";
@@ -889,7 +936,10 @@
           const article = document.createElement("article");
           article.className = "masonry-pin";
           article.dataset.category = item.category || "anime";
-          const tag = CATEGORY_LABELS[item.category] || "Community Pin";
+          if (item.isMature || hasMatureKeyword(item.title)) {
+            article.dataset.mature = "true";
+          }
+          const tag = (article.dataset.mature === "true" ? "🔞 18+ · " : "") + (CATEGORY_LABELS[item.category] || "Community Pin");
           let mediaHtml = "";
           let wallBtn = "";
           if (item.mediaType === "video") {
@@ -937,8 +987,9 @@
                 seen.add(row.media_url);
                 const match = String(row.description || "").match(/\[arrai-pin:([a-z-]+)\]/);
                 const cat = match ? match[1] : "anime";
+                const isMature = /\[mature:18\+\]/.test(String(row.description || "")) || hasMatureKeyword(row.title);
                 const mType = String(row.media_type || "").startsWith("video") ? "video" : String(row.media_type || "").startsWith("audio") ? "audio" : "image";
-                renderUserPin({ title: row.title, url: row.media_url, category: cat, mediaType: mType });
+                renderUserPin({ title: row.title, url: row.media_url, category: cat, mediaType: mType, isMature });
               });
             } catch {}
           }
@@ -950,6 +1001,7 @@
           const file = fileInput.files?.[0];
           const title = titleInput.value.trim();
           const cat = categorySelect.value;
+          const isMature = Boolean(matureCheck?.checked) || hasMatureKeyword(title);
           let url = urlInput.value.trim();
           let mediaType = cat === "live-wallpaper" ? "video" : (cat === "ringtone" || cat === "notification") ? "audio" : "image";
 
@@ -979,7 +1031,7 @@
                     title,
                     artist: auth.user.name || "Community",
                     team: "Gallery",
-                    description: `[arrai-pin:${cat}] Shared to ARRAI Pinboard`,
+                    description: `[arrai-pin:${cat}]${isMature ? " [mature:18+]" : ""} Shared to ARRAI Pinboard`,
                     media_url: url,
                     media_type: file.type || mediaType,
                   }).catch(() => {});
@@ -995,7 +1047,7 @@
               }
             }
 
-            const newItem = { title, url, category: cat, mediaType };
+            const newItem = { title, url, category: cat, mediaType, isMature };
             try {
               const existing = JSON.parse(localStorage.getItem(LOCAL_PINS_KEY) || "[]");
               existing.unshift(newItem);

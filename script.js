@@ -1162,9 +1162,16 @@ window.arraiAuth?.then(({ isAuthenticated, user }) => {
   window.addEventListener("pagehide", () => window.arraiSupabase.removeChannel(channel), { once: true });
 }).catch((error) => console.error("Could not start site notifications:", error));
 
-// Custom Wallpaper Engine (Set from Gallery)
+// Personal Wallpaper Engine (Strictly scoped to the current user's browser/profile — never global)
 (() => {
-  const WALL_KEY = "arrai-custom-wallpaper";
+  const BASE_WALL_KEY = "arrai-custom-wallpaper";
+  let activeScope = "guest";
+  try {
+    const cachedUser = JSON.parse(localStorage.getItem("arrai_current_user") || "null");
+    if (cachedUser?.id) activeScope = cachedUser.id;
+  } catch {}
+  const getKey = (scope = activeScope) => `${BASE_WALL_KEY}:${scope}`;
+
   const applyWallpaper = (url) => {
     let layer = document.getElementById("arraiCustomWallpaper");
     if (!url) {
@@ -1182,17 +1189,30 @@ window.arraiAuth?.then(({ isAuthenticated, user }) => {
     layer.style.backgroundImage = `url("${url}")`;
     document.body.classList.add("has-custom-wallpaper");
   };
+
   window.arraiSetWallpaper = (url) => {
     try {
-      if (url) localStorage.setItem(WALL_KEY, url);
-      else localStorage.removeItem(WALL_KEY);
+      if (url) localStorage.setItem(getKey(), url);
+      else localStorage.removeItem(getKey());
     } catch {}
     applyWallpaper(url);
   };
+
   try {
-    const saved = localStorage.getItem(WALL_KEY);
+    localStorage.removeItem(BASE_WALL_KEY);
+    const saved = localStorage.getItem(getKey());
     if (saved) applyWallpaper(saved);
   } catch {}
+
+  window.arraiAuth?.then(({ isAuthenticated, user }) => {
+    const nextScope = isAuthenticated && user?.id ? user.id : "guest";
+    if (nextScope !== activeScope) {
+      activeScope = nextScope;
+      try {
+        applyWallpaper(localStorage.getItem(getKey()) || "");
+      } catch {}
+    }
+  }).catch(() => {});
 })();
 
 // Gentle site-wide Winter Snowfall ("Barf")

@@ -3778,6 +3778,20 @@ body.has-custom-wallpaper {
   flex-wrap: wrap;
   gap: 12px;
 }
+.gallery-mature-check {
+  grid-column: 1 / -1;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 10px !important;
+  color: #fda4af !important;
+  cursor: pointer;
+}
+.gallery-mature-check input[type="checkbox"] {
+  width: 18px !important;
+  height: 18px;
+  accent-color: #f43f5e;
+}
 
 /* ==========================================================================
    Premium UPI QR Card (raizade@fam · ABHISHEK RAI)
