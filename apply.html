@@ -621,15 +621,22 @@
             </div>
 
             <!-- UPI Pane -->
-            <div id="paneUpi" style="display:block; text-align:center; padding:12px; background:rgba(255,255,255,0.03); border-radius:10px;">
-              <p style="margin:0 0 10px 0; font-size:0.85rem; color:#cbd5e1;">
-                किसी भी UPI ऐप (PhonePe, Google Pay, Paytm, BHIM) से नीचे दिए गए QR कोड को स्कैन करके भुगतान करें:
-              </p>
-              <div style="display:inline-block; padding:12px; background:#fff; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,0.5);">
-                <img id="upiDynamicQr" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=upi://pay?pa=kuzu@ptyes&pn=Shan%20Cyber%20Cafe&cu=INR" alt="UPI QR Code" style="width:160px; height:160px; display:block;" />
-              </div>
-              <div style="margin-top:10px; font-size:0.9rem;">
-                <span style="color:#94a3b8;">UPI ID:</span> <strong style="color:var(--eseva-gold); letter-spacing:0.5px;">kuzu@ptyes</strong>
+            <div id="paneUpi" style="display:block; text-align:center; padding:12px; background:rgba(255,255,255,0.03); border-radius:14px;">
+              <div class="arrai-upi-card">
+                <div class="arrai-upi-header">
+                  <strong>ABHISHEK RAI</strong>
+                  <span class="arrai-upi-badge">✓ 0% Fee · Verified UPI</span>
+                </div>
+                <div class="arrai-upi-qr-frame">
+                  <img id="upiDynamicQr" src="https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=H&data=upi%3A%2F%2Fpay%3Fpa%3Draizade%40fam%26pn%3DABHISHEK%2520RAI%26cu%3DINR" alt="UPI QR Code for ABHISHEK RAI (raizade@fam)" />
+                  <span class="arrai-upi-qr-center">AR</span>
+                </div>
+                <div class="arrai-upi-id-pill">raizade@fam</div>
+                <p style="font-size:0.78rem; color:#94a3b8; margin:0 0 10px 0;">किसी भी UPI ऐप (GPay, PhonePe, Paytm, BHIM) से स्कैन करें</p>
+                <div class="arrai-upi-actions">
+                  <button type="button" class="button" onclick="navigator.clipboard?.writeText('raizade@fam').then(()=>window.cuteNotice?.('UPI ID raizade@fam copied!'))">📋 Copy UPI ID</button>
+                  <a class="button primary" href="upi://pay?pa=raizade@fam&pn=ABHISHEK%20RAI&cu=INR">⚡ Pay via UPI App ↗</a>
+                </div>
               </div>
               <div style="max-width:400px; margin:14px auto 0;">
                 <label class="form-label" for="upiPaymentScreenshot" style="color:var(--eseva-gold); display:flex; justify-content:space-between; align-items:center; text-align:left;">
@@ -2937,8 +2944,8 @@
           // Update QR Code Amount
           const qrImg = document.getElementById('applyUpiQrCode');
           if (qrImg && totalBaseFee > 0) {
-            const upiUrl = `upi://pay?pa=kuzu@ptyes&pn=Shan%20Cyber%20Cafe&am=${totalBaseFee}&cu=INR&tn=${encodeURIComponent(activeSubService.name + ' - ' + chosenState)}`;
-            qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(upiUrl)}`;
+            const upiUrl = `upi://pay?pa=raizade@fam&pn=ABHISHEK%20RAI&am=${totalBaseFee}&cu=INR&tn=${encodeURIComponent(activeSubService.name + ' - ' + chosenState)}`;
+            qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=H&data=${encodeURIComponent(upiUrl)}`;
           }
         } else {
           const rzpSurcharge = Math.round(totalBaseFee * 0.02);

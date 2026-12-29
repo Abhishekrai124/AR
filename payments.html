@@ -258,6 +258,33 @@
             </form>
           </article>
 
+          <!-- Direct Verified UPI QR Card -->
+          <article class="wallet-panel">
+            <div class="wallet-panel-heading">
+              <div>
+                <p class="eyebrow">Direct UPI Gateway</p>
+                <h2>Scan &amp; Pay · ABHISHEK RAI</h2>
+              </div>
+              <span aria-hidden="true">⚡</span>
+            </div>
+            <div class="arrai-upi-card" style="margin: 8px auto 0;">
+              <div class="arrai-upi-header">
+                <strong>ABHISHEK RAI</strong>
+                <span class="arrai-upi-badge">✓ Verified UPI</span>
+              </div>
+              <div class="arrai-upi-qr-frame">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=H&data=upi%3A%2F%2Fpay%3Fpa%3Draizade%40fam%26pn%3DABHISHEK%2520RAI%26cu%3DINR" alt="UPI QR Code for ABHISHEK RAI (raizade@fam)" />
+                <span class="arrai-upi-qr-center">AR</span>
+              </div>
+              <div class="arrai-upi-id-pill">raizade@fam</div>
+              <p style="font-size:0.78rem; color:#94a3b8; margin:0 0 10px 0;">Works with Google Pay, PhonePe, Paytm, BHIM &amp; FamPay</p>
+              <div class="arrai-upi-actions">
+                <button type="button" class="button" onclick="navigator.clipboard?.writeText('raizade@fam').then(()=>window.cuteNotice?.('UPI ID raizade@fam copied!'))">📋 Copy UPI ID</button>
+                <a class="button primary" href="upi://pay?pa=raizade@fam&pn=ABHISHEK%20RAI&cu=INR">⚡ Pay Now ↗</a>
+              </div>
+            </div>
+          </article>
+
           <!-- 3. Recharges & Utility Bill Payments -->
           <article class="wallet-panel">
             <div class="wallet-panel-heading">
@@ -461,6 +488,28 @@
             <div id="spendingChart" class="wallet-chart" aria-live="polite"></div>
             <p id="walletInsight" class="wallet-insight"></p>
           </article>
+        </section>
+
+        <!-- AR Wallet AI Guide -->
+        <section class="wallet-panel" style="margin-top: 24px;" aria-label="AR Wallet AI Guide">
+          <div class="wallet-panel-heading">
+            <div>
+              <p class="eyebrow">AI Finance Helper</p>
+              <h2>AR Wallet AI Guide</h2>
+            </div>
+            <span aria-hidden="true">✦</span>
+          </div>
+          <p>Ask questions about your recorded balance, spending categories, monthly burn rate, or recent wallet entries.</p>
+          <div class="wallet-quick-chips" style="margin: 10px 0;">
+            <button type="button" class="wallet-chip wallet-ai-prompt" data-wallet-question="Summarize my recorded wallet balance and this month's totals.">Summarize balance</button>
+            <button type="button" class="wallet-chip wallet-ai-prompt" data-wallet-question="Which category did I spend the most on this month?">Top spending category</button>
+            <button type="button" class="wallet-chip wallet-ai-prompt" data-wallet-question="Show my recent recorded entries.">Recent entries</button>
+          </div>
+          <form id="walletAiForm" class="wallet-form" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+            <input id="walletAiInput" maxlength="500" required placeholder="Ask about your wallet balance, spending trends, or entries…" style="flex: 1 1 240px;" />
+            <button class="button primary" id="walletAiSubmit" type="submit">Ask Guide ✦</button>
+          </form>
+          <p id="walletAiReply" class="wallet-insight" role="status" aria-live="polite" style="margin-top: 12px;"></p>
         </section>
 
         <!-- Transaction History -->

@@ -136,6 +136,7 @@ const syncSiteNavigation = () => {
     { href: "detective.html", label: "Detective" },
     { href: "payments.html", label: "Wallet" },
     { href: "stories.html", label: "Stories" },
+    { href: "gallery.html", label: "Gallery" },
     { href: "community.html", label: "Community" },
     { href: "/dm", match: '[href="dm.html"], [href="/dm"]', label: "DM" },
     { href: "projects.html", label: "Work" },
@@ -1109,6 +1110,36 @@ window.arraiPromptNotifications = (reason = "important") => {
 };
 
 const pageSlug = navSlug();
+if (!document.body.dataset.natureTheme) {
+  const natureThemeMap = {
+    index: "aurora",
+    projects: "ocean",
+    services: "ocean",
+    about: "ocean",
+    contact: "ocean",
+    stories: "sakura",
+    gallery: "sakura",
+    book: "sakura",
+    "story-chapter": "sakura",
+    "story-character": "sakura",
+    music: "nebula",
+    esewa: "amber",
+    track: "amber",
+    apply: "amber",
+    resume: "amber",
+    detective: "cyber",
+    browser: "cyber",
+    "client-cases": "cyber",
+    community: "royal",
+    dm: "royal",
+    profile: "royal",
+    auth: "royal",
+    owner: "royal",
+    payments: "emerald",
+    netbanking: "emerald",
+  };
+  document.body.dataset.natureTheme = natureThemeMap[pageSlug] || "ocean";
+}
 if (["dm", "track", "client-cases", "esewa"].includes(pageSlug)) {
   const contextualReason = pageSlug === "dm" ? "messages" : "documents";
   setTimeout(() => window.arraiPromptNotifications?.(contextualReason), 2400);
@@ -1130,3 +1161,63 @@ window.arraiAuth?.then(({ isAuthenticated, user }) => {
     .subscribe((status) => { if (status === "CHANNEL_ERROR") console.error("Site notification updates could not connect."); });
   window.addEventListener("pagehide", () => window.arraiSupabase.removeChannel(channel), { once: true });
 }).catch((error) => console.error("Could not start site notifications:", error));
+
+// Gentle site-wide Winter Snowfall ("Barf")
+(() => {
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  if (document.querySelector(".arrai-snow-layer")) return;
+  const snowLayer = document.createElement("div");
+  snowLayer.className = "arrai-snow-layer";
+  snowLayer.setAttribute("aria-hidden", "true");
+  const count = window.innerWidth < 700 ? 22 : 38;
+  for (let i = 0; i < count; i += 1) {
+    const flake = document.createElement("span");
+    flake.className = "arrai-snowflake";
+    const size = 2.5 + Math.random() * 4.5;
+    flake.style.width = `${size}px`;
+    flake.style.height = `${size}px`;
+    flake.style.left = `${Math.random() * 100}%`;
+    flake.style.setProperty("--snow-dur", `${8 + Math.random() * 10}s`);
+    flake.style.setProperty("--snow-delay", `${-Math.random() * 14}s`);
+    flake.style.setProperty("--snow-drift", `${(Math.random() - 0.5) * 90}px`);
+    flake.style.setProperty("--snow-alpha", `${0.4 + Math.random() * 0.5}`);
+    snowLayer.append(flake);
+  }
+  document.body.append(snowLayer);
+})();
+
+// Cute Interactive Anime Companion
+(() => {
+  if (document.body.classList.contains("auth-page") || document.querySelector(".anime-companion")) return;
+  const quotes = [
+    "Barf gir rahi hai~ ❄️ Stay warm & explore arrai.in!",
+    "Check out the new Pinterest-style Anime Gallery! 🎴",
+    "Need Citizen E-Sewa or UPI? Everything's ready ✨",
+    "Tap me anytime for good vibes ✦",
+  ];
+  let quoteIndex = 0;
+  const wrap = document.createElement("aside");
+  wrap.className = "anime-companion";
+  wrap.setAttribute("aria-label", "Anime companion");
+  wrap.innerHTML = `
+    <div class="anime-companion-bubble" hidden></div>
+    <button type="button" class="anime-companion-btn" aria-label="Say hi to Arrai-chan">
+      <img class="anime-companion-avatar" src="assets/anime-hoodie-cat.jpg" alt="Arrai Anime Mascot" />
+      <div class="anime-companion-meta">
+        <b>Arrai-chan ✦</b>
+        <small>Winter Mode ❄️</small>
+      </div>
+    </button>
+  `;
+  document.body.append(wrap);
+  const bubble = wrap.querySelector(".anime-companion-bubble");
+  const btn = wrap.querySelector(".anime-companion-btn");
+  let hideTimer;
+  btn.addEventListener("click", () => {
+    bubble.textContent = quotes[quoteIndex % quotes.length];
+    quoteIndex += 1;
+    bubble.hidden = false;
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => { bubble.hidden = true; }, 4500);
+  });
+})();

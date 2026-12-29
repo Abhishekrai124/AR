@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>404 · Page Not Found — arrai.in</title>
+    <link rel="icon" type="image/svg+xml" href="assets/app-icon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      .notfound-stage {
+        position: relative;
+        min-height: calc(100vh - 84px);
+        display: grid;
+        place-items: center;
+        text-align: center;
+        padding: 48px 20px;
+        overflow: hidden;
+      }
+      .notfound-bg {
+        position: absolute;
+        inset: 0;
+        background: url("assets/wall-404-gothic.jpg") center/cover no-repeat;
+        opacity: 0.34;
+        filter: contrast(1.15);
+      }
+      .notfound-bg::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at center, rgba(7, 19, 26, 0.35), rgba(7, 19, 26, 0.96) 76%);
+      }
+      .notfound-content {
+        position: relative;
+        z-index: 2;
+        max-width: 580px;
+      }
+      .notfound-code {
+        font-size: clamp(5rem, 16vw, 10rem);
+        font-weight: 800;
+        line-height: 0.95;
+        letter-spacing: -0.06em;
+        margin: 0 0 12px;
+        background: linear-gradient(120deg, #fff, #f9a8d4 50%, #38bdf8);
+        -webkit-background-clip: text;
+        color: transparent;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">ar<span>rai</span>.in <b>✦</b></a>
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="gallery.html">Gallery</a>
+        <a href="stories.html">Stories</a>
+        <a href="contact.html">Contact</a>
+      </nav>
+    </header>
+    <main class="notfound-stage">
+      <div class="notfound-bg" aria-hidden="true"></div>
+      <div class="notfound-content">
+        <p class="eyebrow">✦ Lost in the Cosmos</p>
+        <h1 class="notfound-code">404</h1>
+        <p style="color: var(--muted); font-size: 1rem; margin: 0 0 26px; line-height: 1.6;">
+          This page drifted beyond the horizon. Return home or explore the visual pinboard.
+        </p>
+        <div class="actions" style="justify-content: center;">
+          <a class="button primary" href="index.html">Back Home ↗</a>
+          <a class="button" href="gallery.html">Open Gallery ✦</a>
+        </div>
+      </div>
+    </main>
+    <script src="script.js"></script>
+  </body>
+</html>

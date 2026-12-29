@@ -204,15 +204,34 @@ if (web3Button) {
       showStatus(`Requesting authentication signature for ${shortAddress}…`);
 
       const message = `Welcome to arrai.in!\n\nSign in with Web3 Wallet:\nAddress: ${address}\nTimestamp: ${Date.now()}`;
-      await window.ethereum.request({
+      const signature = await window.ethereum.request({
         method: "personal_sign",
         params: [message, address],
       });
 
-      showStatus(`Wallet authenticated (${shortAddress})! Redirecting…`, "success");
+      showStatus(`Creating your arrai.in Web3 profile (${shortAddress})…`);
+      const resp = await fetch("/api/web3-auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ address, message, signature }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.ok || !data.session?.access_token) {
+        throw new Error(data.error || "Web3 account sync failed.");
+      }
+
+      if (window.arraiSupabase?.auth?.setSession) {
+        const { error: sessionErr } = await window.arraiSupabase.auth.setSession({
+          access_token: data.session.access_token,
+          refresh_token: data.session.refresh_token,
+        });
+        if (sessionErr) throw sessionErr;
+      }
+
+      showStatus(`Wallet connected & profile ready (${shortAddress})! Redirecting…`, "success");
       setTimeout(() => {
         window.location.assign(nextPage);
-      }, 1000);
+      }, 900);
     } catch (err) {
       showStatus(err.message || "Web3 authentication failed.", "error");
     } finally {
