@@ -392,11 +392,112 @@ const loadPublicHomeContent = async () => {
     const role = document.querySelector(".founder-role"); if (role && settings.founder_role) role.textContent = settings.founder_role;
     const note = document.querySelector(".founder-note"); if (note && settings.founder_note) note.textContent = settings.founder_note;
     const tags = document.querySelector(".founder-tags"); if (tags && settings.founder_tags) tags.innerHTML = String(settings.founder_tags).split(/\r?\n/).filter(Boolean).map(t => `<span>${safe(t)}</span>`).join("");
-    const links = document.querySelector(".founder-connect"); if (links && settings.founder_links !== undefined && settings.founder_links !== null) links.innerHTML = String(settings.founder_links).split(/\r?\n/).map(x=>x.split("|")).filter(x=>x[0]&&x[1]).map(x=>`<a href="${safe(x[1].trim())}" target="_blank" rel="noreferrer">${safe(x[0].trim())}</a>`).join("");
+    const links = document.querySelector(".founder-connect");
+    if (links && settings.founder_links) {
+      const parsedLinks = String(settings.founder_links).split(/\r?\n/).map(x=>x.split("|")).filter(x=>x[0]&&x[1]);
+      if (parsedLinks.length) {
+        links.innerHTML = parsedLinks.map(x=>`<a href="${safe(x[1].trim())}" target="_blank" rel="noreferrer">${safe(x[0].trim())}</a>`).join("");
+      }
+    }
   }
   if (cards?.length) cards.forEach((card) => { const node = document.createElement("article"); node.className = "founder-card public-founder-card"; node.innerHTML = `<div class="founder-photo-frame"><img src="${safe(card.image_url || "assets/founder.jpg")}" alt="${safe(card.title)}" /></div><p class="eyebrow">Community spotlight</p><h2 class="prince-name"><span>${safe(card.title)}</span></h2><p class="founder-role">${safe(card.subtitle || "")}</p><p class="founder-note">${safe(card.description || "")}</p><div class="founder-tags">${String(card.tags || "").split(/\r?\n/).filter(Boolean).map(t=>`<span>${safe(t)}</span>`).join("")}</div><div class="founder-connect">${String(card.links || "").split(/\r?\n/).map(x=>x.split("|")).filter(x=>x[0]&&x[1]).map(x=>`<a href="${safe(x[1].trim())}" target="_blank" rel="noreferrer">${safe(x[0].trim())}</a>`).join("")}</div>`; document.querySelector("#founderCards").append(node); });
 };
 loadPublicHomeContent().catch(() => {});
+
+// Owner (abhishekrai6897@gmail.com) homepage photo permission & Google avatar auto-sync
+const mountOwnerHomePhotoControls = async () => {
+  const founderCard = document.querySelector("#founderCards .founder-card");
+  const pic = document.querySelector("#heroFounderPic");
+  if (!founderCard || !pic || !window.arraiAuth || !window.arraiSupabase) return;
+
+  try {
+    const auth = await window.arraiAuth;
+    const email = (auth?.user?.email || "").toLowerCase();
+    if (!auth?.isAuthenticated || email !== ownerEmail) return;
+
+    const googleAvatar = auth.user?.avatarUrl || "";
+    const customLocked = localStorage.getItem("arrai-owner-custom-photo") === "1";
+
+    // Auto-switch homepage photo to Google profile photo on owner sign-in unless custom-locked
+    if (googleAvatar && !customLocked) {
+      const currentSrc = pic.getAttribute("src") || "";
+      if (!currentSrc || currentSrc.includes("assets/founder.jpg")) {
+        pic.src = googleAvatar;
+        await window.arraiSupabase
+          .from("site_settings")
+          .upsert({ id: "global", hero_image_url: googleAvatar, founder_profile_id: auth.user.id }, { onConflict: "id" });
+      }
+    }
+
+    if (founderCard.querySelector(".owner-photo-controls")) return;
+    const controls = document.createElement("div");
+    controls.className = "owner-photo-controls";
+    controls.innerHTML = `
+      <input type="file" accept="image/*" class="owner-photo-input" hidden />
+      <button type="button" class="owner-photo-btn owner-photo-upload">📷 Add / Change Photo</button>
+      ${googleAvatar ? '<button type="button" class="owner-photo-btn owner-photo-google">🔄 Sync Google Photo</button>' : ""}
+    `;
+    const photoFrame = founderCard.querySelector(".founder-photo-frame");
+    if (photoFrame) {
+      photoFrame.insertAdjacentElement("afterend", controls);
+    } else {
+      founderCard.prepend(controls);
+    }
+
+    const fileInput = controls.querySelector(".owner-photo-input");
+    const uploadBtn = controls.querySelector(".owner-photo-upload");
+    const googleBtn = controls.querySelector(".owner-photo-google");
+
+    uploadBtn?.addEventListener("click", () => fileInput?.click());
+    fileInput?.addEventListener("change", async () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = "Uploading…";
+      try {
+        const ext = (file.name.split(".").pop() || "jpg").replace(/[^a-z0-9]/gi, "").toLowerCase() || "jpg";
+        const path = `owner/hero-${Date.now()}.${ext}`;
+        const { error: upErr } = await window.arraiSupabase.storage.from("avatars").upload(path, file, { upsert: true });
+        if (upErr) throw upErr;
+        const { data: pub } = window.arraiSupabase.storage.from("avatars").getPublicUrl(path);
+        const publicUrl = pub?.publicUrl;
+        if (!publicUrl) throw new Error("Could not resolve public photo URL.");
+        const { error: saveErr } = await window.arraiSupabase
+          .from("site_settings")
+          .upsert({ id: "global", hero_image_url: publicUrl, founder_profile_id: auth.user.id }, { onConflict: "id" });
+        if (saveErr) throw saveErr;
+        pic.src = publicUrl;
+        try { localStorage.setItem("arrai-owner-custom-photo", "1"); } catch {}
+        window.cuteNotice?.("Homepage photo updated!");
+      } catch (err) {
+        window.cuteNotice?.(err?.message || "Photo upload failed.", "error");
+      } finally {
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = "📷 Add / Change Photo";
+        fileInput.value = "";
+      }
+    });
+
+    googleBtn?.addEventListener("click", async () => {
+      if (!googleAvatar) return;
+      googleBtn.disabled = true;
+      try {
+        const { error } = await window.arraiSupabase
+          .from("site_settings")
+          .upsert({ id: "global", hero_image_url: googleAvatar, founder_profile_id: auth.user.id }, { onConflict: "id" });
+        if (error) throw error;
+        pic.src = googleAvatar;
+        try { localStorage.removeItem("arrai-owner-custom-photo"); } catch {}
+        window.cuteNotice?.("Synced homepage photo with your Google account!");
+      } catch (err) {
+        window.cuteNotice?.(err?.message || "Could not sync Google photo.", "error");
+      } finally {
+        googleBtn.disabled = false;
+      }
+    });
+  } catch {}
+};
+mountOwnerHomePhotoControls();
 
 const mountAssistant = () => {
   const shell = document.createElement("section");
@@ -782,13 +883,13 @@ function renderHomeCodexShowcase() {
 
   if (!chars.length && !stories.length) {
     showcaseContainer.innerHTML = `
-      <article class="wiki-card" style="grid-column: 1/-1; text-align: center; padding: 40px 20px; background: rgba(22, 34, 56, 0.7); border: 1px dashed var(--line); border-radius: 20px;">
-        <span style="font-size: 2.2rem; display: block; margin-bottom: 8px;">✦</span>
-        <h3 style="margin: 0 0 6px; font-size: 1.25rem;">ARRAI Universe Codex Active</h3>
-        <p style="color: var(--muted); font-size: 0.85rem; margin: 0 0 18px; max-width: 500px; margin-left: auto; margin-right: auto;">
-          No characters or stories created yet. Every original hero, sentinel, or fiction arc you design in your private studio will automatically showcase here.
+      <article class="wiki-card" style="grid-column: 1/-1; text-align: center; padding: 36px 20px; background: rgba(15, 23, 42, 0.72); border: 1px solid var(--line); border-radius: 20px;">
+        <span style="font-size: 2rem; display: block; margin-bottom: 8px;">✦</span>
+        <h3 style="margin: 0 0 6px; font-size: 1.25rem;">ARRAI Universe Codex</h3>
+        <p style="color: var(--muted); font-size: 0.88rem; margin: 0 auto 18px; max-width: 520px; line-height: 1.6;">
+          Original worlds, story chapters, and character profiles crafted inside the ARRAI Codex.
         </p>
-        <a class="button primary" href="stories.html">＋ Design Character in Codex Studio <b>↗</b></a>
+        <a class="button primary" href="stories.html">Explore Stories &amp; Lore <b>↗</b></a>
       </article>
     `;
     return;
