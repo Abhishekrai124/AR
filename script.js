@@ -1311,15 +1311,19 @@ const applyMasterProfileToForms = (profile) => {
 
   wrap.innerHTML = `
     <div class="anime-bubble-menu" id="arraiBubbleMenu" hidden>
-      <a class="anime-bubble-profile" href="auth.html" id="bubbleMasterProfile">
-        <span class="anime-bubble-avatar-ring">
-          <img id="bubbleProfileAvatar" src="assets/anime-hoodie-cat.jpg" alt="Profile" />
-        </span>
-        <div>
-          <b id="bubbleProfileName">Guest Explorer</b>
-          <small id="bubbleProfileHandle">Tap to Sign In / Master Profile ↗</small>
-        </div>
-      </a>
+      <div class="anime-bubble-profile-row">
+        <a class="anime-bubble-profile" href="auth.html?next=profile" id="bubbleMasterProfile">
+          <span class="anime-bubble-avatar-ring">
+            <img id="bubbleProfileAvatar" src="assets/anime-hoodie-cat.jpg" alt="Profile" />
+          </span>
+          <div style="min-width:0;">
+            <b id="bubbleProfileName">Sign In / Profile</b>
+            <small id="bubbleProfileHandle">Tap to Sign In → Open Profile ↗</small>
+          </div>
+        </a>
+        <button type="button" class="anime-bubble-cam-btn" id="bubbleChangePhotoBtn" hidden title="Change Profile Photo">📷</button>
+        <input type="file" id="bubblePhotoInput" accept="image/*" hidden />
+      </div>
       <div class="anime-bubble-grid">
         <a class="anime-bubble-pill" href="index.html">🏠 Home</a>
         <a class="anime-bubble-pill" href="esewa.html">🏛 E-Sewa</a>
@@ -1338,7 +1342,6 @@ const applyMasterProfileToForms = (profile) => {
         <a class="anime-bubble-pill" href="projects.html">💼 Work</a>
         <a class="anime-bubble-pill" href="about.html">ℹ About</a>
         <a class="anime-bubble-pill" href="contact.html">📞 Contact</a>
-        <a class="anime-bubble-pill" href="profile.html">👤 Profile</a>
         <a class="anime-bubble-pill" href="owner.html" id="bubbleOwnerPill" hidden style="border-color:rgba(253,230,138,0.45); color:#fde68a;">👑 Owner Studio</a>
       </div>
       <div class="anime-bubble-settings">
@@ -1365,6 +1368,9 @@ const applyMasterProfileToForms = (profile) => {
   const xmasBtn = wrap.querySelector("#bubbleXmasToggle");
   const resetBgBtn = wrap.querySelector("#bubbleResetBg");
 
+  const camBtn = wrap.querySelector("#bubbleChangePhotoBtn");
+  const photoInput = wrap.querySelector("#bubblePhotoInput");
+
   const renderBubbleUser = (profile) => {
     const linkEl = wrap.querySelector("#bubbleMasterProfile");
     const nameEl = wrap.querySelector("#bubbleProfileName");
@@ -1376,18 +1382,20 @@ const applyMasterProfileToForms = (profile) => {
     const ownerPill = wrap.querySelector("#bubbleOwnerPill");
 
     if (!profile) {
-      if (linkEl) linkEl.href = "auth.html";
-      if (nameEl) nameEl.textContent = "Guest Explorer";
-      if (handleEl) handleEl.textContent = "Tap to Sign In / Create Profile ↗";
+      if (linkEl) linkEl.href = "auth.html?next=profile";
+      if (nameEl) nameEl.textContent = "Sign In / Profile";
+      if (handleEl) handleEl.textContent = "Tap to Sign In → Open Profile ↗";
       if (avatarEl) avatarEl.src = "assets/anime-hoodie-cat.jpg";
       if (trigAvatar) trigAvatar.src = "assets/anime-hoodie-cat.jpg";
       if (trigTitle) trigTitle.textContent = "ARRAI Menu ✦";
       if (trigSub) trigSub.textContent = "Tap for Bubbles";
       if (ownerPill) ownerPill.hidden = true;
+      if (camBtn) camBtn.hidden = true;
       return;
     }
 
     if (linkEl) linkEl.href = "profile.html";
+    if (camBtn) camBtn.hidden = false;
     if (nameEl) {
       nameEl.textContent = profile.displayName;
       if (profile.blueTick || profile.goldTick) {
@@ -1398,13 +1406,46 @@ const applyMasterProfileToForms = (profile) => {
         nameEl.append(tick);
       }
     }
-    if (handleEl) handleEl.textContent = `@${profile.username} · Master Profile ↗`;
+    if (handleEl) handleEl.textContent = `@${profile.username} · Account, Settings & DMs ↗`;
     if (avatarEl) avatarEl.src = profile.avatarUrl;
     if (trigAvatar) trigAvatar.src = profile.avatarUrl;
     if (trigTitle) trigTitle.textContent = profile.displayName;
     if (trigSub) trigSub.textContent = `@${profile.username} · Menu ✦`;
     if (ownerPill) ownerPill.hidden = (profile.email || "").toLowerCase() !== ownerEmail;
   };
+
+  camBtn?.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    photoInput?.click();
+  });
+
+  photoInput?.addEventListener("change", async () => {
+    const file = photoInput.files?.[0];
+    const profile = window.arraiMasterProfile;
+    if (!file || !profile?.id || !window.arraiSupabase) return;
+    camBtn.disabled = true;
+    camBtn.textContent = "⏳";
+    try {
+      const path = `${profile.id}/avatar-${Date.now()}-${file.name.replace(/[^a-z0-9._-]/gi, "-")}`;
+      const { error: upErr } = await window.arraiSupabase.storage.from("avatars").upload(path, file, { upsert: true });
+      if (upErr) throw upErr;
+      const newUrl = window.arraiSupabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+      await window.arraiSupabase.from("profiles").update({ avatar_url: newUrl }).eq("id", profile.id);
+      profile.avatarUrl = newUrl;
+      window.arraiMasterProfile = profile;
+      try { localStorage.setItem("arrai_master_profile", JSON.stringify(profile)); } catch {}
+      renderBubbleUser(profile);
+      document.querySelectorAll(".nav-account img, #profileAvatarImg").forEach((img) => { img.src = newUrl; });
+      window.cuteNotice?.("Profile photo updated across arrai.in! ✨");
+    } catch (err) {
+      window.cuteNotice?.(err.message || "Could not update profile photo.", "error");
+    } finally {
+      camBtn.disabled = false;
+      camBtn.textContent = "📷";
+      photoInput.value = "";
+    }
+  });
 
   // Immediately hydrate from localStorage so signed-in users never see "Guest Explorer" flash
   try {

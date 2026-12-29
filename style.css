@@ -3557,6 +3557,33 @@ body.has-custom-wallpaper {
 }
 .anime-bubble-menu[hidden] { display: none !important; }
 
+.anime-bubble-profile-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.anime-bubble-profile-row .anime-bubble-profile {
+  flex: 1;
+  min-width: 0;
+}
+.anime-bubble-cam-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(125, 211, 252, 0.36);
+  background: rgba(15, 23, 42, 0.88);
+  color: #fff;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+.anime-bubble-cam-btn:hover {
+  transform: scale(1.06);
+  border-color: var(--sky);
+}
 .anime-bubble-profile {
   display: flex;
   align-items: center;

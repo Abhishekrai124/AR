@@ -17,8 +17,8 @@ const magicLinkButton = document.querySelector("#magicLinkButton");
 const oauthProviders = document.querySelector("#oauthProviders");
 
 const requestedPage = new URLSearchParams(window.location.search).get("next");
-const nextPage = requestedPage === "chess" ? "chess.html" : requestedPage === "owner" ? "owner.html" : "community.html";
-const authReturn = nextPage === "community.html" ? "" : `?next=${nextPage === "chess.html" ? "chess" : "owner"}`;
+const nextPage = requestedPage === "chess" ? "chess.html" : requestedPage === "owner" ? "owner.html" : requestedPage === "profile" ? "profile.html" : "community.html";
+const authReturn = nextPage === "community.html" ? "" : `?next=${requestedPage}`;
 
 function showStatus(message, type = "") {
   if (!authStatus) return;
