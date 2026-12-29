@@ -1,6 +1,6 @@
 {
   "appId": "in.arrai.app",
-  "appName": "ARRAI Browser",
+  "appName": "ARRAI",
   "webDir": "www",
   "server": {
     "url": "https://www.arrai.in",

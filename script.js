@@ -1540,6 +1540,7 @@ const applyMasterProfileToForms = (profile) => {
         <a class="anime-bubble-pill" href="netbanking.html">🏦 NetBanking</a>
         <a class="anime-bubble-pill" href="detective.html">🔍 Detective</a>
         <a class="anime-bubble-pill" href="browser.html">🌐 Browser</a>
+        <a class="anime-bubble-pill" href="browser.html#browserDownloads">📲 Download ARRAI APK</a>
         <a class="anime-bubble-pill" href="chess.html">♟ Chess</a>
         <a class="anime-bubble-pill" href="community.html">💬 Community</a>
         <a class="anime-bubble-pill" href="dm.html">✉ DM</a>
