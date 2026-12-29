@@ -1,0 +1,78 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "*.html"
+      - "*.js"
+      - "*.css"
+      - "capacitor.config.json"
+      - ".github/workflows/build-apk.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Prepare web assets
+        run: |
+          mkdir -p www
+          cp -f *.html *.js *.css manifest.webmanifest www/ 2>/dev/null || true
+          [ -d assets ] && cp -r assets www/ || true
+          [ -d lib ] && cp -r lib www/ || true
+
+      - name: Install Capacitor and add Android
+        run: |
+          npm init -y
+          npm install @capacitor/core@^6.0.0 @capacitor/cli@^6.0.0 @capacitor/android@^6.0.0
+          npx cap add android
+          npx cap sync android
+
+      - name: Bump Android versionCode & versionName
+        run: |
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Replace downloads/arrai-browser-arm64.apk and update SHA-256
+        run: |
+          mkdir -p downloads
+          cp -f android/app/build/outputs/apk/debug/app-debug.apk downloads/arrai-browser-arm64.apk
+          NEW_SHA=$(sha256sum downloads/arrai-browser-arm64.apk | awk '{print $1}')
+          echo "New APK SHA-256: $NEW_SHA"
+          node -e "
+            const fs = require('fs');
+            let html = fs.readFileSync('browser.html', 'utf8');
+            html = html.replace(/(Android APK SHA-256:\\s*<code>)[a-f0-9]+(<\\/code>)/i, '\$1' + '${NEW_SHA}' + '\$2');
+            fs.writeFileSync('browser.html', html);
+          "
+
+      - name: Commit updated APK to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads/arrai-browser-arm64.apk browser.html
+          git diff --staged --quiet || (git commit -m "Build fresh ARRAI Browser APK v1.0.${{ github.run_number }} [skip ci]" && git push)
