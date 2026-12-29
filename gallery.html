@@ -40,6 +40,12 @@
           <p>
             ARRAI’s curated visual pinboard of anime art, cosmic nature, minimal mecha, and original design concepts. Click any pin to view full-screen, check device fit, or download.
           </p>
+          <div class="gallery-top-actions">
+            <button type="button" class="button primary" id="toggleUploadStudioBtn">＋ Upload Pic / Video / Sound</button>
+            <button type="button" class="gallery-filter-btn" id="safeModeToggleBtn" style="border-color:rgba(16,185,129,0.5); color:#6ee7b7;">🛡 Safe Mode: ON</button>
+            <button type="button" class="gallery-filter-btn" id="resetWallpaperBtn" style="margin-left:auto; border-color:rgba(249,168,212,0.4); color:#fbcfe8;">↺ Reset Site Wallpaper</button>
+          </div>
+
           <div class="gallery-filters" role="tablist" aria-label="Gallery categories">
             <button type="button" class="gallery-filter-btn active" data-filter="all">✦ All Pins</button>
             <button type="button" class="gallery-filter-btn" data-filter="anime">🎴 Anime Art</button>
@@ -51,9 +57,6 @@
             <button type="button" class="gallery-filter-btn" data-filter="notification">🔊 Notifications</button>
             <button type="button" class="gallery-filter-btn" data-filter="concept">🖥 404 Concepts</button>
             <button type="button" class="gallery-filter-btn" data-filter="mature-18" style="border-color:rgba(244,63,94,0.42); color:#fda4af;">🔞 18+ Vault</button>
-            <button type="button" class="gallery-filter-btn" id="toggleUploadStudioBtn" style="border-color:rgba(56,189,248,0.5); color:var(--sky);">＋ Upload Pic / Video / Sound</button>
-            <button type="button" class="gallery-filter-btn" id="safeModeToggleBtn" style="border-color:rgba(16,185,129,0.5); color:#6ee7b7;">🛡 Safe Mode: ON</button>
-            <button type="button" class="gallery-filter-btn" id="resetWallpaperBtn" style="margin-left:auto; border-color:rgba(249,168,212,0.4); color:#fbcfe8;">↺ Reset Site Wallpaper</button>
           </div>
 
           <section class="gallery-upload-studio" id="galleryUploadStudio" hidden>
@@ -101,6 +104,17 @@
             </form>
           </section>
         </div>
+      </section>
+
+      <!-- Dedicated Community Uploads Section at the TOP -->
+      <section class="wrap community-uploads-section" id="communityUploadsSection" hidden>
+        <div class="section-heading" style="margin-bottom:20px;">
+          <div>
+            <p class="eyebrow">✦ Fresh from Community</p>
+            <h2>User Uploads &amp; Shared Media</h2>
+          </div>
+        </div>
+        <div class="masonry-grid" id="communityUploadsGrid"></div>
       </section>
 
       <section class="wrap" style="padding: 40px 0 84px;">
@@ -680,6 +694,8 @@
     <script>
       (() => {
         const grid = document.getElementById("masonryGrid");
+        const uploadsSection = document.getElementById("communityUploadsSection");
+        const uploadsGrid = document.getElementById("communityUploadsGrid");
         const vaultGrid = document.getElementById("restrictedVaultGrid");
         const vaultLocked = document.getElementById("restrictedVaultLocked");
         const vaultSection = document.getElementById("restrictedVaultSection");
@@ -1027,7 +1043,9 @@
             const unblurred = article.classList.toggle("is-unblurred");
             e.currentTarget.textContent = unblurred ? "🙈 Blur" : "👁 Reveal";
           });
-          (isMature && vaultGrid ? vaultGrid : grid).prepend(article);
+          const targetGrid = isMature && vaultGrid ? vaultGrid : (uploadsGrid || grid);
+          targetGrid.prepend(article);
+          if (!isMature && uploadsSection) uploadsSection.hidden = false;
           bindPinEvents(article);
           applyFilter(activeFilter);
         };
@@ -1084,14 +1102,23 @@
               else if (file.type.startsWith("audio/")) mediaType = "audio";
               else mediaType = "image";
 
-              const auth = await window.arraiAuth;
+              let auth = null;
+              try { auth = await window.arraiAuth; } catch {}
               if (auth?.isAuthenticated && window.arraiSupabase) {
-                const path = `${auth.user.id}/pin-${Date.now()}-${file.name.replace(/[^a-z0-9._-]/gi, "-")}`;
-                const bucket = mediaType === "image" ? "avatars" : "music-media";
-                const { error: upErr } = await window.arraiSupabase.storage.from(bucket).upload(path, file, { upsert: false });
-                if (!upErr) {
-                  url = window.arraiSupabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
-                  await window.arraiSupabase.from("music_tracks").insert({
+                const safeName = file.name.replace(/[^a-z0-9._-]/gi, "-");
+                const path = `${auth.user.id}/pin-${Date.now()}-${safeName}`;
+                const primaryBucket = mediaType === "image" ? "avatars" : "music-media";
+                const fallbackBucket = mediaType === "image" ? "music-media" : "avatars";
+
+                let uploadRes = await window.arraiSupabase.storage.from(primaryBucket).upload(path, file, { upsert: false });
+                let usedBucket = primaryBucket;
+                if (uploadRes.error) {
+                  uploadRes = await window.arraiSupabase.storage.from(fallbackBucket).upload(path, file, { upsert: false });
+                  usedBucket = fallbackBucket;
+                }
+                if (!uploadRes.error) {
+                  url = window.arraiSupabase.storage.from(usedBucket).getPublicUrl(path).data.publicUrl;
+                  const { error: dbErr } = await window.arraiSupabase.from("music_tracks").insert({
                     owner_id: auth.user.id,
                     title,
                     artist: auth.user.name || "Community",
@@ -1099,30 +1126,43 @@
                     description: `[arrai-pin:${cat}]${isMature ? " [mature:18+]" : ""} Shared to ARRAI Pinboard`,
                     media_url: url,
                     media_type: file.type || mediaType,
-                  }).catch(() => {});
+                  });
+                  if (dbErr) console.warn("Gallery metadata save note:", dbErr.message);
+                } else {
+                  console.warn("Storage upload fallback:", uploadRes.error.message);
                 }
               }
               if (!url) {
-                url = await new Promise((resolve, reject) => {
-                  const reader = new FileReader();
-                  reader.onload = () => resolve(reader.result);
-                  reader.onerror = reject;
-                  reader.readAsDataURL(file);
-                });
+                if (file.size <= 900 * 1024) {
+                  url = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                  });
+                } else {
+                  url = URL.createObjectURL(file);
+                }
               }
             }
 
             const newItem = { title, url, category: cat, mediaType, isMature };
-            try {
-              const existing = JSON.parse(localStorage.getItem(LOCAL_PINS_KEY) || "[]");
-              existing.unshift(newItem);
-              localStorage.setItem(LOCAL_PINS_KEY, JSON.stringify(existing.slice(0, 20)));
-            } catch {}
+            if (url && !url.startsWith("blob:")) {
+              try {
+                const existing = JSON.parse(localStorage.getItem(LOCAL_PINS_KEY) || "[]");
+                existing.unshift(newItem);
+                localStorage.setItem(LOCAL_PINS_KEY, JSON.stringify(existing.slice(0, 16)));
+              } catch {}
+            }
 
             renderUserPin(newItem);
             uploadForm.reset();
             uploadStudio.hidden = true;
-            window.cuteNotice?.(`Published "${title}" to ${CATEGORY_LABELS[cat] || "Gallery"}! ✨`);
+            window.cuteNotice?.(
+              isMature
+                ? `Published "${title}" to 18+ Restricted Vault! 🔞`
+                : `Published "${title}" to User Uploads at the top! ✨`
+            );
           } catch (err) {
             window.cuteNotice?.(err.message || "Upload failed.", "error");
           } finally {
