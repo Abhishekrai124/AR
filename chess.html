@@ -3,11 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta
-      name="description"
-      content="Play chess and track your progress on Arrai Chess."
-    />
-    <title>Arrai Chess — Play & improve</title>
+    <meta name="description" content="Play real-time chess, challenge AI bots, play online rooms, track Elo ratings, and link your Chess.com stats on ARRAI Chess." />
+    <title>ARRAI Chess — Play, Compete &amp; Master</title>
     <link rel="icon" type="image/svg+xml" href="assets/app-icon.svg" />
     <link rel="alternate icon" href="assets/app-icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="assets/app-icon.svg" />
@@ -19,146 +16,193 @@
     <div class="ambient one"></div>
     <div class="ambient two"></div>
     <header>
-      <a class="brand" href="index.html">ar<span>rai</span>.in <b>✦</b></a
-      ><button
-        class="menu-button"
-        aria-label="Open navigation"
-        aria-expanded="false"
-      >
-        ☰
-      </button>
-            <nav>
+      <a class="brand" href="index.html">ar<span>rai</span>.in <b>✦</b></a>
+      <button class="menu-button" aria-label="Open navigation" aria-expanded="false">☰</button>
+      <nav>
         <a href="index.html">Home</a>
-        <a href="stories.html">Stories &amp; Lore</a>
-        <a href="projects.html">Work</a>
-        <a href="music.html">Music</a>
-        <a href="payments.html">Wallet</a>
-        <a href="community.html">Community</a>
-        <a href="about.html">About</a>
-        <a href="contact.html">Contact</a>
-        <a href="auth.html">Login</a>
+        <a href="chess.html" class="active">Chess</a>
       </nav>
     </header>
+
     <main class="chess-wrap">
       <section class="chess-hero">
         <div>
-          <p class="eyebrow">♟ Arrai Chess club</p>
-          <h1>Play. Learn.<br /><em>Get sharper.</em></h1>
+          <p class="eyebrow">♟ ARRAI Chess Arena · Real-Time Engine</p>
+          <h1>Play. Analyze.<br /><em>Dominate the Board.</em></h1>
           <p>
-            Start a game, save your progress and watch your chess journey grow.
+            Full FIDE rules, premoves, adaptive AI bots, live online rooms, auto-calculated Elo ratings, and real Chess.com stat sync—powered by ARRAI.
           </p>
         </div>
         <div class="hero-badge">
-          <span>♟</span><strong>Play with purpose</strong
-          ><small>Friendly games · Personal stats</small>
+          <span>♔</span>
+          <strong>ARRAI Chess Club</strong>
+          <small id="heroRatingBadge">Live Elo · Real-Time Play</small>
         </div>
       </section>
+
       <section class="game-layout">
+        <!-- Left Sidebar: Profile, Modes, Bot/Time, Online Room -->
         <aside class="game-side left-side">
           <div class="mini-card account-card">
-            <p class="eyebrow">Your profile</p>
+            <p class="eyebrow">ARRAI Player</p>
             <div id="guestView">
-              <h3>Ready to play?</h3>
-              <p>
-                Create a free local profile to save your match results on this
-                browser.
-              </p>
-              <button class="small-button" id="showAuth">
-                Create / sign in
-              </button>
+              <h3>Play as Guest</h3>
+              <p>Sign in with Google or ARRAI ID to sync your Elo rating and saved games.</p>
+              <button class="small-button primary-chess-btn" id="showAuth">Sign In / Google ↗</button>
             </div>
             <div id="memberView" hidden>
-              <div class="avatar" id="avatarLetter">A</div>
-              <h3 id="playerName">Player</h3>
-              <p class="online-dot">Saved on this device</p>
+              <div class="chess-player-row">
+                <div class="avatar" id="avatarLetter">A</div>
+                <div>
+                  <h3 id="playerName">Player</h3>
+                  <p class="online-dot">ARRAI Synced</p>
+                </div>
+              </div>
               <button class="text-button" id="signOut">Sign out</button>
             </div>
           </div>
+
           <div class="mini-card">
-            <p class="eyebrow">Game mode</p>
-            <button class="mode active-mode" data-mode="local">
-              ♟ Local 2-player</button
-            ><button class="mode" data-mode="bot">✦ Practice vs bot</button>
-            <p class="mode-note" id="modeNote">
-              Pass the board to play with a friend.
-            </p>
+            <p class="eyebrow">Game Mode</p>
+            <button class="mode active-mode" data-mode="bot">🤖 Practice vs Bot</button>
+            <button class="mode" data-mode="local">👥 Local 2-Player</button>
+            <button class="mode" data-mode="online">🌐 Online Multiplayer</button>
+
+            <div id="botSettings" class="chess-subpanel">
+              <label class="chess-label" for="botLevel">Bot Strength</label>
+              <select id="botLevel" class="chess-select">
+                <option value="600">🌱 Novice (600)</option>
+                <option value="1100" selected>⚡ Tactician (1100)</option>
+                <option value="1600">🧠 Master (1600)</option>
+                <option value="2100">👑 Grandmaster (2100)</option>
+              </select>
+            </div>
+
+            <div id="onlineSettings" class="chess-subpanel" hidden>
+              <label class="chess-label" for="roomCodeInput">Room Code</label>
+              <div class="chess-room-row">
+                <input id="roomCodeInput" class="chess-input" type="text" maxlength="10" placeholder="e.g. AR4821" />
+                <button type="button" class="small-button" id="joinRoomBtn">Join</button>
+              </div>
+              <div class="chess-room-actions">
+                <button type="button" class="small-button primary-chess-btn" id="createRoomBtn">+ Create Room</button>
+                <button type="button" class="text-button" id="copyRoomLinkBtn" hidden>Copy Invite Link</button>
+              </div>
+              <small id="onlineStatusNote" class="mode-note">Create a room and share the link to play live.</small>
+            </div>
+
+            <div class="chess-subpanel">
+              <label class="chess-label" for="timeControl">Time Control</label>
+              <select id="timeControl" class="chess-select">
+                <option value="60|0">⚡ Bullet 1 + 0</option>
+                <option value="180|2" selected>🔥 Blitz 3 + 2</option>
+                <option value="600|0">⏱ Rapid 10 + 0</option>
+                <option value="0|0">∞ Unlimited</option>
+              </select>
+            </div>
+            <p class="mode-note" id="modeNote">Tip: Click a piece while waiting to queue a premove.</p>
           </div>
         </aside>
+
+        <!-- Center: Board & Clocks -->
         <section class="board-panel">
-          <div class="player-bar">
-            <span class="piece-label">♚</span>
-            <div>
-              <strong id="blackName">Black</strong><small>Opponent</small>
+          <div class="player-bar top-bar" id="topPlayerBar">
+            <span class="piece-label" id="topPieceIcon">♚</span>
+            <div class="player-meta">
+              <strong id="topPlayerName">ARRAI Tactician (1100)</strong>
+              <small id="topCaptured" class="captured-strip">—</small>
             </div>
-            <span class="turn-dot" id="blackTurn"></span>
+            <span class="turn-dot" id="topTurnDot"></span>
+            <div class="chess-clock" id="topClock">03:00</div>
           </div>
-          <div
-            id="chessBoard"
-            class="chess-board"
-            aria-label="Chess board"
-          ></div>
-          <div class="player-bar bottom">
-            <span class="piece-label light">♔</span>
-            <div><strong id="whiteName">White</strong><small>You</small></div>
-            <span class="turn-dot" id="whiteTurn"></span>
+
+          <div class="board-stage">
+            <div id="chessBoard" class="chess-board" aria-label="ARRAI Chess Board"></div>
+            <div id="promotionModal" class="promo-modal" hidden>
+              <div class="promo-box">
+                <p>Promote Pawn</p>
+                <div class="promo-choices">
+                  <button type="button" data-promo="q">♕</button>
+                  <button type="button" data-promo="r">♖</button>
+                  <button type="button" data-promo="b">♗</button>
+                  <button type="button" data-promo="n">♘</button>
+                </div>
+              </div>
+            </div>
           </div>
+
+          <div class="player-bar bottom-bar" id="bottomPlayerBar">
+            <span class="piece-label light" id="bottomPieceIcon">♔</span>
+            <div class="player-meta">
+              <strong id="bottomPlayerName">You (800)</strong>
+              <small id="bottomCaptured" class="captured-strip">—</small>
+            </div>
+            <span class="turn-dot" id="bottomTurnDot"></span>
+            <div class="chess-clock" id="bottomClock">03:00</div>
+          </div>
+
           <div class="game-actions">
-            <button class="small-button" id="newGame">↻ New game</button
-            ><button class="text-button" id="flipBoard">⇄ Flip board</button
-            ><button class="text-button" id="copyPgn">Copy PGN</button
-            ><span id="gameMessage">White to move</span>
+            <button type="button" class="small-button primary-chess-btn" id="newGame">↻ New Game</button>
+            <button type="button" class="text-button" id="undoMoveBtn">↩ Undo</button>
+            <button type="button" class="text-button" id="flipBoard">⇄ Flip</button>
+            <button type="button" class="text-button" id="resignBtn">🏳 Resign</button>
+            <button type="button" class="text-button" id="soundToggleBtn">🔊 Sound</button>
+            <button type="button" class="text-button" id="copyPgn">📋 PGN</button>
+            <span id="gameMessage" class="game-status-pill">White to move</span>
           </div>
-          <div class="move-history" aria-live="polite"><p class="eyebrow">Moves</p><ol id="moveHistory"></ol></div>
         </section>
-        <aside class="game-side">
+
+        <!-- Right Sidebar: Elo Stats, Moves, Chess.com Link, Saved Games -->
+        <aside class="game-side right-side">
           <div class="mini-card stats-card">
-            <p class="eyebrow">Performance</p>
-            <h3 id="rating">800</h3>
-            <span class="rating-label">Practice rating</span>
+            <p class="eyebrow">ARRAI Live Rating</p>
+            <div class="rating-row">
+              <h3 id="rating">1000</h3>
+              <span id="ratingDelta" class="rating-delta">Auto-Elo</span>
+            </div>
             <div class="stat-grid">
               <div><b id="wins">0</b><small>Wins</small></div>
+              <div><b id="draws">0</b><small>Draws</small></div>
               <div><b id="losses">0</b><small>Losses</small></div>
-              <div><b id="games">0</b><small>Games</small></div>
             </div>
           </div>
+
+          <div class="mini-card moves-card">
+            <div class="moves-head">
+              <p class="eyebrow">Move Sheet</p>
+              <small id="moveCountBadge">0 moves</small>
+            </div>
+            <ol id="moveHistory" class="move-history-list" aria-live="polite"></ol>
+          </div>
+
           <div class="mini-card">
-            <p class="eyebrow">Connections</p>
-            <button class="connect-button" id="googleConnect">
-              <span>G</span> Connect Google</button
-            ><button class="connect-button" id="chessConnect">
-              <span>♟</span> Link Chess.com
+            <p class="eyebrow">Link Chess.com Stats</p>
+            <div class="chess-room-row">
+              <input id="chessComInput" class="chess-input" type="text" placeholder="Chess.com username" />
+              <button type="button" class="small-button" id="chessConnect">Link</button>
+            </div>
+            <div id="chessComStatsBox" class="chesscom-box" hidden></div>
+            <button type="button" class="connect-button" id="googleConnect" style="margin-top:8px;">
+              <span>G</span> Sync with Google Account
             </button>
-            <p class="mode-note">
-              Connections need secure server setup before they can be enabled.
-            </p>
+          </div>
+
+          <div class="mini-card">
+            <p class="eyebrow">Saved Games</p>
+            <div id="savedGamesList" class="saved-games-list">
+              <small class="mode-note">Finished games appear here automatically.</small>
+            </div>
           </div>
         </aside>
       </section>
-      <section class="chess-features">
-        <div>
-          <span>01</span>
-          <h2>Play anywhere</h2>
-          <p>A clean board built for friendly practice sessions.</p>
-        </div>
-        <div>
-          <span>02</span>
-          <h2>Track progress</h2>
-          <p>Your locally saved wins, losses and rating stay visible.</p>
-        </div>
-        <div>
-          <span>03</span>
-          <h2>Connect later</h2>
-          <p>Google and Chess.com integration is ready for secure OAuth.</p>
-        </div>
-      </section>
     </main>
+
     <footer>
       <a class="brand" href="index.html">ar<span>rai</span>.in</a>
       <p>© 2026 Abhishek Rai. All rights reserved.</p>
-      <div>
-        <a href="privacy.html">Privacy</a><a href="privacy.html#terms">Terms</a>
-      </div>
+      <div><a href="privacy.html">Privacy</a><a href="privacy.html#terms">Terms</a></div>
     </footer>
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase.js"></script>
     <script src="script.js"></script>
