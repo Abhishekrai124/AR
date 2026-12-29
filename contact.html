@@ -28,12 +28,22 @@
     </header>
     <main>
       <section class="page-hero wrap">
-        <p class="eyebrow">Contact</p>
-        <h1>Let’s start<br />with hello.</h1>
+        <p class="eyebrow">Connect</p>
+        <h1>Reach the studio<br /><em>or any member.</em></h1>
         <p>
-          Tell us about your idea, project or wild little "what if?". We read
-          every thoughtful note and will reply as soon as we can.
+          Search verified member profiles by username, message users directly, or send an enquiry to the ARRAI desk.
         </p>
+      </section>
+      <section class="wrap" style="margin-bottom: 28px;">
+        <div class="social-card">
+          <p class="eyebrow">Member Directory</p>
+          <h2 style="margin: 4px 0 12px;">Find a User on arrai.in</h2>
+          <form id="contactUserSearchForm" style="display:flex; gap:10px; flex-wrap:wrap;">
+            <input id="contactUserSearchInput" class="social-input" type="search" placeholder="Search by @username or name…" style="flex:1 1 240px;" />
+            <button class="button primary" type="submit">Search Users 🔍</button>
+          </form>
+          <div id="contactUserResults" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin-top:14px;"></div>
+        </div>
       </section>
       <section class="content wrap contact-grid">
         <aside class="contact-detail">

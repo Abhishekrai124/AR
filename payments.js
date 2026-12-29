@@ -5,19 +5,10 @@ const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR
 let currentUser = null;
 let activeRazorpayKey = null;
 
-// Initialize Ledger with Resilient Local Cache
+// Initialize real per-user ledger (synced with Supabase /api/wallet)
 let ledger = {
-  balanceMinor: 250000, // Starts with ₹2,500.00 for instant balance access
-  transactions: [
-    {
-      id: "tx-init-1",
-      type: "income",
-      amount_minor: 250000,
-      category: "Top-up",
-      description: "Initial ARRAI Wallet Balance",
-      created_at: new Date(Date.now() - 3600000 * 24).toISOString(),
-    }
-  ]
+  balanceMinor: 0,
+  transactions: []
 };
 
 // Wallet Identifiers & Modes
@@ -111,18 +102,18 @@ function renderLedger() {
   }
 
   // Render Transaction History List
-  const list = document.querySelector("#transactionList");
+  const list = document.querySelector("#transactionList") || document.querySelector("#walletTransactions");
   if (list) {
     list.replaceChildren();
     if (!ledger.transactions.length) {
-      const empty = document.createElement("li");
+      const empty = document.createElement("p");
       empty.className = "wallet-empty";
       empty.textContent = "No wallet transactions recorded yet.";
       list.append(empty);
     } else {
       const sorted = [...ledger.transactions].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
       sorted.slice(0, 15).forEach((entry) => {
-        const li = document.createElement("li");
+        const li = document.createElement("div");
         li.className = `wallet-tx wallet-tx-${entry.type}`;
 
         const details = document.createElement("div");
@@ -621,31 +612,138 @@ if (entryForm) {
     } else {
       debitWallet(amount, desc, category);
     }
+    if (window.arraiSupabase && currentUser) {
+      window.arraiSupabase.auth.getSession().then(({ data: { session } }) => {
+        if (!session?.access_token) return;
+        fetch("/api/wallet", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+          body: JSON.stringify({ type, amount, category, description: desc, idempotencyKey: crypto.randomUUID() }),
+        }).catch(() => {});
+      }).catch(() => {});
+    }
     entryForm.reset();
   });
 }
 
-// Initialize Wallet with Auth
+// AR Wallet AI Guide
+const walletAiForm = document.querySelector("#walletAiForm");
+const walletAiInput = document.querySelector("#walletAiInput");
+const walletAiReply = document.querySelector("#walletAiReply");
+const walletAiSubmit = document.querySelector("#walletAiSubmit");
+let walletAiHistory = [];
+
+function localWalletSummaryAnswer(question) {
+  const thisMonth = ledger.transactions.filter((entry) => new Date(entry.created_at) >= monthStart());
+  const income = thisMonth.filter((entry) => entry.type === "income").reduce((sum, entry) => sum + entry.amount_minor, 0) / 100;
+  const spending = thisMonth.filter((entry) => entry.type === "expense").reduce((sum, entry) => sum + entry.amount_minor, 0) / 100;
+  const categories = thisMonth.filter((entry) => entry.type === "expense").reduce((acc, entry) => {
+    acc[entry.category] = (acc[entry.category] || 0) + entry.amount_minor / 100;
+    return acc;
+  }, Object.create(null));
+  const top = Object.entries(categories).sort((a, b) => b[1] - a[1])[0];
+  if (/recent|entries|history|last/i.test(question)) {
+    const recent = [...ledger.transactions].slice(0, 3).map((e) => `${e.description} (${e.type === "income" ? "+" : "−"}${money.format(e.amount_minor / 100)})`).join(", ");
+    return recent ? `Recent entries: ${recent}. Recorded balance: ${money.format(ledger.balanceMinor / 100)}.` : "No entries recorded yet.";
+  }
+  if (/category|categories|most|top/i.test(question)) {
+    return top ? `Top spending category this month: ${top[0]} (${money.format(top[1])}). Total spending: ${money.format(spending)}.` : `No expenses recorded this month yet. Current balance: ${money.format(ledger.balanceMinor / 100)}.`;
+  }
+  return `Recorded balance: ${money.format(ledger.balanceMinor / 100)}. This month: ${money.format(income)} income, ${money.format(spending)} expenses (${ledger.transactions.length} entries).`;
+}
+
+async function askWalletGuide(question) {
+  if (!question || !walletAiReply) return;
+  walletAiReply.textContent = "Analyzing your recorded wallet ledger…";
+  if (walletAiSubmit) walletAiSubmit.disabled = true;
+  try {
+    const { data: { session } = {} } = (await window.arraiSupabase?.auth.getSession()) || {};
+    if (session?.access_token) {
+      const response = await fetch("/api/wallet-assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ question, history: walletAiHistory.slice(-8), localSnapshot: ledger }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.answer) {
+        walletAiReply.textContent = data.answer;
+        walletAiHistory = [...walletAiHistory, { role: "user", text: question }, { role: "assistant", text: data.answer }].slice(-8);
+        return;
+      }
+    }
+    const localReply = localWalletSummaryAnswer(question);
+    walletAiReply.textContent = localReply;
+    walletAiHistory = [...walletAiHistory, { role: "user", text: question }, { role: "assistant", text: localReply }].slice(-8);
+  } catch {
+    walletAiReply.textContent = localWalletSummaryAnswer(question);
+  } finally {
+    if (walletAiSubmit) walletAiSubmit.disabled = false;
+  }
+}
+
+document.querySelectorAll(".wallet-ai-prompt").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const q = btn.dataset.walletQuestion || "";
+    if (walletAiInput) walletAiInput.value = q;
+    void askWalletGuide(q);
+  });
+});
+
+walletAiForm?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = walletAiInput?.value.trim() || "";
+  if (q) void askWalletGuide(q);
+});
+
+// Initialize Universal Wallet with Auth & Supabase /api/wallet
+async function syncServerWallet() {
+  if (!window.arraiSupabase || !currentUser) return false;
+  try {
+    const { data: { session } = {} } = await window.arraiSupabase.auth.getSession();
+    if (!session?.access_token) return false;
+    const res = await fetch("/api/wallet", {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    ledger = {
+      balanceMinor: Number(data.balanceMinor) || 0,
+      transactions: Array.isArray(data.transactions) ? data.transactions : [],
+    };
+    saveLocalWallet();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 if (window.arraiAuth) {
   window.arraiAuth
     .then(async ({ isAuthenticated, user }) => {
       if (isAuthenticated && user) {
         currentUser = user;
+        userArraiWalletId = `AR-${String(user.id || "").replace(/-/g, "").slice(0, 8).toUpperCase()}-BL`;
+        const idEl = document.querySelector("#cardWalletId");
+        if (idEl) idEl.textContent = userArraiWalletId;
         const ownerEl = document.querySelector("#walletOwnerText");
         const greetingEl = document.querySelector("#walletGreeting");
         if (ownerEl) ownerEl.textContent = `Logged in as ${user.name || user.email}`;
-        if (greetingEl) greetingEl.textContent = `Welcome, ${user.name || "Explorer"}! Your ARRAI wallet is active. Top up or spend funds anywhere across the site.`;
+        if (greetingEl) greetingEl.textContent = `Welcome, ${user.name || "Member"}! Your personal ARRAI BitLock Universal Wallet is synced.`;
+        const synced = await syncServerWallet();
+        if (!synced) loadLocalWallet();
+        renderLedger();
+        setStatus(synced ? "Your ARRAI Universal Wallet is synced with Supabase. ✦" : "Wallet loaded from local cache.", "success");
+      } else {
+        ledger = { balanceMinor: 0, transactions: [] };
+        renderLedger();
+        setStatus("Sign in to view your personal ARRAI Universal Wallet balance.", "warning");
       }
-      loadLocalWallet();
-      renderLedger();
-      setStatus("Your ARRAI wallet is live and operational. ✦", "success");
     })
     .catch(() => {
-      loadLocalWallet();
+      ledger = { balanceMinor: 0, transactions: [] };
       renderLedger();
-      setStatus("Wallet active in offline/local storage mode. ✦", "success");
+      setStatus("Sign in to access your ARRAI Universal Wallet.", "warning");
     });
 } else {
-  loadLocalWallet();
   renderLedger();
 }

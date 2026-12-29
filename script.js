@@ -491,6 +491,52 @@ const mountOwnerHomePhotoControls = async () => {
 };
 mountOwnerHomePhotoControls();
 
+// Contact page user directory search
+const contactUserForm = document.querySelector("#contactUserSearchForm");
+const contactUserInput = document.querySelector("#contactUserSearchInput");
+const contactUserResults = document.querySelector("#contactUserResults");
+if (contactUserForm && contactUserInput && contactUserResults && window.arraiSupabase) {
+  const esc = (v) => { const d = document.createElement("div"); d.textContent = v || ""; return d.innerHTML; };
+  contactUserForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const q = contactUserInput.value.trim().replace(/^@/, "");
+    if (!q) { contactUserResults.innerHTML = ""; return; }
+    contactUserResults.innerHTML = '<small style="color:var(--muted);">Searching members…</small>';
+    const { data, error } = await window.arraiSupabase
+      .from("profiles")
+      .select("id,username,display_name,bio,avatar_url,privacy")
+      .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`)
+      .limit(9);
+    if (error) {
+      contactUserResults.innerHTML = '<small style="color:#fda4af;">Could not search users right now.</small>';
+      return;
+    }
+    const visible = (data || []).filter((p) => p.privacy !== "private");
+    if (!visible.length) {
+      contactUserResults.innerHTML = '<small style="color:var(--muted);">No public profiles matched that username or name.</small>';
+      return;
+    }
+    contactUserResults.innerHTML = visible.map((p) => {
+      const pic = p.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.display_name || "AR")}&background=38bdf8&color=0f172a&bold=true`;
+      return `
+        <div class="social-card" style="padding:14px; display:grid; gap:8px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <img src="${esc(pic)}" alt="" width="40" height="40" style="border-radius:50%; object-fit:cover;" />
+            <div style="min-width:0;">
+              <strong style="display:block;">${esc(p.display_name)}</strong>
+              <small style="color:var(--sky);">@${esc(p.username)}</small>
+            </div>
+          </div>
+          <p style="margin:0; font-size:0.8rem; color:var(--muted);">${esc(p.bio || "ARRAI member")}</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a class="button" href="profile.html?id=${encodeURIComponent(p.id)}" style="padding:6px 10px; font-size:0.75rem;">View Profile</a>
+            <a class="button primary" href="dm.html?with=${encodeURIComponent(p.id)}" style="padding:6px 10px; font-size:0.75rem;">Message ↗</a>
+          </div>
+        </div>`;
+    }).join("");
+  });
+}
+
 const tooltip = document.createElement("div");
 tooltip.className = "cute-tooltip";
 tooltip.setAttribute("role", "tooltip");

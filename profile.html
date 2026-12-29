@@ -1,5 +1,57 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Profile — arrai.in</title><link rel="stylesheet" href="style.css" /></head>
-<body class="profile-page"><div class="ambient one"></div><div class="ambient two"></div><header><a class="brand" href="index.html">ar<span>rai</span>.in <b>✦</b></a><button class="menu-button" aria-label="Open navigation" aria-expanded="false">☰</button><nav><a href="index.html">Home</a><a href="community.html">Community</a><a href="/dm">DM</a><a href="contact.html">Contact</a><a href="auth.html">Login / Register</a></nav></header>
-<main class="profile-page-wrap"><p id="profilePageStatus" class="community-status">Finding this person’s little corner…</p><section id="profilePage" class="profile-page-card" hidden></section><section id="profilePageLogin" class="social-card dm-login" hidden><p class="eyebrow">A private little world</p><h2>Sign in to see community profiles.</h2><p>That keeps every member’s space friendly and intentional.</p><a href="auth.html" class="button primary">Login / Register <b>↗</b></a></section></main>
-<footer><a class="brand" href="index.html">ar<span>rai</span>.in</a><p>© 2026 Abhishek Rai. All rights reserved.</p><div><a href="mailto:abhishekrai6897@gmail.com?subject=Profile%20Inquiry">support@arrai.in</a></div></footer><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase.js"></script><script src="script.js"></script><script src="profile.js"></script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Profile — arrai.in</title>
+    <link rel="icon" type="image/svg+xml" href="assets/app-icon.svg" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="profile-page">
+    <div class="ambient one"></div>
+    <div class="ambient two"></div>
+    <header>
+      <a class="brand" href="index.html">ar<span>rai</span>.in <b>✦</b></a>
+      <button class="menu-button" aria-label="Open navigation" aria-expanded="false">☰</button>
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="community.html">Community</a>
+        <a href="payments.html">Wallet</a>
+        <a href="dm.html">DM</a>
+        <a href="contact.html">Contact</a>
+        <a href="auth.html">Login</a>
+      </nav>
+    </header>
+    <main class="profile-page-wrap">
+      <section class="social-card" style="margin-bottom: 20px;">
+        <form id="profileSearchForm" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <input id="profileSearchInput" class="social-input" type="search" placeholder="Search member by @username or name…" style="flex:1 1 240px;" />
+          <button class="button primary" type="submit">Find Profile 🔍</button>
+        </form>
+        <div id="profileSearchResults" style="display:grid; gap:10px; margin-top:12px;"></div>
+      </section>
+
+      <p id="profilePageStatus" class="community-status">Loading profile…</p>
+      <section id="profilePage" class="profile-page-card" hidden></section>
+      <section id="profilePageLogin" class="social-card dm-login" hidden>
+        <p class="eyebrow">ARRAI Identity</p>
+        <h2>Sign in to view or customize your profile.</h2>
+        <p>Create your unique @username, manage your bio, link social accounts, and access your universal wallet.</p>
+        <a href="auth.html" class="button primary">Sign In / Register <b>↗</b></a>
+      </section>
+    </main>
+    <footer>
+      <a class="brand" href="index.html">ar<span>rai</span>.in</a>
+      <p>© 2026 Abhishek Rai. All rights reserved.</p>
+      <div style="display:flex; gap:12px; flex-wrap:wrap;">
+        <a href="mailto:abhishekrai6897@gmail.com?subject=Profile%20Inquiry">Support</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="privacy.html#terms">Terms</a>
+      </div>
+    </footer>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js"></script>
+    <script src="script.js"></script>
+    <script src="profile.js"></script>
+  </body>
+</html>
