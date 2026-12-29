@@ -1162,6 +1162,39 @@ window.arraiAuth?.then(({ isAuthenticated, user }) => {
   window.addEventListener("pagehide", () => window.arraiSupabase.removeChannel(channel), { once: true });
 }).catch((error) => console.error("Could not start site notifications:", error));
 
+// Custom Wallpaper Engine (Set from Gallery)
+(() => {
+  const WALL_KEY = "arrai-custom-wallpaper";
+  const applyWallpaper = (url) => {
+    let layer = document.getElementById("arraiCustomWallpaper");
+    if (!url) {
+      if (layer) layer.remove();
+      document.body.classList.remove("has-custom-wallpaper");
+      return;
+    }
+    if (!layer) {
+      layer = document.createElement("div");
+      layer.id = "arraiCustomWallpaper";
+      layer.className = "arrai-custom-wallpaper";
+      layer.setAttribute("aria-hidden", "true");
+      document.body.prepend(layer);
+    }
+    layer.style.backgroundImage = `url("${url}")`;
+    document.body.classList.add("has-custom-wallpaper");
+  };
+  window.arraiSetWallpaper = (url) => {
+    try {
+      if (url) localStorage.setItem(WALL_KEY, url);
+      else localStorage.removeItem(WALL_KEY);
+    } catch {}
+    applyWallpaper(url);
+  };
+  try {
+    const saved = localStorage.getItem(WALL_KEY);
+    if (saved) applyWallpaper(saved);
+  } catch {}
+})();
+
 // Gentle site-wide Winter Snowfall ("Barf")
 (() => {
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;

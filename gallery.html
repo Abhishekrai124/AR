@@ -47,12 +47,208 @@
             <button type="button" class="gallery-filter-btn" data-filter="cyber">🌆 Cyber &amp; Neon</button>
             <button type="button" class="gallery-filter-btn" data-filter="minimal">⚙ Minimal &amp; Mecha</button>
             <button type="button" class="gallery-filter-btn" data-filter="concept">🖥 404 Concepts</button>
+            <button type="button" class="gallery-filter-btn" id="resetWallpaperBtn" style="margin-left:auto; border-color:rgba(249,168,212,0.4); color:#fbcfe8;">↺ Reset Site Wallpaper</button>
           </div>
         </div>
       </section>
 
       <section class="wrap" style="padding: 40px 0 84px;">
         <div class="masonry-grid" id="masonryGrid">
+          <article class="masonry-pin" data-category="nature">
+            <img src="assets/wall-sakura-koi.jpg" alt="Sakura petals and Koi fish pond" loading="lazy" />
+            <div class="pin-overlay">
+              <span class="pin-tag">Nature &amp; Worlds</span>
+              <h3>Sakura Koi Pond</h3>
+              <div class="pin-actions">
+                <button type="button" class="pin-btn pin-view-btn">Expand ↗</button>
+                <button type="button" class="pin-btn pin-wall-btn" data-wall="assets/wall-sakura-koi.jpg">Set BG ✨</button>
+                <a href="assets/wall-sakura-koi.jpg" download class="pin-btn">Save ↓</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="masonry-pin" data-category="nature">
+            <img src="assets/wall-sunlit-garden.jpg" alt="Sunlit morning flower garden" loading="lazy" />
+            <div class="pin-overlay">
+              <span class="pin-tag">Nature &amp; Worlds</span>
+              <h3>Sunlit Secret Garden</h3>
+              <div class="pin-actions">
+                <button type="button" class="pin-btn pin-view-btn">Expand ↗</button>
+                <button type="button" class="pin-btn pin-wall-btn" data-wall="assets/wall-sunlit-garden.jpg">Set BG ✨</button>
+                <a href="assets/wall-sunlit-garden.jpg" download class="pin-btn">Save ↓</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="masonry-pin" data-category="minimal">
+            <img src="assets/wall-moonlit-castle.jpg" alt="Minimalist crescent moon castle" loading="lazy" />
+            <div class="pin-overlay">
+              <span class="pin-tag">Minimal &amp; Mecha</span>
+              <h3>Crescent Keep</h3>
+              <div class="pin-actions">
+                <button type="button" class="pin-btn pin-view-btn">Expand ↗</button>
+                <button type="button" class="pin-btn pin-wall-btn" data-wall="assets/wall-moonlit-castle.jpg">Set BG ✨</button>
+                <a href="assets/wall-moonlit-castle.jpg" download class="pin-btn">Save ↓</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="masonry-pin" data-category="cyber">
+            <img src="assets/wall-hk-neon.jpg" alt="Hong Kong neon street signs at night" loading="lazy" />
+            <div class="pin-overlay">
+              <span class="pin-tag">Cyber &amp; Neon</span>
+              <h3>Neon Night Alley</h3>
+              <div class="pin-actions">
+                <button type="button" class="pin-btn pin-view-btn">Expand ↗</button>
+                <button type="button" class="pin-btn pin-wall-btn" data-wall="assets/wall-hk-neon.jpg">Set BG ✨</button>
+                <a href="assets/wall-hk-neon.jpg" download class="pin-btn">Save ↓</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="masonry-pin" data-category="nature">
+            <img src="assets/wall-coastal-highway.jpg" alt="Winding coastal highway" loading="lazy" />
+            <div class="pin-overlay">
+              <span class="pin-tag">Nature &amp; Worlds</span>
+              <h3>Pacific Horizon Road</h3>
+              <div class="pin-actions">
+                <button type="button" class="pin-btn pin-view-btn">Expand ↗</button>
+                <button type="button" class="pin-btn pin-wall-btn" data-wall="assets/wall-coastal-highway.jpg">Set BG ✨</button>
+                <a href="assets/wall-coastal-highway.jpg" download class="pin-btn">Save ↓</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="masonry-pin" data-category="nature">
+            <img src="assets/wall-misty-pines.jpg" alt="Misty pine forest road" loading="lazy" />
+            <div class="pin-overlay">
+              <span class="pin-tag">Nature &amp; Worlds</span>
+              <h3>Misty Pine Trail</h3>
+              <div class="pin-actions">
+                <button type="button" class="pin-btn pin-view-btn">Expand ↗</button>
+                <button type="button" class="pin-btn pin-wall-btn" data-wall="assets/wall-misty-pines.jpg">Set BG ✨</button>
+                <a href="assets/wall-misty-pines.jpg" download class="pin-btn">Save ↓</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="masonry-pin" data-category="anime">
+            <img src="assets/wall-kite-horizon.jpg" alt="Girl flying kite by the ocean" loading="lazy" />
+            <div class="pin-overlay">
+              <span class="pin-tag">Anime Art</span>
+              <h3>Skyline Kite &amp; Sea</h3>
+              <div class="pin-actions">
+                <button type="button" class="pin-btn pin-view-btn">Expand ↗</button>
+                <button type="button" class="pin-btn pin-wall-btn" data-wall="assets/wall-kite-horizon.jpg">Set BG ✨</button>
+                <a href="assets/wall-kite-horizon.jpg" download class="pin-btn">Save ↓</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="masonry-pin" data-category="anime">
+            <img src="assets/wall-lantern-balcony.jpg" alt="Anime girl watching glowing sky lanterns" loading="lazy" />
+            <div class="pin-overlay">
+              <span class="pin-tag">Anime Art</span>
+              <h3>Floating Lanterns Dusk</h3>
+              <div class="pin-actions">
+                <button type="button" class="pin-btn pin-view-btn">Expand ↗</button>
+                <button type="button" class="pin-btn pin-wall-btn" data-wall="assets/wall-lantern-balcony.jpg">Set BG ✨</button>
+                <a href="assets/wall-lantern-balcony.jpg" download class="pin-btn">Save ↓</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="masonry-pin" data-category="anime">
+            <img src="assets/anime-virtual-glasses.jpg" alt="Anime girl with red glasses and hoodie" loading="lazy" />
+            <div class="pin-overlay">
+              <span class="pin-tag">Anime Art</span>
+              <h3>Virtua(lr)eal Glasses</h3>
+              <div class="pin-actions">
+                <button type="button" class="pin-btn pin-view-btn">Expand ↗</button>
+                <button type="button" class="pin-btn pin-wall-btn" data-wall="assets/anime-virtual-glasses.jpg">Set BG ✨</button>
+                <a href="assets/anime-virtual-glasses.jpg" download class="pin-btn">Save ↓</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="masonry-pin" data-category="anime">
+            <img src="assets/anime-pastel-neko.jpg" alt="Pastel neko anime character" loading="lazy" />
+            <div class="pin-overlay">
+              <span class="pin-tag">Anime Art</span>
+              <h3>Pastel Neko Wink</h3>
+              <div class="pin-actions">
+                <button type="button" class="pin-btn pin-view-btn">Expand ↗</button>
+                <button type="button" class="pin-btn pin-wall-btn" data-wall="assets/anime-pastel-neko.jpg">Set BG ✨</button>
+                <a href="assets/anime-pastel-neko.jpg" download class="pin-btn">Save ↓</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="masonry-pin" data-category="anime">
+            <img src="assets/anime-windows-chan.jpg" alt="Windows-chan anime mascot" loading="lazy" />
+            <div class="pin-overlay">
+              <span class="pin-tag">Anime Art</span>
+              <h3>Win-chan Classic</h3>
+              <div class="pin-actions">
+                <button type="button" class="pin-btn pin-view-btn">Expand ↗</button>
+                <button type="button" class="pin-btn pin-wall-btn" data-wall="assets/anime-windows-chan.jpg">Set BG ✨</button>
+                <a href="assets/anime-windows-chan.jpg" download class="pin-btn">Save ↓</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="masonry-pin" data-category="minimal">
+            <img src="assets/anime-misa-gothic.jpg" alt="Monochrome gothic anime sketch" loading="lazy" />
+            <div class="pin-overlay">
+              <span class="pin-tag">Minimal &amp; Mecha</span>
+              <h3>Gothic Monochrome</h3>
+              <div class="pin-actions">
+                <button type="button" class="pin-btn pin-view-btn">Expand ↗</button>
+                <button type="button" class="pin-btn pin-wall-btn" data-wall="assets/anime-misa-gothic.jpg">Set BG ✨</button>
+                <a href="assets/anime-misa-gothic.jpg" download class="pin-btn">Save ↓</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="masonry-pin" data-category="anime">
+            <img src="assets/wall-guitar-portrait.jpg" alt="Acoustic guitar floral blindfold portrait" loading="lazy" />
+            <div class="pin-overlay">
+              <span class="pin-tag">Anime Art</span>
+              <h3>Acoustic Crimson</h3>
+              <div class="pin-actions">
+                <button type="button" class="pin-btn pin-view-btn">Expand ↗</button>
+                <button type="button" class="pin-btn pin-wall-btn" data-wall="assets/wall-guitar-portrait.jpg">Set BG ✨</button>
+                <a href="assets/wall-guitar-portrait.jpg" download class="pin-btn">Save ↓</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="masonry-pin" data-category="cyber">
+            <img src="assets/anime-cookie-hoodie.jpg" alt="Neon gradient hoodie anime character" loading="lazy" />
+            <div class="pin-overlay">
+              <span class="pin-tag">Cyber &amp; Neon</span>
+              <h3>Neon Cookie Hoodie</h3>
+              <div class="pin-actions">
+                <button type="button" class="pin-btn pin-view-btn">Expand ↗</button>
+                <button type="button" class="pin-btn pin-wall-btn" data-wall="assets/anime-cookie-hoodie.jpg">Set BG ✨</button>
+                <a href="assets/anime-cookie-hoodie.jpg" download class="pin-btn">Save ↓</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="masonry-pin" data-category="anime">
+            <img src="assets/anime-navy-chibi.jpg" alt="Cute shy chibi anime character" loading="lazy" />
+            <div class="pin-overlay">
+              <span class="pin-tag">Anime Art</span>
+              <h3>Shy Ribbon Chibi</h3>
+              <div class="pin-actions">
+                <button type="button" class="pin-btn pin-view-btn">Expand ↗</button>
+                <button type="button" class="pin-btn pin-wall-btn" data-wall="assets/anime-navy-chibi.jpg">Set BG ✨</button>
+                <a href="assets/anime-navy-chibi.jpg" download class="pin-btn">Save ↓</a>
+              </div>
+            </div>
+          </article>
+
           <article class="masonry-pin" data-category="anime">
             <img src="assets/wall-miku-studio.jpg" alt="Lo-fi anime music studio at night" loading="lazy" />
             <div class="pin-overlay">
@@ -372,7 +568,10 @@
       <img id="pinLightboxImg" src="" alt="" />
       <div class="pin-lightbox-bar">
         <strong id="pinLightboxTitle"></strong>
-        <a id="pinLightboxDownload" href="" download class="button primary">Download Image ↓</a>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" id="pinLightboxSetWall" class="button">Set as Wallpaper ✨</button>
+          <a id="pinLightboxDownload" href="" download class="button primary">Download Image ↓</a>
+        </div>
       </div>
     </div>
 
@@ -397,7 +596,30 @@
         const lbImg = document.getElementById("pinLightboxImg");
         const lbTitle = document.getElementById("pinLightboxTitle");
         const lbDownload = document.getElementById("pinLightboxDownload");
+        const lbSetWall = document.getElementById("pinLightboxSetWall");
         const lbClose = document.getElementById("pinLightboxClose");
+        const resetWallBtn = document.getElementById("resetWallpaperBtn");
+
+        const setSiteWallpaper = (src) => {
+          window.arraiSetWallpaper?.(src);
+          window.cuteNotice?.("Wallpaper applied across arrai.in! ✨");
+        };
+
+        document.querySelectorAll(".pin-wall-btn").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            setSiteWallpaper(btn.dataset.wall);
+          });
+        });
+
+        resetWallBtn?.addEventListener("click", () => {
+          window.arraiSetWallpaper?.("");
+          window.cuteNotice?.("Default nature theme restored.");
+        });
+
+        lbSetWall?.addEventListener("click", () => {
+          if (lbImg.getAttribute("src")) setSiteWallpaper(lbImg.getAttribute("src"));
+        });
 
         filterBtns.forEach((btn) => {
           btn.addEventListener("click", () => {
