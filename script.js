@@ -418,14 +418,31 @@ const mountOwnerHomePhotoControls = async () => {
     const googleAvatar = auth.user?.avatarUrl || "";
     const customLocked = localStorage.getItem("arrai-owner-custom-photo") === "1";
 
+    const saveHeroImage = async (imageUrl) => {
+      const { data: sessionData } = await window.arraiSupabase.auth.getSession();
+      const token = sessionData?.session?.access_token;
+      if (!token) throw new Error("Please sign in again to save your homepage photo.");
+      const res = await fetch("/api/owner", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          action: "update-site-settings",
+          hero_image_url: imageUrl,
+        }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(payload.error || `Could not save homepage photo (${res.status}).`);
+    };
+
     // Auto-switch homepage photo to Google profile photo on owner sign-in unless custom-locked
     if (googleAvatar && !customLocked) {
       const currentSrc = pic.getAttribute("src") || "";
       if (!currentSrc || currentSrc.includes("assets/founder.jpg")) {
         pic.src = googleAvatar;
-        await window.arraiSupabase
-          .from("site_settings")
-          .upsert({ id: "global", hero_image_url: googleAvatar, founder_profile_id: auth.user.id }, { onConflict: "id" });
+        await saveHeroImage(googleAvatar).catch(() => {});
       }
     }
 
@@ -456,16 +473,13 @@ const mountOwnerHomePhotoControls = async () => {
       uploadBtn.textContent = "Uploading…";
       try {
         const ext = (file.name.split(".").pop() || "jpg").replace(/[^a-z0-9]/gi, "").toLowerCase() || "jpg";
-        const path = `owner/hero-${Date.now()}.${ext}`;
+        const path = `${auth.user.id}/hero-${Date.now()}.${ext}`;
         const { error: upErr } = await window.arraiSupabase.storage.from("avatars").upload(path, file, { upsert: true });
         if (upErr) throw upErr;
         const { data: pub } = window.arraiSupabase.storage.from("avatars").getPublicUrl(path);
         const publicUrl = pub?.publicUrl;
         if (!publicUrl) throw new Error("Could not resolve public photo URL.");
-        const { error: saveErr } = await window.arraiSupabase
-          .from("site_settings")
-          .upsert({ id: "global", hero_image_url: publicUrl, founder_profile_id: auth.user.id }, { onConflict: "id" });
-        if (saveErr) throw saveErr;
+        await saveHeroImage(publicUrl);
         pic.src = publicUrl;
         try { localStorage.setItem("arrai-owner-custom-photo", "1"); } catch {}
         window.cuteNotice?.("Homepage photo updated!");
@@ -482,10 +496,7 @@ const mountOwnerHomePhotoControls = async () => {
       if (!googleAvatar) return;
       googleBtn.disabled = true;
       try {
-        const { error } = await window.arraiSupabase
-          .from("site_settings")
-          .upsert({ id: "global", hero_image_url: googleAvatar, founder_profile_id: auth.user.id }, { onConflict: "id" });
-        if (error) throw error;
+        await saveHeroImage(googleAvatar);
         pic.src = googleAvatar;
         try { localStorage.removeItem("arrai-owner-custom-photo"); } catch {}
         window.cuteNotice?.("Synced homepage photo with your Google account!");
