@@ -1563,8 +1563,8 @@ const applyMasterProfileToForms = (profile) => {
             <img id="bubbleProfileAvatar" src="assets/anime-hoodie-cat.jpg" alt="Profile" />
           </span>
           <div style="min-width:0;">
-            <b id="bubbleProfileName">Sign In / Profile</b>
-            <small id="bubbleProfileHandle">Tap to Sign In → Open Profile ↗</small>
+            <b id="bubbleProfileName">Sign In</b>
+            <small id="bubbleProfileHandle">Continue with Google or ARRAI ID ↗</small>
           </div>
         </a>
         <button type="button" class="anime-bubble-cam-btn" id="bubbleChangePhotoBtn" hidden title="Change Profile Photo">📷</button>
@@ -1733,12 +1733,12 @@ const applyMasterProfileToForms = (profile) => {
 
     if (!profile) {
       if (linkEl) linkEl.href = "auth.html?next=profile";
-      if (nameEl) nameEl.textContent = "Sign In / Profile";
-      if (handleEl) handleEl.textContent = "Tap to Sign In → Open Profile ↗";
+      if (nameEl) nameEl.textContent = "Sign In";
+      if (handleEl) handleEl.textContent = "Continue with Google or ARRAI ID ↗";
       if (avatarEl) avatarEl.src = "assets/anime-hoodie-cat.jpg";
       if (trigAvatar) trigAvatar.src = "assets/anime-hoodie-cat.jpg";
-      if (trigTitle) trigTitle.textContent = "ARRAI Menu ✦";
-      if (trigSub) trigSub.textContent = "Tap for Bubbles";
+      if (trigTitle) trigTitle.textContent = "Sign In";
+      if (trigSub) trigSub.textContent = "Menu";
       if (ownerPill) ownerPill.hidden = true;
       if (camBtn) camBtn.hidden = true;
       if (bubbleLogoutBtn) bubbleLogoutBtn.hidden = true;
@@ -1762,8 +1762,8 @@ const applyMasterProfileToForms = (profile) => {
     if (handleEl) handleEl.textContent = `@${profile.username}${arraiId ? ` · ${arraiId}` : ""} ↗`;
     if (avatarEl) avatarEl.src = profile.avatarUrl;
     if (trigAvatar) trigAvatar.src = profile.avatarUrl;
-    if (trigTitle) trigTitle.textContent = profile.displayName;
-    if (trigSub) trigSub.textContent = `@${profile.username} · Menu ✦`;
+    if (trigTitle) trigTitle.textContent = (profile.displayName || "Member").split(" ")[0].slice(0, 14);
+    if (trigSub) trigSub.textContent = `@${profile.username}`;
     if (ownerPill) ownerPill.hidden = (profile.email || "").toLowerCase() !== ownerEmail;
   };
 
