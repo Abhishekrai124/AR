@@ -1039,70 +1039,71 @@ try {
 const notificationSettingKey = "arrai-notifications-enabled";
 const notificationPromptDoneKey = "arrai-notif-prompt-done";
 const customNotifToneKey = "arrai-custom-notif-tone";
-const notificationsEnabled = () => localStorage.getItem(notificationSettingKey) === "true" && window.Notification?.permission === "granted";
+const notificationsEnabled = () => window.Notification?.permission === "granted" && localStorage.getItem(notificationSettingKey) !== "false";
 
-// Built-in Web Audio Notification Tone & Call Ringtone (zero external dependencies)
+// Custom ARRAI Notification Sound (/assets/arrai-notif.mp3) for Messages, Calls & Popups
 (() => {
   let ctx = null;
-  let callTimer = null;
+  let activeCallAudio = null;
+  let preloadedAudio = null;
+  const NOTIF_SRC = "/assets/arrai-notif.mp3";
+
   const ensureCtx = () => {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
     if (!ctx) ctx = new AudioCtx();
     if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    if (!preloadedAudio) {
+      preloadedAudio = new Audio(NOTIF_SRC);
+      preloadedAudio.preload = "auto";
+    }
     return ctx;
   };
   ["pointerdown", "keydown"].forEach((ev) => window.addEventListener(ev, ensureCtx, { once: true, passive: true }));
 
-  const beep = (freq, startOffset, duration, gainVal = 0.12, type = "sine") => {
+  const fallbackBeep = () => {
     const ac = ensureCtx();
     if (!ac) return;
-    const t = ac.currentTime + startOffset;
+    const t = ac.currentTime;
     const osc = ac.createOscillator();
     const gain = ac.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, t);
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(gainVal, t + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, t);
+    osc.frequency.setValueAtTime(1318.5, t + 0.1);
+    gain.gain.setValueAtTime(0.09, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
     osc.connect(gain);
     gain.connect(ac.destination);
     osc.start(t);
-    osc.stop(t + duration + 0.02);
+    osc.stop(t + 0.3);
   };
 
   window.arraiStopTone = () => {
-    if (callTimer) {
-      clearInterval(callTimer);
-      callTimer = null;
+    if (activeCallAudio) {
+      try { activeCallAudio.pause(); activeCallAudio.currentTime = 0; } catch {}
+      activeCallAudio = null;
     }
   };
 
   window.arraiPlayTone = (kind = "message") => {
     try {
-      const customUrl = localStorage.getItem(customNotifToneKey);
-      if (customUrl && kind !== "call") {
-        const audio = new Audio(customUrl);
-        audio.volume = 0.7;
-        audio.play().catch(() => {});
-        return;
-      }
+      const src = localStorage.getItem(customNotifToneKey) || NOTIF_SRC;
       if (kind === "call") {
         window.arraiStopTone();
-        const ringOnce = () => {
-          beep(784, 0, 0.22, 0.14, "triangle");
-          beep(1046.5, 0.24, 0.28, 0.14, "triangle");
-        };
-        ringOnce();
-        callTimer = setInterval(ringOnce, 1800);
-        setTimeout(() => window.arraiStopTone(), 25000);
-      } else if (kind === "notify") {
-        beep(987.77, 0, 0.18, 0.1, "sine");
+        const audio = new Audio(src);
+        audio.loop = true;
+        audio.volume = 0.85;
+        activeCallAudio = audio;
+        audio.play().catch(fallbackBeep);
+        setTimeout(() => window.arraiStopTone(), 28000);
       } else {
-        beep(880, 0, 0.14, 0.11, "sine");
-        beep(1318.5, 0.12, 0.22, 0.11, "sine");
+        const audio = new Audio(src);
+        audio.volume = 0.8;
+        audio.play().catch(fallbackBeep);
       }
-    } catch {}
+    } catch {
+      fallbackBeep();
+    }
   };
 })();
 
