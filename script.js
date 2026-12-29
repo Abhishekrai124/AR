@@ -219,7 +219,7 @@ const makeAccountLink = (user, profile = {}) => {
   account.append(image, label);
   if (isVerified) {
     const tick = document.createElement("span");
-    tick.className = profile.gold_tick ? "verified gold" : "verified blue";
+    tick.className = "verified blue";
     tick.title = "Verified";
     tick.textContent = "✓";
     account.append(tick);
@@ -527,7 +527,7 @@ if (contactUserForm && contactUserInput && contactUserResults && window.arraiSup
     }
     contactUserResults.innerHTML = visible.map((p) => {
       const pic = p.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.display_name || "AR")}&background=38bdf8&color=0f172a&bold=true`;
-      const tick = p.gold_tick ? '<span class="verified gold" title="Verified">✓</span>' : ((p.blue_tick || p.community_role === "owner") ? '<span class="verified blue" title="Verified">✓</span>' : "");
+      const tick = (p.blue_tick || p.gold_tick || p.community_role === "owner") ? '<span class="verified blue" title="Verified">✓</span>' : "";
       return `
         <div class="social-card" style="padding:14px; display:grid; gap:8px;">
           <div style="display:flex; align-items:center; gap:10px;">
@@ -1323,13 +1323,23 @@ const applyMasterProfileToForms = (profile) => {
       <div class="anime-bubble-grid">
         <a class="anime-bubble-pill" href="index.html">🏠 Home</a>
         <a class="anime-bubble-pill" href="esewa.html">🏛 E-Sewa</a>
+        <a class="anime-bubble-pill" href="track.html">📋 Track</a>
         <a class="anime-bubble-pill" href="gallery.html">🎴 Pinboard</a>
         <a class="anime-bubble-pill" href="stories.html">📖 Stories</a>
+        <a class="anime-bubble-pill" href="book.html">📚 Book Reader</a>
+        <a class="anime-bubble-pill" href="music.html">🎵 Music</a>
         <a class="anime-bubble-pill" href="payments.html">💳 Wallet</a>
+        <a class="anime-bubble-pill" href="netbanking.html">🏦 NetBanking</a>
         <a class="anime-bubble-pill" href="detective.html">🔍 Detective</a>
+        <a class="anime-bubble-pill" href="browser.html">🌐 Browser</a>
+        <a class="anime-bubble-pill" href="chess.html">♟ Chess</a>
         <a class="anime-bubble-pill" href="community.html">💬 Community</a>
-        <a class="anime-bubble-pill" href="contact.html">✉️ Contact</a>
+        <a class="anime-bubble-pill" href="dm.html">✉ DM</a>
+        <a class="anime-bubble-pill" href="projects.html">💼 Work</a>
+        <a class="anime-bubble-pill" href="about.html">ℹ About</a>
+        <a class="anime-bubble-pill" href="contact.html">📞 Contact</a>
         <a class="anime-bubble-pill" href="profile.html">👤 Profile</a>
+        <a class="anime-bubble-pill" href="owner.html" id="bubbleOwnerPill" hidden style="border-color:rgba(253,230,138,0.45); color:#fde68a;">👑 Owner Studio</a>
       </div>
       <div class="anime-bubble-settings">
         <button type="button" class="anime-bubble-setting-btn" id="bubbleSakuraToggle">🌸 Sakura: ON</button>
@@ -1339,10 +1349,10 @@ const applyMasterProfileToForms = (profile) => {
       </div>
     </div>
     <button type="button" class="anime-companion-btn" id="arraiBubbleTrigger" aria-expanded="false" aria-label="Open ARRAI Quick Bubble Menu">
-      <img class="anime-companion-avatar" src="assets/anime-hoodie-cat.jpg" alt="ARRAI Menu Mascot" />
+      <img class="anime-companion-avatar" id="arraiTriggerAvatar" src="assets/anime-hoodie-cat.jpg" alt="ARRAI Menu Mascot" />
       <div class="anime-companion-meta">
-        <b>ARRAI Menu ✦</b>
-        <small>Tap for Bubbles</small>
+        <b id="arraiTriggerTitle">ARRAI Menu ✦</b>
+        <small id="arraiTriggerSub">Tap for Bubbles</small>
       </div>
     </button>
   `;
@@ -1354,6 +1364,70 @@ const applyMasterProfileToForms = (profile) => {
   const snowBtn = wrap.querySelector("#bubbleSnowToggle");
   const xmasBtn = wrap.querySelector("#bubbleXmasToggle");
   const resetBgBtn = wrap.querySelector("#bubbleResetBg");
+
+  const renderBubbleUser = (profile) => {
+    const linkEl = wrap.querySelector("#bubbleMasterProfile");
+    const nameEl = wrap.querySelector("#bubbleProfileName");
+    const handleEl = wrap.querySelector("#bubbleProfileHandle");
+    const avatarEl = wrap.querySelector("#bubbleProfileAvatar");
+    const trigAvatar = wrap.querySelector("#arraiTriggerAvatar");
+    const trigTitle = wrap.querySelector("#arraiTriggerTitle");
+    const trigSub = wrap.querySelector("#arraiTriggerSub");
+    const ownerPill = wrap.querySelector("#bubbleOwnerPill");
+
+    if (!profile) {
+      if (linkEl) linkEl.href = "auth.html";
+      if (nameEl) nameEl.textContent = "Guest Explorer";
+      if (handleEl) handleEl.textContent = "Tap to Sign In / Create Profile ↗";
+      if (avatarEl) avatarEl.src = "assets/anime-hoodie-cat.jpg";
+      if (trigAvatar) trigAvatar.src = "assets/anime-hoodie-cat.jpg";
+      if (trigTitle) trigTitle.textContent = "ARRAI Menu ✦";
+      if (trigSub) trigSub.textContent = "Tap for Bubbles";
+      if (ownerPill) ownerPill.hidden = true;
+      return;
+    }
+
+    if (linkEl) linkEl.href = "profile.html";
+    if (nameEl) {
+      nameEl.textContent = profile.displayName;
+      if (profile.blueTick || profile.goldTick) {
+        const tick = document.createElement("span");
+        tick.className = "verified blue";
+        tick.title = "Verified";
+        tick.textContent = "✓";
+        nameEl.append(tick);
+      }
+    }
+    if (handleEl) handleEl.textContent = `@${profile.username} · Master Profile ↗`;
+    if (avatarEl) avatarEl.src = profile.avatarUrl;
+    if (trigAvatar) trigAvatar.src = profile.avatarUrl;
+    if (trigTitle) trigTitle.textContent = profile.displayName;
+    if (trigSub) trigSub.textContent = `@${profile.username} · Menu ✦`;
+    if (ownerPill) ownerPill.hidden = (profile.email || "").toLowerCase() !== ownerEmail;
+  };
+
+  // Immediately hydrate from localStorage so signed-in users never see "Guest Explorer" flash
+  try {
+    const cachedMaster = JSON.parse(localStorage.getItem("arrai_master_profile") || "null");
+    const cachedUser = JSON.parse(localStorage.getItem("arrai_current_user") || "null");
+    if (cachedMaster?.id) {
+      window.arraiMasterProfile = cachedMaster;
+      renderBubbleUser(cachedMaster);
+      applyMasterProfileToForms(cachedMaster);
+    } else if (cachedUser?.id) {
+      const quickProfile = {
+        id: cachedUser.id,
+        email: cachedUser.email || "",
+        displayName: cachedUser.name || cachedUser.email?.split("@")[0] || "Member",
+        username: cachedUser.email?.split("@")[0] || "member",
+        avatarUrl: cachedUser.avatarUrl || avatarFallback(cachedUser.name),
+        blueTick: (cachedUser.email || "").toLowerCase() === ownerEmail,
+        goldTick: false,
+      };
+      renderBubbleUser(quickProfile);
+      applyMasterProfileToForms(quickProfile);
+    }
+  } catch {}
 
   const syncSettingsUI = () => {
     const sakuraOn = window.arraiIsSakuraEnabled?.() ?? true;
@@ -1408,17 +1482,31 @@ const applyMasterProfileToForms = (profile) => {
     window.cuteNotice?.("Personal background reset to site theme.");
   });
 
-  window.arraiAuth?.then(async ({ isAuthenticated, user }) => {
-    if (!isAuthenticated || !user?.id) return;
+  const syncLiveProfile = async (user) => {
+    if (!user?.id) {
+      window.arraiMasterProfile = null;
+      renderBubbleUser(null);
+      return;
+    }
     let profileRow = {};
     if (window.arraiSupabase) {
-      const { data } = await window.arraiSupabase
-        .from("profiles")
-        .select("username,display_name,avatar_url,bio,privacy,social_links,blue_tick,gold_tick,community_role")
-        .eq("id", user.id)
-        .maybeSingle()
-        .catch(() => ({ data: null }));
-      profileRow = data || {};
+      try {
+        const res = await window.arraiSupabase
+          .from("profiles")
+          .select("username,display_name,avatar_url,bio,privacy,social_links,blue_tick,gold_tick,community_role")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (res?.data) {
+          profileRow = res.data;
+        } else if (res?.error) {
+          const fallback = await window.arraiSupabase
+            .from("profiles")
+            .select("username,display_name,avatar_url,bio")
+            .eq("id", user.id)
+            .maybeSingle();
+          profileRow = fallback?.data || {};
+        }
+      } catch {}
     }
     const displayName = profileRow.display_name || user.name || user.email?.split("@")[0] || "Member";
     const username = profileRow.username || user.email?.split("@")[0] || "member";
@@ -1437,23 +1525,26 @@ const applyMasterProfileToForms = (profile) => {
       goldTick: Boolean(profileRow.gold_tick),
     };
     try { localStorage.setItem("arrai_master_profile", JSON.stringify(window.arraiMasterProfile)); } catch {}
-    const linkEl = wrap.querySelector("#bubbleMasterProfile");
-    const nameEl = wrap.querySelector("#bubbleProfileName");
-    const handleEl = wrap.querySelector("#bubbleProfileHandle");
-    const avatarEl = wrap.querySelector("#bubbleProfileAvatar");
-    if (linkEl) linkEl.href = "profile.html";
-    if (nameEl) {
-      nameEl.textContent = displayName;
-      if (isVerified) {
-        const tick = document.createElement("span");
-        tick.className = profileRow.gold_tick ? "verified gold" : "verified blue";
-        tick.title = "Verified";
-        tick.textContent = "✓";
-        nameEl.append(tick);
-      }
-    }
-    if (handleEl) handleEl.textContent = `@${username} · Master Profile ↗`;
-    if (avatarEl) avatarEl.src = avatarUrl;
+    renderBubbleUser(window.arraiMasterProfile);
     applyMasterProfileToForms(window.arraiMasterProfile);
+  };
+
+  window.arraiAuth?.then(async ({ isAuthenticated, user }) => {
+    if (isAuthenticated && user?.id) await syncLiveProfile(user);
+    else renderBubbleUser(null);
   }).catch(() => {});
+
+  window.arraiSupabase?.auth?.onAuthStateChange?.((_event, session) => {
+    const sUser = session?.user;
+    if (sUser) {
+      syncLiveProfile({
+        id: sUser.id,
+        email: sUser.email,
+        name: sUser.user_metadata?.full_name || sUser.user_metadata?.name || sUser.email?.split("@")[0],
+        avatarUrl: sUser.user_metadata?.avatar_url || sUser.user_metadata?.picture || "",
+      });
+    } else {
+      renderBubbleUser(null);
+    }
+  });
 })();

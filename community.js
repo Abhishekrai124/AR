@@ -31,7 +31,7 @@ function avatar(profileData) {
   if (profileData.avatar_url) return profileData.avatar_url;
   return `https://ui-avatars.com/api/?name=${encodeURIComponent(profileData.display_name)}&background=38bdf8&color=0f172a&bold=true`;
 }
-const badge = (profileData) => `${profileData?.community_role === "owner" ? '<span class="owner-tag" title="AR owner">arrai.in · OWNER</span>' : ""}${(profileData?.blue_tick || profileData?.community_role === "owner") ? '<span class="verified blue" title="Verified">✓</span>' : ""}${profileData?.gold_tick ? '<span class="verified gold" title="Gold tick">✓</span>' : ""}`;
+const badge = (profileData) => `${profileData?.community_role === "owner" ? '<span class="owner-tag" title="AR owner">arrai.in · OWNER</span>' : ""}${(profileData?.blue_tick || profileData?.gold_tick || profileData?.community_role === "owner") ? '<span class="verified blue" title="Verified">✓</span>' : ""}`;
 
 async function openProfile(profileId) {
   // Profiles deserve their own peaceful corner, not a cramped popup.

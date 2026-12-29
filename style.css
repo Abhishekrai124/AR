@@ -154,13 +154,15 @@ body::after {
   margin: auto;
 }
 header {
-  height: 84px;
-  width: min(1360px, calc(100% - 32px));
+  min-height: 80px;
+  width: 100%;
+  max-width: 1360px;
+  padding: 10px 20px;
   margin: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   border-bottom: 1px solid var(--line);
   position: relative;
   z-index: 60;
@@ -3540,7 +3542,9 @@ body.has-custom-wallpaper {
 
 .anime-bubble-menu {
   pointer-events: auto;
-  width: min(320px, calc(100vw - 24px));
+  width: min(360px, calc(100vw - 24px));
+  max-height: 76vh;
+  overflow-y: auto;
   padding: 16px;
   border-radius: 26px;
   border: 1px solid rgba(249, 168, 212, 0.36);

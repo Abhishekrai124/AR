@@ -118,7 +118,7 @@ async function loadProfilePage() {
       }).join("")
     : "";
 
-  const tick = person.gold_tick ? '<span class="verified gold" title="Verified">✓</span>' : ((person.blue_tick || person.is_vip || person.community_role === "owner") ? '<span class="verified blue" title="Verified">✓</span>' : "");
+  const tick = (person.blue_tick || person.gold_tick || person.is_vip || person.community_role === "owner") ? '<span class="verified blue" title="Verified">✓</span>' : "";
   const card = profilePage$("#profilePage");
   card.innerHTML = `
     <section class="profile-page-hero">

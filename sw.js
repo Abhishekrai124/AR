@@ -1,4 +1,4 @@
-const CACHE = "arrai-shell-v33";
+const CACHE = "arrai-shell-v35";
 const SHELL = [
   "/",
   "/index.html",

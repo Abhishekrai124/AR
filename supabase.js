@@ -20,12 +20,17 @@ window.arraiGetAuthSettings = async () => {
 };
 
 window.arraiAuth = window.arraiSupabase
-  ? window.arraiSupabase.auth.getUser().then(({ data, error }) => {
-      if (error || !data?.user) {
+  ? window.arraiSupabase.auth.getUser().then(async ({ data, error }) => {
+      let source = data?.user || null;
+      if (!source) {
+        const sess = await window.arraiSupabase.auth.getSession().catch(() => null);
+        source = sess?.data?.session?.user || null;
+      }
+      if (!source) {
         localStorage.removeItem("arrai_current_user");
+        localStorage.removeItem("arrai_master_profile");
         return { isAuthenticated: false, user: null };
       }
-      const source = data.user;
       const userObj = {
         id: source.id,
         sub: source.id,
@@ -44,5 +49,6 @@ window.arraiAuth = window.arraiSupabase
 window.logout = () =>
   window.arraiSupabase?.auth.signOut({ scope: "local" }).then(() => {
     localStorage.removeItem("arrai_current_user");
+    localStorage.removeItem("arrai_master_profile");
     window.location.assign("index.html");
   });
