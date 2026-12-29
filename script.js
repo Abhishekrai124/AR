@@ -1469,15 +1469,16 @@ const applyMasterProfileToForms = (profile) => {
   const resetBgBtn = wrap.querySelector("#bubbleResetBg");
   const bubbleLogoutBtn = wrap.querySelector("#bubbleLogoutBtn");
 
-  // Ensure standalone pages (e.g. apply.html) without style.css still render the Bubble Menu cleanly on top
+  // Standalone fixed menu + smart viewport-aware placement (never shifts trigger or clips off-screen)
+  document.body.append(menu);
   if (!document.querySelector('link[href*="style.css"]')) {
     const fallbackStyle = document.createElement("style");
     fallbackStyle.textContent = `
-      .anime-companion{position:fixed;right:18px;bottom:20px;z-index:2147483000!important;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none;font-family:system-ui,-apple-system,sans-serif}
+      .anime-companion{position:fixed;right:18px;bottom:20px;z-index:2147483000!important;pointer-events:auto;font-family:system-ui,-apple-system,sans-serif}
       .anime-companion-btn{pointer-events:auto;display:flex;align-items:center;gap:9px;padding:5px 12px 5px 5px;border-radius:999px;border:1px solid rgba(249,168,212,.48);background:rgba(15,23,42,.94);color:#fff;cursor:grab;touch-action:none;user-select:none;box-shadow:0 12px 32px rgba(0,0,0,.48)}
       .anime-companion-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid #f9a8d4}
       .anime-companion-meta{text-align:left;line-height:1.15}.anime-companion-meta b{display:block;font-size:12px;color:#fbcfe8}.anime-companion-meta small{font-size:10px;color:#38bdf8}
-      .anime-bubble-menu{pointer-events:auto;width:min(350px,calc(100vw - 24px));max-height:76vh;overflow-y:auto;padding:16px;border-radius:24px;border:1px solid rgba(249,168,212,.36);background:rgba(9,17,30,.97);box-shadow:0 24px 70px rgba(0,0,0,.65);display:grid;gap:12px}
+      .anime-bubble-menu{position:fixed;z-index:2147483001!important;pointer-events:auto;width:min(360px,calc(100vw - 24px));max-height:74vh;overflow-y:auto;padding:16px;border-radius:24px;border:1px solid rgba(249,168,212,.36);background:rgba(9,17,30,.97);box-shadow:0 24px 70px rgba(0,0,0,.65);display:grid;gap:12px}
       .anime-bubble-menu[hidden]{display:none!important}
       .anime-bubble-profile-row{display:flex;align-items:center;gap:8px}.anime-bubble-profile{flex:1;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:999px;background:rgba(30,41,59,.85);color:#fff;text-decoration:none}
       .anime-bubble-avatar-ring{width:40px;height:40px;border-radius:50%;overflow:hidden;flex-shrink:0}.anime-bubble-avatar-ring img{width:100%;height:100%;object-fit:cover}
@@ -1491,12 +1492,38 @@ const applyMasterProfileToForms = (profile) => {
   const cyberDock = document.getElementById("cyberQuickDock");
   if (cyberDock) cyberDock.style.bottom = "86px";
 
-  // Hold & Drag Anywhere (persists position in localStorage; stays default bottom-right until moved)
+  const positionMenuSmartly = () => {
+    if (menu.hidden) return;
+    const rect = trigger.getBoundingClientRect();
+    const menuW = Math.min(360, window.innerWidth - 24);
+    const spaceAbove = rect.top - 12;
+    const spaceBelow = window.innerHeight - rect.bottom - 12;
+    const openAbove = spaceAbove >= spaceBelow || spaceBelow < 220;
+    const availH = Math.max(180, (openAbove ? spaceAbove : spaceBelow) - 8);
+
+    const left = Math.max(12, Math.min(window.innerWidth - menuW - 12, rect.right - menuW));
+    menu.style.left = `${left}px`;
+    menu.style.right = "auto";
+    menu.style.maxHeight = `${Math.min(540, availH)}px`;
+    if (openAbove) {
+      menu.style.top = "auto";
+      menu.style.bottom = `${Math.max(12, window.innerHeight - rect.top + 10)}px`;
+    } else {
+      menu.style.bottom = "auto";
+      menu.style.top = `${Math.max(12, rect.bottom + 10)}px`;
+    }
+  };
+
+  // Hold & Drag Anywhere (strictly bounded to viewport, never moves menu off-screen)
   const POS_KEY = "arrai_bubble_pos";
-  const clampPos = (left, top) => ({
-    left: Math.max(8, Math.min(window.innerWidth - 64, left)),
-    top: Math.max(8, Math.min(window.innerHeight - 64, top)),
-  });
+  const clampPos = (left, top) => {
+    const w = wrap.offsetWidth || 56;
+    const h = wrap.offsetHeight || 56;
+    return {
+      left: Math.max(8, Math.min(window.innerWidth - w - 8, left)),
+      top: Math.max(8, Math.min(window.innerHeight - h - 8, top)),
+    };
+  };
   try {
     const savedPos = JSON.parse(localStorage.getItem(POS_KEY) || "null");
     if (savedPos && Number.isFinite(savedPos.left) && Number.isFinite(savedPos.top)) {
@@ -1523,19 +1550,24 @@ const applyMasterProfileToForms = (profile) => {
     const dy = e.clientY - dragStart.y;
     if (!wasDragged && Math.hypot(dx, dy) < 6) return;
     wasDragged = true;
+    menu.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
     const c = clampPos(dragStart.left + dx, dragStart.top + dy);
     wrap.style.right = "auto";
     wrap.style.bottom = "auto";
     wrap.style.left = `${c.left}px`;
     wrap.style.top = `${c.top}px`;
   });
-  trigger.addEventListener("pointerup", () => {
+  const finishDrag = () => {
     if (dragStart && wasDragged) {
       const rect = wrap.getBoundingClientRect();
       try { localStorage.setItem(POS_KEY, JSON.stringify({ left: rect.left, top: rect.top })); } catch {}
     }
     dragStart = null;
-  });
+  };
+  trigger.addEventListener("pointerup", finishDrag);
+  trigger.addEventListener("pointercancel", finishDrag);
+  window.addEventListener("resize", positionMenuSmartly);
 
   bubbleLogoutBtn?.addEventListener("click", () => window.logout?.());
 
@@ -1664,10 +1696,11 @@ const applyMasterProfileToForms = (profile) => {
     const opening = menu.hidden;
     menu.hidden = !opening;
     trigger.setAttribute("aria-expanded", String(opening));
+    if (opening) positionMenuSmartly();
   });
 
   document.addEventListener("click", (e) => {
-    if (!menu.hidden && !wrap.contains(e.target)) {
+    if (!menu.hidden && !wrap.contains(e.target) && !menu.contains(e.target)) {
       menu.hidden = true;
       trigger.setAttribute("aria-expanded", "false");
     }
