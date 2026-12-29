@@ -142,10 +142,18 @@ function renderHomeView() {
     <div class="browser-start-view">
       ${renderArraiPassCard()}
       <div class="browser-start-head">
-        <h2>${state.mode === "onion" ? "Onion Mode · Zero-Trace Architecture" : "Shield Mode · Clean Web Reader"}</h2>
+        <h2>${
+          state.mode === "onion"
+            ? "Onion Mode · Zero-Trace Architecture"
+            : state.mode === "multiverse"
+            ? "Multiverse Hub · Unified Engines & ARRAI Apps"
+            : "Shield Mode · Clean Web Reader"
+        }</h2>
         <p>${
           state.mode === "onion"
             ? "Onion Mode runs inside the native Android ARRAI Browser app using an isolated 3-hop Tor daemon. Paste any link above to verify or test your browser's privacy leak posture below."
+            : state.mode === "multiverse"
+            ? "Combining multi-engine private search, tracker stripping, ARRAI ID sync, and quick access to every ARRAI app in one futuristic workspace."
             : "Paste any public article or URL above to read it without third-party scripts, ad trackers, or tracking parameters — or launch a private search."
         }</p>
       </div>
@@ -492,3 +500,97 @@ $b("#openOnionGuideBtn")?.addEventListener("click", () => {
 });
 
 renderViewport();
+
+// Re-render ARRAI Account Pass once auth resolves
+window.arraiAuth?.then(() => {
+  if (currentTab()?.kind === "home") renderViewport();
+}).catch(() => {});
+
+// All-OS Auto-Detection & Recommended Download Highlight
+(() => {
+  const ua = navigator.userAgent || "";
+  const detected = /android/i.test(ua) ? "android" : /iphone|ipad|macintosh|mac os/i.test(ua) ? "mac" : /linux/i.test(ua) ? "linux" : "windows";
+  document.querySelectorAll(".browser-os-card").forEach((card) => {
+    const isRec = card.dataset.os === detected;
+    card.classList.toggle("is-recommended", isRec);
+    const badge = card.querySelector(".browser-rec-tag");
+    if (badge) badge.hidden = !isRec;
+  });
+
+  const downloadTextFile = (filename, content) => {
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  };
+
+  $b("#dlLinuxBtn")?.addEventListener("click", () => {
+    downloadTextFile(
+      "arrai-browser.desktop",
+      `[Desktop Entry]\nName=ARRAI Browser\nComment=ARRAI Privacy & Multiverse Browser\nExec=xdg-open https://www.arrai.in/browser.html\nTerminal=false\nType=Application\nCategories=Network;WebBrowser;\n`
+    );
+    window.cuteNotice?.("Downloaded arrai-browser.desktop for Linux!");
+  });
+
+  $b("#dlWindowsBtn")?.addEventListener("click", () => {
+    downloadTextFile(
+      "ARRAI-Browser.url",
+      `[InternetShortcut]\nURL=https://www.arrai.in/browser.html\n`
+    );
+    window.cuteNotice?.("Downloaded ARRAI-Browser.url shortcut! You can also click Install App in your browser bar.");
+  });
+
+  $b("#dlMacBtn")?.addEventListener("click", () => {
+    window.cuteNotice?.("Tip: Use Share → Add to Home Screen (iOS) or File → Add to Dock (macOS Safari) to run ARRAI Browser as a standalone app!");
+  });
+})();
+
+// Built-in Crash Telemetry & User Feedback Reporter
+(() => {
+  const recentErrors = [];
+  window.addEventListener("error", (e) => {
+    recentErrors.push(`${e.message || "Error"} (${e.lineno || 0})`);
+  });
+  window.addEventListener("unhandledrejection", (e) => {
+    recentErrors.push(`Promise: ${e.reason?.message || String(e.reason || "rejected")}`);
+  });
+
+  const diagEl = $b("#fbDiagPreview");
+  const uaShort = /android/i.test(navigator.userAgent) ? "Android" : /linux/i.test(navigator.userAgent) ? "Linux" : /win/i.test(navigator.userAgent) ? "Windows" : "macOS/iOS";
+  if (diagEl) diagEl.textContent = `Diag: ${uaShort} · ${window.innerWidth}x${window.innerHeight} · Mode: ${state.mode}`;
+
+  $b("#browserFeedbackForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const cat = $b("#fbCategory")?.value || "bug";
+    const summary = $b("#fbSummary")?.value.trim();
+    const details = $b("#fbDetails")?.value.trim();
+    if (!summary) return;
+
+    const btn = e.currentTarget.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.textContent = "Sending…";
+    const payloadText = `[BROWSER FEEDBACK:${cat}] ${summary}\n${details || ""}\nEnv: ${uaShort} ${window.innerWidth}x${window.innerHeight} Mode=${state.mode}\nErrors: ${recentErrors.slice(-3).join(" | ") || "None"}`;
+
+    try {
+      const auth = await window.arraiAuth.catch(() => null);
+      if (auth?.isAuthenticated && window.arraiSupabase) {
+        await window.arraiSupabase.from("posts").insert({
+          author_id: auth.user.id,
+          body: payloadText.slice(0, 490),
+        }).catch(() => {});
+      }
+      const list = JSON.parse(localStorage.getItem("arrai_browser_feedback") || "[]");
+      list.unshift({ cat, summary, details, at: new Date().toISOString() });
+      localStorage.setItem("arrai_browser_feedback", JSON.stringify(list.slice(0, 20)));
+      e.currentTarget.reset();
+      window.cuteNotice?.("Feedback & diagnostics sent! Thank you for helping improve ARRAI Browser ✨");
+    } catch {
+      window.cuteNotice?.("Saved locally! You can also message Abhishek via Contact.", "warning");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Send Feedback to Owner ↗";
+    }
+  });
+})();

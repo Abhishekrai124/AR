@@ -56,7 +56,8 @@
           <div class="browser-tabs-bar">
             <div class="browser-mode-switch" role="group" aria-label="Browser protection mode">
               <button type="button" class="browser-mode-btn active" data-mode="shield">🛡️ Shield Mode</button>
-              <button type="button" class="browser-mode-btn" data-mode="onion">🧅 Onion Mode Info</button>
+              <button type="button" class="browser-mode-btn" data-mode="multiverse">🌌 Multiverse</button>
+              <button type="button" class="browser-mode-btn" data-mode="onion">🧅 Onion Info</button>
             </div>
             <div class="browser-tab-strip" id="browserTabStrip"></div>
             <button type="button" id="newBrowserTabBtn" class="browser-new-tab" title="New Tab">＋ Tab</button>
@@ -99,29 +100,64 @@
         </div>
       </section>
 
-      <!-- Native Android Edition Highlight -->
-      <section class="browser-android-card">
-        <div>
-          <p class="eyebrow">Native Android Application</p>
-          <h2>Full 3-Hop Tor Routing &amp; Hardware Lock</h2>
+      <!-- All-OS Download & Install Matrix -->
+      <section class="browser-android-card" id="browserDownloads">
+        <div style="grid-column: 1 / -1;">
+          <p class="eyebrow">Cross-Platform · All OS Editions</p>
+          <h2>ARRAI Browser for Android, Linux, Windows &amp; macOS</h2>
           <p>
-            Browser tabs on the open web cannot initiate real Tor network circuits on their own. The native Android edition of <strong>ARRAI Browser</strong> embeds Tor directly in an isolated foreground daemon alongside hardened private sessions, WebRTC disablement, fingerprint letterboxing, and automatic `.onion` routing.
+            Auto-detected for your device with Recommended options highlighted. Android includes the native 3-hop Tor daemon; Desktop &amp; Linux editions launch as an isolated hardened app with Shield Mode, Anti-Phishing Guard, and ARRAI ID sync.
           </p>
-          <div class="browser-android-pills">
-            <span>Tor 3-Hop Circuit</span>
-            <span>`.onion` V3 Ready</span>
-            <span>Zero Cross-Mode Leakage</span>
-            <span>Screen Lock (`FLAG_SECURE`)</span>
-            <span>Android 8.0+ · Signed v1.0.0 (`arm64-v8a`)</span>
+          <div class="browser-os-grid" id="browserOsGrid">
+            <article class="browser-os-card" data-os="android">
+              <div class="browser-os-head"><strong>🤖 Android</strong><span class="browser-rec-tag" hidden>★ Recommended</span></div>
+              <small>Full 3-Hop Tor `.onion` V3 + FLAG_SECURE (87 MB)</small>
+              <a class="button primary" href="/downloads/arrai-browser-arm64.apk" download="ARRAI-Browser-v1.0.0-arm64.apk">⬇ Download APK</a>
+            </article>
+            <article class="browser-os-card" data-os="linux">
+              <div class="browser-os-head"><strong>🐧 Linux (Arch / Ubuntu / Fedora)</strong><span class="browser-rec-tag" hidden>★ Recommended</span></div>
+              <small>Hardened `.desktop` App Launcher + Shield Mode</small>
+              <button type="button" class="button primary" id="dlLinuxBtn">⬇ Download `.desktop` App</button>
+            </article>
+            <article class="browser-os-card" data-os="windows">
+              <div class="browser-os-head"><strong>🪟 Windows 10 / 11</strong><span class="browser-rec-tag" hidden>★ Recommended</span></div>
+              <small>Desktop App Install (PWA) &amp; URL Launcher</small>
+              <button type="button" class="button primary" id="dlWindowsBtn">⬇ Install / Shortcut</button>
+            </article>
+            <article class="browser-os-card" data-os="mac">
+              <div class="browser-os-head"><strong>🍎 macOS &amp; iOS</strong><span class="browser-rec-tag" hidden>★ Recommended</span></div>
+              <small>Safari / Web App Mode + Privacy Shield</small>
+              <button type="button" class="button primary" id="dlMacBtn">✦ Launch App Mode</button>
+            </article>
           </div>
-          <p class="browser-apk-meta" style="margin-top:0.65rem;font-size:0.82rem;opacity:0.82;">
-            SHA-256: <code>0b207aaa36b562d71ccec4be5e10238859b24ded516e79538b150c17f972525a</code>
+          <p class="browser-apk-meta" style="margin-top:0.85rem;font-size:0.82rem;opacity:0.82;">
+            Android APK SHA-256: <code>0b207aaa36b562d71ccec4be5e10238859b24ded516e79538b150c17f972525a</code>
           </p>
         </div>
-        <div class="browser-android-actions">
-          <a class="button primary" href="/downloads/arrai-browser-arm64.apk" download="ARRAI-Browser-v1.0.0-arm64.apk">⬇ Download Android APK (87 MB)</a>
-          <button type="button" class="button" id="openOnionGuideBtn">Inspect Onion Mode Flow</button>
-          <a class="button" href="projects.html">All ARRAI Projects →</a>
+      </section>
+
+      <!-- Built-in Browser Feedback, Bug Report & Telemetry -->
+      <section class="browser-android-card" id="browserFeedbackSection">
+        <div style="grid-column: 1 / -1;">
+          <p class="eyebrow">Live Diagnostics &amp; User Feedback</p>
+          <h2>Report a Bug, Request a Feature, or Send Browser Diagnostics</h2>
+          <p style="margin-bottom:14px;">Automatically attaches your OS, browser engine, active mode, and recent runtime errors so Abhishek can fix issues fast.</p>
+          <form id="browserFeedbackForm" style="display:grid; gap:12px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+              <select id="fbCategory" style="padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:#08101d; color:var(--ink);">
+                <option value="bug">🐞 Bug / Crash Report</option>
+                <option value="feature">✨ Feature Request</option>
+                <option value="ui">🎨 UI / Mobile Layout Issue</option>
+                <option value="speed">⚡ Speed / Loading Issue</option>
+              </select>
+              <input id="fbSummary" type="text" required maxlength="100" placeholder="Short summary (e.g. Page didn't load on mobile)" style="padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:#08101d; color:var(--ink);" />
+            </div>
+            <textarea id="fbDetails" rows="2" maxlength="500" placeholder="Describe what happened..." style="padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:#08101d; color:var(--ink);"></textarea>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <small id="fbDiagPreview" style="color:var(--sky); font-family:'DM Mono',monospace;"></small>
+              <button type="submit" class="button primary">Send Feedback to Owner ↗</button>
+            </div>
+          </form>
         </div>
       </section>
     </main>

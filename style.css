@@ -2729,7 +2729,13 @@ h1 em, h2 em {
 .browser-mode-switch { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; border: 1px solid var(--line); background: #091120; }
 .browser-mode-btn { border: 0; border-radius: 999px; padding: 6px 12px; background: transparent; color: var(--muted); font: 700 0.76rem Manrope, Arial, sans-serif; cursor: pointer; }
 .browser-mode-btn.active[data-mode="shield"] { background: rgba(56, 189, 248, 0.2); color: var(--sky); }
+.browser-mode-btn.active[data-mode="multiverse"] { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
 .browser-mode-btn.active[data-mode="onion"] { background: rgba(167, 139, 250, 0.22); color: #c4b5fd; }
+.browser-os-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 16px; }
+.browser-os-card { display: grid; gap: 10px; padding: 16px; border-radius: 16px; border: 1px solid var(--line); background: rgba(9, 17, 30, 0.85); }
+.browser-os-card.is-recommended { border-color: rgba(16, 185, 129, 0.65); box-shadow: 0 0 24px rgba(16, 185, 129, 0.16); }
+.browser-os-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.browser-rec-tag { font-size: 0.68rem; font-weight: 800; color: #6ee7b7; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.4); padding: 2px 8px; border-radius: 999px; }
 .browser-tab-strip { display: flex; gap: 6px; flex: 1 1 220px; overflow-x: auto; scrollbar-width: none; }
 .browser-tab-pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 10px; border: 1px solid var(--line); background: #0d1729; color: var(--muted); max-width: 180px; }
 .browser-tab-pill.active { border-color: var(--sky); background: rgba(56, 189, 248, 0.14); color: var(--ink); }
