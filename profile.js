@@ -118,6 +118,7 @@ async function loadProfilePage() {
       }).join("")
     : "";
 
+  const arraiId = `AR-${String(person.id || targetId).replace(/-/g, "").slice(0, 4).toUpperCase()}-${String(person.id || targetId).replace(/-/g, "").slice(4, 8).toUpperCase()}`;
   const tick = (person.blue_tick || person.gold_tick || person.is_vip || person.community_role === "owner") ? '<span class="verified blue" title="Verified">✓</span>' : "";
   const card = profilePage$("#profilePage");
   card.innerHTML = `
@@ -126,7 +127,7 @@ async function loadProfilePage() {
       <div style="flex:1; min-width:0;">
         <p class="eyebrow">${isOwnerAccount ? "✦ Platform Owner" : person.is_vip ? "✦ VIP Member" : "ARRAI Member"} · ${person.privacy === "private" ? "🔒 Private" : "🌐 Public"}</p>
         <h1>${profileEscape(person.display_name)} ${tick}</h1>
-        <p class="profile-handle">@${profileEscape(person.username)}</p>
+        <p class="profile-handle">@${profileEscape(person.username)} · <span style="color:#fde68a; font-family:'DM Mono',monospace;">${arraiId}</span></p>
         ${showBio ? `<p class="profile-bio">${profileEscape(person.bio || "Building and sharing on arrai.in.")}</p>` : ""}
         <div class="profile-stats">
           <span><b>${posts?.length || 0}</b> posts</span>

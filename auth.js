@@ -17,7 +17,12 @@ const magicLinkButton = document.querySelector("#magicLinkButton");
 const oauthProviders = document.querySelector("#oauthProviders");
 
 const requestedPage = new URLSearchParams(window.location.search).get("next");
-const nextPage = requestedPage === "chess" ? "chess.html" : requestedPage === "owner" ? "owner.html" : requestedPage === "profile" ? "profile.html" : "community.html";
+const nextPage =
+  requestedPage === "chess" ? "chess.html" :
+  requestedPage === "owner" ? "owner.html" :
+  requestedPage === "profile" ? "profile.html" :
+  requestedPage === "browser" ? "browser.html" :
+  "community.html";
 const authReturn = nextPage === "community.html" ? "" : `?next=${requestedPage}`;
 
 function showStatus(message, type = "") {
@@ -240,29 +245,46 @@ if (web3Button) {
   });
 }
 
-// Email/Password Login
+// ARRAI ID / @username / Email Login
 if (loginForm) {
   loginForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const values = new FormData(loginForm);
-    const email = String(values.get("email") || "").trim();
+    const identifier = String(values.get("email") || "").trim();
     const password = String(values.get("password") || "").trim();
     const submitBtn = loginForm.querySelector('button[type="submit"]');
     if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Signing in…"; }
 
     try {
-      const { error } = await window.arraiSupabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-      if (error) {
-        const errMsg = error.message || "Invalid email or password.";
-        if (errMsg.toLowerCase().includes("captcha")) {
-          return showStatus("Supabase bot protection blocked sign-in. Sign in with Google or Web3 Wallet, or disable Captcha in Supabase Dashboard (Auth → Bot Protection).", "error");
+      if (identifier.includes("@") && identifier.includes(".") && !identifier.startsWith("@")) {
+        const { error } = await window.arraiSupabase.auth.signInWithPassword({
+          email: identifier,
+          password,
+        });
+        if (error) {
+          const errMsg = error.message || "Invalid email or password.";
+          if (errMsg.toLowerCase().includes("captcha")) {
+            return showStatus("Supabase bot protection blocked sign-in. Sign in with Google, ARRAI ID, or Web3 Wallet.", "error");
+          }
+          return showStatus(errMsg, "error");
         }
-        return showStatus(errMsg, "error");
+      } else {
+        const resp = await fetch("/api/ar-id-login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ identifier, password }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.ok || !data.session?.access_token) {
+          return showStatus(data.error || "Invalid ARRAI ID / username or password.", "error");
+        }
+        const { error: sessErr } = await window.arraiSupabase.auth.setSession({
+          access_token: data.session.access_token,
+          refresh_token: data.session.refresh_token,
+        });
+        if (sessErr) return showStatus(sessErr.message, "error");
       }
-      showStatus("Signed in successfully! Redirecting…", "success");
+      showStatus("Signed in with ARRAI ID! Redirecting…", "success");
       window.location.assign(nextPage);
     } catch (err) {
       showStatus(err.message || "Sign in failed.", "error");

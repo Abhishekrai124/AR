@@ -108,7 +108,62 @@ window.addEventListener("appinstalled", () => {
   clearTimeout(installPopupTimer);
   closeInstallPopup(document.querySelector(".install-popup"), true);
 });
-if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+const ARRAI_APP_VERSION = "2026.12.29-v42";
+const showAppUpdateBanner = () => {
+  if (document.querySelector(".arrai-update-banner")) return;
+  const bar = document.createElement("aside");
+  bar.className = "install-popup show arrai-update-banner";
+  bar.setAttribute("role", "status");
+  bar.innerHTML = `
+    <button type="button" class="install-popup-close" aria-label="Dismiss update">×</button>
+    <div class="install-popup-head">
+      <img src="/assets/icon-192.png" alt="" width="40" height="40" />
+      <div>
+        <strong>✨ ARRAI App Update Ready (v42)</strong>
+        <p>New ARRAI ID login, updated Browser, Gallery &amp; calling features are ready.</p>
+      </div>
+    </div>
+    <div class="install-popup-actions">
+      <button type="button" class="button install-popup-later">Later</button>
+      <button type="button" class="button primary arrai-apply-update">Update Now ↻</button>
+    </div>`;
+  document.body.append(bar);
+  bar.querySelector(".install-popup-close")?.addEventListener("click", () => bar.remove());
+  bar.querySelector(".install-popup-later")?.addEventListener("click", () => bar.remove());
+  bar.querySelector(".arrai-apply-update")?.addEventListener("click", async () => {
+    try {
+      localStorage.setItem("arrai_app_version", ARRAI_APP_VERSION);
+      const keys = await caches?.keys?.();
+      if (keys) await Promise.all(keys.map((k) => caches.delete(k)));
+      const reg = await navigator.serviceWorker?.getRegistration?.();
+      await reg?.update?.();
+    } catch {}
+    window.location.reload();
+  });
+};
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").then((reg) => {
+      reg.addEventListener("updatefound", () => {
+        const next = reg.installing;
+        next?.addEventListener("statechange", () => {
+          if (next.state === "installed" && navigator.serviceWorker.controller) {
+            showAppUpdateBanner();
+          }
+        });
+      });
+    }).catch(() => {});
+    try {
+      const prevVer = localStorage.getItem("arrai_app_version");
+      if (prevVer && prevVer !== ARRAI_APP_VERSION && isStandaloneMode()) {
+        showAppUpdateBanner();
+      } else if (!prevVer) {
+        localStorage.setItem("arrai_app_version", ARRAI_APP_VERSION);
+      }
+    } catch {}
+  });
+}
 nav?.querySelector("[data-install-app]")?.remove();
 const headerEl = document.querySelector("header");
 const ensureHeaderActions = () => {
@@ -1524,7 +1579,8 @@ const applyMasterProfileToForms = (profile) => {
         nameEl.append(tick);
       }
     }
-    if (handleEl) handleEl.textContent = `@${profile.username} · Account, Settings & DMs ↗`;
+    const arraiId = profile.arraiId || (profile.id ? `AR-${String(profile.id).replace(/-/g, "").slice(0, 4).toUpperCase()}-${String(profile.id).replace(/-/g, "").slice(4, 8).toUpperCase()}` : "");
+    if (handleEl) handleEl.textContent = `@${profile.username}${arraiId ? ` · ${arraiId}` : ""} ↗`;
     if (avatarEl) avatarEl.src = profile.avatarUrl;
     if (trigAvatar) trigAvatar.src = profile.avatarUrl;
     if (trigTitle) trigTitle.textContent = profile.displayName;
@@ -1672,8 +1728,10 @@ const applyMasterProfileToForms = (profile) => {
     const username = profileRow.username || user.email?.split("@")[0] || "member";
     const avatarUrl = profileRow.avatar_url || user.avatarUrl || avatarFallback(displayName);
     const isVerified = Boolean(profileRow.blue_tick || profileRow.community_role === "owner" || user.email?.toLowerCase() === ownerEmail);
+    const arraiId = `AR-${String(user.id).replace(/-/g, "").slice(0, 4).toUpperCase()}-${String(user.id).replace(/-/g, "").slice(4, 8).toUpperCase()}`;
     window.arraiMasterProfile = {
       id: user.id,
+      arraiId,
       email: user.email || "",
       displayName,
       username,

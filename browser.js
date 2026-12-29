@@ -12,7 +12,10 @@ const SEARCH_TEMPLATES = {
 };
 
 const QUICK_SITES = [
-  { title: "ARRAI Home", url: "https://www.arrai.in/", tag: "Clean Reader" },
+  { title: "ARRAI Home", url: "https://www.arrai.in/", tag: "Main Hub" },
+  { title: "ARRAI Pinboard", url: "https://www.arrai.in/gallery.html", tag: "Anime & Wallpapers" },
+  { title: "Shan E-Sewa", url: "https://www.arrai.in/esewa.html", tag: "Citizen Services" },
+  { title: "Universal Wallet", url: "https://www.arrai.in/payments.html", tag: "UPI & Balance" },
   { title: "Tor Check", url: "https://check.torproject.org/", tag: "Network Status" },
   { title: "Wikipedia Privacy", url: "https://en.wikipedia.org/wiki/Internet_privacy", tag: "Encyclopedia" },
   { title: "EFF Cover Your Tracks", url: "https://coveryourtracks.eff.org/", tag: "Audit Guide" },
@@ -100,9 +103,44 @@ function renderModeButtons() {
   });
 }
 
+function renderArraiPassCard() {
+  let profile = window.arraiMasterProfile || null;
+  if (!profile) {
+    try { profile = JSON.parse(localStorage.getItem("arrai_master_profile") || "null"); } catch {}
+  }
+  if (!profile?.id) {
+    return `
+      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; padding:16px 20px; border-radius:20px; border:1px solid rgba(56,189,248,0.3); background:linear-gradient(135deg, rgba(15,23,42,0.9), rgba(30,41,59,0.75)); margin-bottom:20px;">
+        <div>
+          <span style="font-size:0.7rem; font-weight:800; color:#7dd3fc; text-transform:uppercase; letter-spacing:0.08em;">✦ ARRAI Account Pass</span>
+          <h3 style="margin:4px 0 2px; font-size:1.1rem; color:#fff;">Sign in with your ARRAI ID</h3>
+          <small style="color:var(--muted);">Use one universal AR-ID across ARRAI Browser, Pinboard, Wallet, E-Sewa &amp; DMs.</small>
+        </div>
+        <a class="button primary" href="auth.html?next=browser">Sign In with ARRAI ID ↗</a>
+      </div>`;
+  }
+  const arraiId = profile.arraiId || `AR-${String(profile.id).replace(/-/g, "").slice(0, 4).toUpperCase()}-${String(profile.id).replace(/-/g, "").slice(4, 8).toUpperCase()}`;
+  const tick = (profile.blueTick || profile.goldTick) ? '<span class="verified blue" title="Verified">✓</span>' : "";
+  return `
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; padding:16px 20px; border-radius:20px; border:1px solid rgba(16,185,129,0.34); background:linear-gradient(135deg, rgba(8,28,36,0.9), rgba(22,34,56,0.8)); margin-bottom:20px;">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <img src="${esc(profile.avatarUrl || "assets/anime-hoodie-cat.jpg")}" alt="" width="48" height="48" style="border-radius:50%; object-fit:cover; border:2px solid var(--sky);" />
+        <div>
+          <strong style="display:block; color:#fff; font-size:1rem;">${esc(profile.displayName || "ARRAI Member")}${tick}</strong>
+          <small style="color:var(--sky); font-family:'DM Mono',monospace;">@${esc(profile.username || "member")} · ${esc(arraiId)}</small>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="button" onclick="navigator.clipboard?.writeText('${esc(arraiId)}').then(()=>window.cuteNotice?.('Copied ARRAI ID: ${esc(arraiId)}'))">📋 Copy AR-ID</button>
+        <a class="button primary" href="profile.html">Open Master Profile ↗</a>
+      </div>
+    </div>`;
+}
+
 function renderHomeView() {
   return `
     <div class="browser-start-view">
+      ${renderArraiPassCard()}
       <div class="browser-start-head">
         <h2>${state.mode === "onion" ? "Onion Mode · Zero-Trace Architecture" : "Shield Mode · Clean Web Reader"}</h2>
         <p>${
