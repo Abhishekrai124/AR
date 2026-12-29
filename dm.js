@@ -214,6 +214,7 @@ async function showPeoplePicker() {
 let callTimer = null;
 let dmPeerConnection = null;
 let dmLocalStream = null;
+let dmScreenStream = null;
 let dmActiveCall = null;
 let dmPendingCall = null;
 let dmQueuedCandidates = [];
@@ -227,28 +228,103 @@ function setupCallModal() {
     callModal.hidden = true;
     callModal.style.display = "none";
     callModal.innerHTML = `
-      <div class="reader-modal-card" style="max-width: 460px; text-align: center; padding: 28px 22px;">
-        <div id="callAvatarContainer" style="width: 78px; height: 78px; border-radius: 50%; margin: 0 auto 14px; overflow: hidden; border: 2px solid var(--sky); aspect-ratio: 1 / 1;">
+      <div class="reader-modal-card call-modal-card" id="callModalCard" style="max-width: 500px; text-align: center; padding: 18px 20px 24px;">
+        <div class="call-modal-topbar">
+          <button type="button" id="callBackBtn" class="button" style="padding:5px 10px; font-size:0.74rem;">← Back</button>
+          <div style="display:flex; gap:6px;">
+            <button type="button" id="callMinBtn" class="button" style="padding:5px 10px; font-size:0.74rem;" title="Minimize">🗕</button>
+            <button type="button" id="callFullBtn" class="button" style="padding:5px 10px; font-size:0.74rem;" title="Maximize / Fullscreen">⛶ Full</button>
+          </div>
+        </div>
+        <div id="callAvatarContainer" style="width: 74px; height: 74px; border-radius: 50%; margin: 8px auto 12px; overflow: hidden; border: 2px solid var(--sky); aspect-ratio: 1 / 1;">
           <img id="callAvatar" src="" style="width:100%; height:100%; object-fit: cover;" alt="" />
         </div>
-        <h3 id="callName" style="margin: 0 0 6px; font-size: 1.3rem;">Calling…</h3>
-        <p id="callStatus" style="color: var(--sky); font-size: 0.85rem; margin: 0 0 16px;">Preparing call…</p>
-        <div id="dmCallVideoWrap" hidden style="display:grid; gap:10px; margin-bottom:16px;">
-          <video id="dmRemoteVideo" autoplay playsinline style="width:100%; max-height:220px; border-radius:12px; background:#020617;"></video>
-          <video id="dmLocalVideo" autoplay muted playsinline style="width:120px; max-height:90px; border-radius:8px; background:#0f172a; justify-self:end; border:1px solid var(--line);"></video>
+        <h3 id="callName" style="margin: 0 0 4px; font-size: 1.25rem;">Calling…</h3>
+        <p id="callStatus" style="color: var(--sky); font-size: 0.84rem; margin: 0 0 14px;">Preparing call…</p>
+        <div id="dmCallVideoWrap" hidden style="display:grid; gap:10px; margin-bottom:14px;">
+          <video id="dmRemoteVideo" autoplay playsinline style="width:100%; max-height:360px; border-radius:12px; background:#020617; object-fit:contain;"></video>
+          <video id="dmLocalVideo" autoplay muted playsinline style="width:128px; max-height:96px; border-radius:8px; background:#0f172a; justify-self:end; border:1px solid var(--line);"></video>
         </div>
         <audio id="dmRemoteAudio" autoplay></audio>
-        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-          <button type="button" id="toggleMicBtn" class="button" style="padding: 10px 16px; border-radius: 999px;">🎙 Mute</button>
-          <button type="button" id="toggleCamBtn" class="button" hidden style="padding: 10px 16px; border-radius: 999px;">📹 Cam Off</button>
+        <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+          <button type="button" id="toggleMicBtn" class="button" style="padding: 9px 14px; border-radius: 999px;">🎙 Mute</button>
+          <button type="button" id="toggleCamBtn" class="button" hidden style="padding: 9px 14px; border-radius: 999px;">📹 Cam Off</button>
+          <button type="button" id="toggleScreenBtn" class="button" style="padding: 9px 14px; border-radius: 999px;">🖥️ Share Screen</button>
           <button type="button" id="acceptCallBtn" class="button primary" hidden>Accept Call</button>
-          <button type="button" id="endCallBtn" class="button" style="background: #dc2626; border-color: #ef4444; color: #fff; padding: 11px 24px; border-radius: 999px; font-weight: 700;">
+          <button type="button" id="endCallBtn" class="button" style="background: #dc2626; border-color: #ef4444; color: #fff; padding: 10px 20px; border-radius: 999px; font-weight: 700;">
             End Call
           </button>
         </div>
       </div>
     `;
     document.body.append(callModal);
+
+    let minPill = document.querySelector("#callMinPill");
+    if (!minPill) {
+      minPill = document.createElement("button");
+      minPill.id = "callMinPill";
+      minPill.type = "button";
+      minPill.className = "call-min-pill";
+      minPill.hidden = true;
+      minPill.textContent = "📞 Active Call · Tap to Expand";
+      minPill.addEventListener("click", () => {
+        minPill.hidden = true;
+        callModal.hidden = false;
+        callModal.style.display = "grid";
+      });
+      document.body.append(minPill);
+    }
+
+    const minimizeCall = () => {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      callModal.classList.remove("is-call-fullscreen");
+      callModal.hidden = true;
+      callModal.style.display = "none";
+      if (dmActiveCall || dmPendingCall) minPill.hidden = false;
+    };
+    document.querySelector("#callBackBtn")?.addEventListener("click", minimizeCall);
+    document.querySelector("#callMinBtn")?.addEventListener("click", minimizeCall);
+
+    document.querySelector("#callFullBtn")?.addEventListener("click", (e) => {
+      const isFull = callModal.classList.toggle("is-call-fullscreen");
+      e.currentTarget.textContent = isFull ? "🗗 Restore" : "⛶ Full";
+      if (isFull) callModal.requestFullscreen?.().catch(() => {});
+      else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    });
+
+    document.querySelector("#toggleScreenBtn")?.addEventListener("click", async (e) => {
+      if (!dmPeerConnection) return;
+      const btn = e.currentTarget;
+      if (dmScreenStream) {
+        dmScreenStream.getTracks().forEach((t) => t.stop());
+        dmScreenStream = null;
+        const camTrack = dmLocalStream?.getVideoTracks?.()[0] || null;
+        const sender = dmPeerConnection.getSenders().find((s) => s.track?.kind === "video");
+        if (sender && camTrack) await sender.replaceTrack(camTrack);
+        const localVideo = document.querySelector("#dmLocalVideo");
+        if (localVideo) localVideo.srcObject = camTrack ? dmLocalStream : null;
+        btn.textContent = "🖥️ Share Screen";
+        return;
+      }
+      try {
+        dmScreenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+        const screenTrack = dmScreenStream.getVideoTracks()[0];
+        const sender = dmPeerConnection.getSenders().find((s) => s.track?.kind === "video");
+        if (sender) await sender.replaceTrack(screenTrack);
+        else dmPeerConnection.addTrack(screenTrack, dmScreenStream);
+        const videoWrap = document.querySelector("#dmCallVideoWrap");
+        const localVideo = document.querySelector("#dmLocalVideo");
+        if (videoWrap) videoWrap.hidden = false;
+        if (localVideo) localVideo.srcObject = dmScreenStream;
+        btn.textContent = "🛑 Stop Share";
+        screenTrack.onended = () => {
+          if (dmScreenStream) document.querySelector("#toggleScreenBtn")?.click();
+        };
+      } catch (err) {
+        dmSay(err.message || "Screen sharing cancelled.", "error");
+      }
+    });
+
     document.querySelector("#endCallBtn")?.addEventListener("click", () => {
       void endDmCall(true);
     });
@@ -354,14 +430,20 @@ async function endDmCall(notify = true) {
   }
   dmPeerConnection?.close();
   dmLocalStream?.getTracks().forEach((track) => track.stop());
+  dmScreenStream?.getTracks().forEach((track) => track.stop());
   dmPeerConnection = null;
   dmLocalStream = null;
+  dmScreenStream = null;
   dmActiveCall = null;
   dmPendingCall = null;
   dmQueuedCandidates = [];
   document.querySelector("#callAvatar")?.classList.remove("dm-call-pulse");
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  const minPill = document.querySelector("#callMinPill");
+  if (minPill) minPill.hidden = true;
   const modal = document.querySelector("#callModal");
   if (modal) {
+    modal.classList.remove("is-call-fullscreen");
     modal.hidden = true;
     modal.style.display = "none";
   }

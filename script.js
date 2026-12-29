@@ -1523,6 +1523,10 @@ const applyMasterProfileToForms = (profile) => {
         <button type="button" class="anime-bubble-cam-btn" id="bubbleChangePhotoBtn" hidden title="Change Profile Photo">📷</button>
         <input type="file" id="bubblePhotoInput" accept="image/*" hidden />
       </div>
+      <div class="bubble-search-wrap">
+        <input type="search" id="bubbleSearchInput" placeholder="🔍 Search ARRAI, @users, or Web…" autocomplete="off" />
+        <div id="bubbleSearchResults" class="bubble-search-results" hidden></div>
+      </div>
       <div class="anime-bubble-grid">
         <a class="anime-bubble-pill" href="index.html">🏠 Home</a>
         <a class="anime-bubble-pill" href="esewa.html">🏛 E-Sewa</a>
@@ -1551,6 +1555,7 @@ const applyMasterProfileToForms = (profile) => {
         <button type="button" class="anime-bubble-setting-btn" id="bubbleLogoutBtn" hidden style="border-color:rgba(244,63,94,0.45); color:#fda4af;">🚪 Sign Out</button>
       </div>
     </div>
+    <button type="button" class="anime-dm-dock-btn" id="arraiDmDockBtn" hidden aria-label="Open DM Messenger" title="DM &amp; Calls">💬</button>
     <button type="button" class="anime-companion-btn" id="arraiBubbleTrigger" aria-expanded="false" aria-label="Open ARRAI Quick Bubble Menu">
       <img class="anime-companion-avatar" id="arraiTriggerAvatar" src="assets/anime-hoodie-cat.jpg" alt="ARRAI Menu Mascot" />
       <div class="anime-companion-meta">
@@ -1917,4 +1922,89 @@ const applyMasterProfileToForms = (profile) => {
       renderBubbleUser(null);
     }
   });
+
+  // 1. Live ARRAI + Member + Web Search Engine inside Bubble Menu
+  const searchInput = menu.querySelector("#bubbleSearchInput");
+  const searchResults = menu.querySelector("#bubbleSearchResults");
+  const siteIndex = [
+    { label: "🌐 ARRAI Browser", url: "browser.html", keys: "browser web search internet" },
+    { label: "♟ ARRAI Chess", url: "chess.html", keys: "chess game bot elo" },
+    { label: "🏛 E-Sewa", url: "esewa.html", keys: "esewa services pan aadhar" },
+    { label: "🎴 Pinboard", url: "gallery.html", keys: "gallery wallpapers anime" },
+    { label: "💬 DM & Calls", url: "dm.html", keys: "dm messenger chat call video" },
+    { label: "💳 Wallet", url: "payments.html", keys: "wallet upi pay balance" },
+    { label: "🎵 Music", url: "music.html", keys: "music audio songs" },
+    { label: "📖 Stories", url: "stories.html", keys: "stories lore" },
+    { label: "📚 Book Reader", url: "book.html", keys: "book reader pdf" },
+    { label: "🔍 Detective", url: "detective.html", keys: "detective cases" },
+    { label: "👤 Master Profile", url: "profile.html", keys: "profile edit account" },
+  ];
+  let searchTimer = null;
+  searchInput?.addEventListener("input", () => {
+    const q = searchInput.value.trim();
+    if (!q) { searchResults.hidden = true; searchResults.innerHTML = ""; return; }
+    const ql = q.toLowerCase();
+    const pageHits = siteIndex.filter((x) => x.label.toLowerCase().includes(ql) || x.keys.includes(ql)).slice(0, 4);
+    searchResults.hidden = false;
+    searchResults.innerHTML = pageHits.map((p) => `<a href="${p.url}"><span>${p.label}</span><small>Page ↗</small></a>`).join("")
+      + `<a href="browser.html?q=${encodeURIComponent(q)}"><span>🔍 Search "${q.slice(0, 22)}" on Web</span><small>Browser ↗</small></a>`;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(async () => {
+      if (!window.arraiSupabase || q.length < 2) return;
+      try {
+        const clean = q.replace(/[%_,]/g, "");
+        const { data } = await window.arraiSupabase.from("profiles").select("id,username,display_name").or(`username.ilike.%${clean}%,display_name.ilike.%${clean}%`).limit(3);
+        if (data?.length && searchInput.value.trim() === q) {
+          const userHtml = data.map((u) => `<a href="profile.html?id=${encodeURIComponent(u.id)}"><span>👤 ${u.display_name || u.username} (@${u.username})</span><small>Profile ↗</small></a>`).join("");
+          searchResults.innerHTML = userHtml + searchResults.innerHTML;
+        }
+      } catch {}
+    }, 260);
+  });
+  searchInput?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const q = searchInput.value.trim();
+      if (q) location.href = `browser.html?q=${encodeURIComponent(q)}`;
+    }
+  });
+
+  // 2. Persistent Floating DM & Call Pop-up Button above Menu Circle
+  const dmDockBtn = wrap.querySelector("#arraiDmDockBtn");
+  if (dmDockBtn && !document.body.classList.contains("dm-page") && window.self === window.top) {
+    dmDockBtn.hidden = false;
+    const dmPopup = document.createElement("aside");
+    dmPopup.id = "arraiDmPopup";
+    dmPopup.className = "arrai-dm-popup";
+    dmPopup.hidden = true;
+    dmPopup.innerHTML = `
+      <div class="arrai-dm-popup-head">
+        <strong>💬 ARRAI Messenger &amp; Calls</strong>
+        <div class="arrai-dm-popup-actions">
+          <button type="button" id="dmPopMinBtn" title="Minimize">🗕</button>
+          <button type="button" id="dmPopMaxBtn" title="Maximize">⛶</button>
+          <a href="dm.html" title="Open Full Page">↗</a>
+          <button type="button" id="dmPopCloseBtn" title="Close">×</button>
+        </div>
+      </div>
+      <iframe id="arraiDmPopupFrame" src="about:blank" allow="camera; microphone; display-capture; fullscreen" style="width:100%;height:100%;border:0;background:#08101d;"></iframe>
+    `;
+    document.body.append(dmPopup);
+    const frame = dmPopup.querySelector("#arraiDmPopupFrame");
+    dmDockBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      menu.hidden = true;
+      const open = dmPopup.hidden;
+      dmPopup.hidden = !open;
+      if (open && frame.getAttribute("src") === "about:blank") {
+        frame.src = "dm.html";
+      }
+    });
+    dmPopup.querySelector("#dmPopCloseBtn")?.addEventListener("click", () => { dmPopup.hidden = true; });
+    dmPopup.querySelector("#dmPopMinBtn")?.addEventListener("click", () => { dmPopup.hidden = true; });
+    dmPopup.querySelector("#dmPopMaxBtn")?.addEventListener("click", (e) => {
+      const max = dmPopup.classList.toggle("is-maximized");
+      e.currentTarget.textContent = max ? "🗗" : "⛶";
+    });
+  }
 })();

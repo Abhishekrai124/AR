@@ -718,7 +718,9 @@ $b("#openOnionGuideBtn")?.addEventListener("click", () => {
   navigate("duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion/");
 });
 
-renderViewport();
+const initialQuery = new URLSearchParams(location.search).get("q");
+if (initialQuery) navigate(initialQuery);
+else renderViewport();
 
 // Re-render ARRAI Account Pass once auth resolves
 window.arraiAuth?.then(() => {
