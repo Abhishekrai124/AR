@@ -3599,6 +3599,19 @@ body.has-custom-wallpaper .hero-art-layer {
 .arrai-dm-popup.is-maximized {
   inset: 14px !important; width: auto !important; height: auto !important;
 }
+body.dm-embed-mode header,
+body.dm-embed-mode .dm-intro,
+body.dm-embed-mode footer,
+body.dm-embed-mode .ambient,
+body.dm-embed-mode .anime-companion {
+  display: none !important;
+}
+body.dm-embed-mode .dm-wrap {
+  width: 100% !important; margin: 0 !important; padding: 0 !important;
+}
+body.dm-embed-mode .dm-shell {
+  min-height: 100vh !important; border-radius: 0 !important; border: 0 !important;
+}
 .arrai-dm-popup-head {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 10px 14px; border-bottom: 1px solid var(--line);

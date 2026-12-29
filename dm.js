@@ -1,4 +1,7 @@
 const dm$ = (s) => document.querySelector(s);
+if (new URLSearchParams(location.search).get("embed") === "1") {
+  document.body.classList.add("dm-embed-mode");
+}
 const dmStatus = dm$("#dmStatus");
 let dmDb, dmUser, dmProfile, activePerson, dmRealtime, dmCallChannel;
 

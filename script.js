@@ -1998,7 +1998,7 @@ const applyMasterProfileToForms = (profile) => {
       const open = dmPopup.hidden;
       dmPopup.hidden = !open;
       if (open && frame.getAttribute("src") === "about:blank") {
-        frame.src = "dm.html";
+        frame.src = "dm.html?embed=1";
       }
     });
     dmPopup.querySelector("#dmPopCloseBtn")?.addEventListener("click", () => { dmPopup.hidden = true; });
