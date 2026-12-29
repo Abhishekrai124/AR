@@ -292,7 +292,10 @@ function setupCallModal() {
       else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     });
 
-    document.querySelector("#toggleScreenBtn")?.addEventListener("click", async (e) => {
+    const screenBtn = document.querySelector("#toggleScreenBtn");
+    const canShareScreen = typeof navigator.mediaDevices?.getDisplayMedia === "function" || typeof navigator.getDisplayMedia === "function";
+    if (screenBtn && !canShareScreen) screenBtn.hidden = true;
+    screenBtn?.addEventListener("click", async (e) => {
       if (!dmPeerConnection) return;
       const btn = e.currentTarget;
       if (dmScreenStream) {
@@ -306,8 +309,14 @@ function setupCallModal() {
         btn.textContent = "🖥️ Share Screen";
         return;
       }
+      if (!canShareScreen) {
+        window.cuteNotice?.("Screen sharing is only supported on desktop browsers.", "warning");
+        return;
+      }
       try {
-        dmScreenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+        dmScreenStream = typeof navigator.mediaDevices?.getDisplayMedia === "function"
+          ? await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false })
+          : await navigator.getDisplayMedia({ video: true });
         const screenTrack = dmScreenStream.getVideoTracks()[0];
         const sender = dmPeerConnection.getSenders().find((s) => s.track?.kind === "video");
         if (sender) await sender.replaceTrack(screenTrack);
