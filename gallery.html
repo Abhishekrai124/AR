@@ -46,9 +46,53 @@
             <button type="button" class="gallery-filter-btn" data-filter="nature">🌌 Nature &amp; Worlds</button>
             <button type="button" class="gallery-filter-btn" data-filter="cyber">🌆 Cyber &amp; Neon</button>
             <button type="button" class="gallery-filter-btn" data-filter="minimal">⚙ Minimal &amp; Mecha</button>
+            <button type="button" class="gallery-filter-btn" data-filter="live-wallpaper">🎬 Live Wallpapers</button>
+            <button type="button" class="gallery-filter-btn" data-filter="ringtone">🔔 Ringtones</button>
+            <button type="button" class="gallery-filter-btn" data-filter="notification">🔊 Notifications</button>
             <button type="button" class="gallery-filter-btn" data-filter="concept">🖥 404 Concepts</button>
+            <button type="button" class="gallery-filter-btn" id="toggleUploadStudioBtn" style="border-color:rgba(56,189,248,0.5); color:var(--sky);">＋ Upload Pic / Video / Sound</button>
             <button type="button" class="gallery-filter-btn" id="resetWallpaperBtn" style="margin-left:auto; border-color:rgba(249,168,212,0.4); color:#fbcfe8;">↺ Reset Site Wallpaper</button>
           </div>
+
+          <section class="gallery-upload-studio" id="galleryUploadStudio" hidden>
+            <div class="gallery-upload-head">
+              <div>
+                <p class="eyebrow">✦ Community Media Hub</p>
+                <h2>Share Wallpaper, Live Video, Art, Ringtone or Notification</h2>
+              </div>
+              <button type="button" class="pin-btn" id="closeUploadStudioBtn">Close ×</button>
+            </div>
+            <form id="galleryUploadForm" class="gallery-upload-form">
+              <label>
+                <span>Choose File (Pic, Video, Live Wallpaper, MP3/WAV Ringtone)</span>
+                <input type="file" id="galleryFileInput" accept="image/*,video/*,audio/*" />
+              </label>
+              <label>
+                <span>Title</span>
+                <input type="text" id="galleryTitleInput" maxlength="60" placeholder="e.g. Cyberpunk Rain Loop or Zen Notification" required />
+              </label>
+              <label>
+                <span>Category (Auto-Detected)</span>
+                <select id="galleryCategorySelect">
+                  <option value="anime">🎴 Anime Art</option>
+                  <option value="nature">🌌 Nature &amp; Worlds</option>
+                  <option value="cyber">🌆 Cyber &amp; Neon</option>
+                  <option value="minimal">⚙ Minimal &amp; Mecha</option>
+                  <option value="live-wallpaper">🎬 Live Wallpaper / Video</option>
+                  <option value="ringtone">🔔 Ringtone</option>
+                  <option value="notification">🔊 Notification Sound</option>
+                </select>
+              </label>
+              <label>
+                <span>Or Direct Media URL (Optional)</span>
+                <input type="url" id="galleryUrlInput" placeholder="https://..." />
+              </label>
+              <div class="gallery-upload-actions">
+                <span id="galleryAutoDetectNote" style="font-size:0.78rem; color:var(--sky);">✦ Select any file to auto-detect type &amp; device recommendation</span>
+                <button type="submit" class="button primary" id="galleryUploadSubmit">Publish to Pinboard ↗</button>
+              </div>
+            </form>
+          </section>
         </div>
       </section>
 
@@ -565,12 +609,28 @@
 
     <div class="pin-lightbox" id="pinLightbox" hidden>
       <button type="button" class="pin-lightbox-close" id="pinLightboxClose" aria-label="Close preview">×</button>
-      <img id="pinLightboxImg" src="" alt="" />
-      <div class="pin-lightbox-bar">
-        <strong id="pinLightboxTitle"></strong>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button type="button" id="pinLightboxSetWall" class="button">Set as Wallpaper ✨</button>
-          <a id="pinLightboxDownload" href="" download class="button primary">Download Image ↓</a>
+      <div class="pin-lightbox-stage">
+        <img id="pinLightboxImg" src="" alt="" hidden />
+        <video id="pinLightboxVideo" controls loop muted playsinline hidden></video>
+        <div id="pinLightboxAudioWrap" class="pin-audio-stage" hidden>
+          <span style="font-size:2.4rem;">🔔</span>
+          <audio id="pinLightboxAudio" controls></audio>
+        </div>
+      </div>
+      <div class="pin-lightbox-meta">
+        <div class="pin-lightbox-bar">
+          <div>
+            <strong id="pinLightboxTitle" style="font-size:1.1rem; display:block;"></strong>
+            <small id="pinLightboxResolution" style="color:var(--sky); font-size:0.75rem;"></small>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" id="pinLightboxSetWall" class="button">Set as Wallpaper ✨</button>
+            <a id="pinLightboxDownload" href="" download class="button primary">Download ↓</a>
+          </div>
+        </div>
+        <div class="pin-auto-help">
+          <div class="pin-rec-pill" id="pinLightboxRec">💻 Best for Laptop / PC &amp; Desktop</div>
+          <p id="pinLightboxHelp">Click Download to save full quality, then apply in your device Wallpaper or Sound Settings. Or click Set as Wallpaper to preview live on arrai.in.</p>
         </div>
       </div>
     </div>
@@ -590,27 +650,48 @@
     <script src="script.js"></script>
     <script>
       (() => {
-        const filterBtns = document.querySelectorAll(".gallery-filter-btn");
-        const pins = document.querySelectorAll(".masonry-pin");
+        const grid = document.getElementById("masonryGrid");
+        const filterBtns = document.querySelectorAll(".gallery-filter-btn[data-filter]");
         const lightbox = document.getElementById("pinLightbox");
         const lbImg = document.getElementById("pinLightboxImg");
+        const lbVideo = document.getElementById("pinLightboxVideo");
+        const lbAudioWrap = document.getElementById("pinLightboxAudioWrap");
+        const lbAudio = document.getElementById("pinLightboxAudio");
         const lbTitle = document.getElementById("pinLightboxTitle");
+        const lbRes = document.getElementById("pinLightboxResolution");
+        const lbRec = document.getElementById("pinLightboxRec");
+        const lbHelp = document.getElementById("pinLightboxHelp");
         const lbDownload = document.getElementById("pinLightboxDownload");
         const lbSetWall = document.getElementById("pinLightboxSetWall");
         const lbClose = document.getElementById("pinLightboxClose");
         const resetWallBtn = document.getElementById("resetWallpaperBtn");
+        const uploadStudio = document.getElementById("galleryUploadStudio");
+        const toggleUploadBtn = document.getElementById("toggleUploadStudioBtn");
+        const closeUploadBtn = document.getElementById("closeUploadStudioBtn");
+        const uploadForm = document.getElementById("galleryUploadForm");
+        const fileInput = document.getElementById("galleryFileInput");
+        const titleInput = document.getElementById("galleryTitleInput");
+        const categorySelect = document.getElementById("galleryCategorySelect");
+        const urlInput = document.getElementById("galleryUrlInput");
+        const autoNote = document.getElementById("galleryAutoDetectNote");
+
+        let activeFilter = "all";
+
+        const CATEGORY_LABELS = {
+          anime: "Anime Art",
+          nature: "Nature & Worlds",
+          cyber: "Cyber & Neon",
+          minimal: "Minimal & Mecha",
+          "live-wallpaper": "Live Wallpaper",
+          ringtone: "Ringtone",
+          notification: "Notification Sound",
+          concept: "404 Concepts",
+        };
 
         const setSiteWallpaper = (src) => {
           window.arraiSetWallpaper?.(src);
           window.cuteNotice?.("Wallpaper applied across arrai.in! ✨");
         };
-
-        document.querySelectorAll(".pin-wall-btn").forEach((btn) => {
-          btn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            setSiteWallpaper(btn.dataset.wall);
-          });
-        });
 
         resetWallBtn?.addEventListener("click", () => {
           window.arraiSetWallpaper?.("");
@@ -618,45 +699,319 @@
         });
 
         lbSetWall?.addEventListener("click", () => {
-          if (lbImg.getAttribute("src")) setSiteWallpaper(lbImg.getAttribute("src"));
+          const src = lbImg.getAttribute("src");
+          if (src && !lbImg.hidden) setSiteWallpaper(src);
         });
+
+        const applyFilter = (filter) => {
+          activeFilter = filter;
+          document.querySelectorAll(".masonry-pin").forEach((pin) => {
+            const show = filter === "all" || pin.dataset.category === filter;
+            pin.style.display = show ? "inline-block" : "none";
+          });
+        };
 
         filterBtns.forEach((btn) => {
           btn.addEventListener("click", () => {
             filterBtns.forEach((b) => b.classList.remove("active"));
             btn.classList.add("active");
-            const filter = btn.dataset.filter;
-            pins.forEach((pin) => {
-              const show = filter === "all" || pin.dataset.category === filter;
-              pin.style.display = show ? "inline-block" : "none";
-            });
+            applyFilter(btn.dataset.filter);
           });
         });
 
+        const computeRecommendation = (mediaType, w, h) => {
+          if (mediaType === "video") {
+            return {
+              rec: "🎬 Best for Phone Live Lockscreen & Desktop Video Loop",
+              help: "Auto-Help: Download MP4/WebM and set via Android Live Wallpaper / Wallpaper Engine / macOS Dynamic.",
+              res: w && h ? `${w} × ${h} · Looping Video` : "Looping Live Wallpaper",
+            };
+          }
+          if (mediaType === "audio") {
+            return {
+              rec: "🔔 Best for Phone Ringtone, Alarm & Notification Alert",
+              help: "Auto-Help: Play to preview, click Download ↓, then select in Phone Settings → Sound → Ringtone / Notification.",
+              res: "High-Quality Audio",
+            };
+          }
+          if (!w || !h) {
+            return {
+              rec: "💻📱 Best for Laptop, PC & Phone Wallpaper",
+              help: "Auto-Help: Click Download ↓ to save full quality, or Set as Wallpaper ✨ to preview live on arrai.in.",
+              res: "Full Resolution Image",
+            };
+          }
+          const ratio = w / h;
+          if (ratio < 0.85) {
+            return {
+              rec: "📱 Best for Phone Lockscreen & Home Screen (Portrait)",
+              help: "Auto-Help: Portrait ratio detected—fits Android/iPhone screens cleanly without cropping. Tap Download ↓ to save.",
+              res: `${w} × ${h} · Portrait`,
+            };
+          }
+          if (ratio > 1.2) {
+            return {
+              rec: "💻 Best for Laptop, PC Desktop & Dual-Monitor (Widescreen)",
+              help: "Auto-Help: Widescreen ratio detected—ideal for Windows/macOS Desktops & Tablet landscape. Or click Set as Wallpaper ✨.",
+              res: `${w} × ${h} · Widescreen`,
+            };
+          }
+          return {
+            rec: "🖼 Best for Profile Avatar, Square Display & Mobile Card",
+            help: "Auto-Help: Square ratio detected—great for social avatars, lockscreens, or tablet backgrounds.",
+            res: `${w} × ${h} · Square`,
+          };
+        };
+
         const openLightbox = (pin) => {
           const img = pin.querySelector("img");
-          const title = pin.querySelector("h3")?.textContent || "ARRAI Pin";
-          lbImg.src = img.src;
-          lbImg.alt = img.alt;
+          const video = pin.querySelector("video");
+          const audio = pin.querySelector("audio");
+          const title = pin.querySelector("h3")?.textContent || "ARRAI Media";
+
+          lbImg.hidden = true;
+          lbVideo.hidden = true;
+          lbAudioWrap.hidden = true;
+          lbVideo.pause?.();
+          lbAudio.pause?.();
+          lbSetWall.hidden = true;
+
           lbTitle.textContent = title;
-          lbDownload.href = img.src;
+
+          if (video) {
+            lbVideo.src = video.src;
+            lbVideo.hidden = false;
+            lbDownload.href = video.src;
+            const info = computeRecommendation("video", video.videoWidth, video.videoHeight);
+            lbRes.textContent = info.res;
+            lbRec.textContent = info.rec;
+            lbHelp.textContent = info.help;
+            lbVideo.play().catch(() => {});
+          } else if (audio) {
+            lbAudio.src = audio.src;
+            lbAudioWrap.hidden = false;
+            lbDownload.href = audio.src;
+            const info = computeRecommendation("audio");
+            lbRes.textContent = info.res;
+            lbRec.textContent = info.rec;
+            lbHelp.textContent = info.help;
+          } else if (img) {
+            lbImg.src = img.src;
+            lbImg.alt = img.alt;
+            lbImg.hidden = false;
+            lbSetWall.hidden = false;
+            lbDownload.href = img.src;
+            const info = computeRecommendation("image", img.naturalWidth, img.naturalHeight);
+            lbRes.textContent = info.res;
+            lbRec.textContent = info.rec;
+            lbHelp.textContent = info.help;
+          }
           lightbox.hidden = false;
         };
 
-        pins.forEach((pin) => {
+        const bindPinEvents = (pin) => {
+          pin.querySelector(".pin-wall-btn")?.addEventListener("click", (e) => {
+            e.stopPropagation();
+            setSiteWallpaper(e.currentTarget.dataset.wall);
+          });
           pin.querySelector(".pin-view-btn")?.addEventListener("click", (e) => {
             e.stopPropagation();
             openLightbox(pin);
           });
-          pin.querySelector("img")?.addEventListener("click", () => openLightbox(pin));
-        });
+          pin.querySelector("img, video")?.addEventListener("click", () => openLightbox(pin));
+        };
 
-        lbClose?.addEventListener("click", () => { lightbox.hidden = true; });
+        document.querySelectorAll(".masonry-pin").forEach(bindPinEvents);
+
+        lbClose?.addEventListener("click", () => {
+          lbVideo.pause?.();
+          lbAudio.pause?.();
+          lightbox.hidden = true;
+        });
         lightbox?.addEventListener("click", (e) => {
-          if (e.target === lightbox) lightbox.hidden = true;
+          if (e.target === lightbox) {
+            lbVideo.pause?.();
+            lbAudio.pause?.();
+            lightbox.hidden = true;
+          }
         });
         document.addEventListener("keydown", (e) => {
-          if (e.key === "Escape" && !lightbox.hidden) lightbox.hidden = true;
+          if (e.key === "Escape" && !lightbox.hidden) {
+            lbVideo.pause?.();
+            lbAudio.pause?.();
+            lightbox.hidden = true;
+          }
+        });
+
+        // Community Upload Studio with Auto-Category Detection
+        toggleUploadBtn?.addEventListener("click", () => {
+          uploadStudio.hidden = !uploadStudio.hidden;
+        });
+        closeUploadBtn?.addEventListener("click", () => {
+          uploadStudio.hidden = true;
+        });
+
+        const autoDetectCategory = (file) => {
+          if (!file) return;
+          const name = (file.name || "").toLowerCase();
+          const type = (file.type || "").toLowerCase();
+          if (!titleInput.value.trim()) {
+            titleInput.value = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").slice(0, 50);
+          }
+          if (type.startsWith("video/")) {
+            categorySelect.value = "live-wallpaper";
+            autoNote.textContent = "🎬 Auto-detected Video -> Live Wallpaper (Phone & PC Loop)";
+          } else if (type.startsWith("audio/")) {
+            if (name.includes("notif") || name.includes("alert") || name.includes("ping") || file.size < 250000) {
+              categorySelect.value = "notification";
+              autoNote.textContent = "🔊 Auto-detected Short Audio -> Notification Sound";
+            } else {
+              categorySelect.value = "ringtone";
+              autoNote.textContent = "🔔 Auto-detected Audio -> Phone Ringtone";
+            }
+          } else if (type.startsWith("image/")) {
+            if (name.includes("cyber") || name.includes("neon")) {
+              categorySelect.value = "cyber";
+              autoNote.textContent = "🌆 Auto-detected Image -> Cyber & Neon Wallpaper";
+            } else if (name.includes("nature") || name.includes("forest") || name.includes("sky") || name.includes("mountain")) {
+              categorySelect.value = "nature";
+              autoNote.textContent = "🌌 Auto-detected Image -> Nature & Worlds Wallpaper";
+            } else {
+              categorySelect.value = "anime";
+              autoNote.textContent = "🎴 Auto-detected Image -> Anime & Art Pin";
+            }
+          }
+        };
+
+        fileInput?.addEventListener("change", () => autoDetectCategory(fileInput.files?.[0]));
+
+        const renderUserPin = (item) => {
+          const article = document.createElement("article");
+          article.className = "masonry-pin";
+          article.dataset.category = item.category || "anime";
+          const tag = CATEGORY_LABELS[item.category] || "Community Pin";
+          let mediaHtml = "";
+          let wallBtn = "";
+          if (item.mediaType === "video") {
+            mediaHtml = `<video src="${item.url}" muted loop autoplay playsinline style="width:100%; display:block; max-height:360px; object-fit:cover;"></video>`;
+          } else if (item.mediaType === "audio") {
+            mediaHtml = `<div style="padding:28px 16px 70px; text-align:center; background:linear-gradient(145deg,#13223b,#2a173d);"><span style="font-size:2.4rem; display:block; margin-bottom:10px;">${item.category === "notification" ? "🔊" : "🔔"}</span><audio src="${item.url}" controls style="width:100%;"></audio></div>`;
+          } else {
+            mediaHtml = `<img src="${item.url}" alt="${item.title}" loading="lazy" />`;
+            wallBtn = `<button type="button" class="pin-btn pin-wall-btn" data-wall="${item.url}">Set BG ✨</button>`;
+          }
+          article.innerHTML = `
+            ${mediaHtml}
+            <div class="pin-overlay" ${item.mediaType === "audio" ? 'style="opacity:1; background:linear-gradient(180deg, transparent 55%, rgba(7,15,26,0.95) 100%);"' : ""}>
+              <span class="pin-tag">${tag}</span>
+              <h3>${item.title}</h3>
+              <div class="pin-actions">
+                <button type="button" class="pin-btn pin-view-btn">Expand ↗</button>
+                ${wallBtn}
+                <a href="${item.url}" download class="pin-btn">Save ↓</a>
+              </div>
+            </div>
+          `;
+          grid.prepend(article);
+          bindPinEvents(article);
+          applyFilter(activeFilter);
+        };
+
+        const LOCAL_PINS_KEY = "arrai_gallery_user_pins";
+        const loadUserPins = async () => {
+          const seen = new Set();
+          try {
+            const localPins = JSON.parse(localStorage.getItem(LOCAL_PINS_KEY) || "[]");
+            localPins.forEach((p) => { if (p.url && !seen.has(p.url)) { seen.add(p.url); renderUserPin(p); } });
+          } catch {}
+          if (window.arraiSupabase) {
+            try {
+              const { data } = await window.arraiSupabase
+                .from("music_tracks")
+                .select("title,media_url,media_type,description")
+                .ilike("description", "%[arrai-pin:%")
+                .order("created_at", { ascending: false })
+                .limit(24);
+              (data || []).forEach((row) => {
+                if (!row.media_url || seen.has(row.media_url)) return;
+                seen.add(row.media_url);
+                const match = String(row.description || "").match(/\[arrai-pin:([a-z-]+)\]/);
+                const cat = match ? match[1] : "anime";
+                const mType = String(row.media_type || "").startsWith("video") ? "video" : String(row.media_type || "").startsWith("audio") ? "audio" : "image";
+                renderUserPin({ title: row.title, url: row.media_url, category: cat, mediaType: mType });
+              });
+            } catch {}
+          }
+        };
+        void loadUserPins();
+
+        uploadForm?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const file = fileInput.files?.[0];
+          const title = titleInput.value.trim();
+          const cat = categorySelect.value;
+          let url = urlInput.value.trim();
+          let mediaType = cat === "live-wallpaper" ? "video" : (cat === "ringtone" || cat === "notification") ? "audio" : "image";
+
+          if (!file && !url) {
+            window.cuteNotice?.("Please pick a file or paste a media URL.", "warning");
+            return;
+          }
+          const submitBtn = document.getElementById("galleryUploadSubmit");
+          submitBtn.disabled = true;
+          submitBtn.textContent = "Uploading…";
+
+          try {
+            if (file) {
+              if (file.type.startsWith("video/")) mediaType = "video";
+              else if (file.type.startsWith("audio/")) mediaType = "audio";
+              else mediaType = "image";
+
+              const auth = await window.arraiAuth;
+              if (auth?.isAuthenticated && window.arraiSupabase) {
+                const path = `${auth.user.id}/pin-${Date.now()}-${file.name.replace(/[^a-z0-9._-]/gi, "-")}`;
+                const bucket = mediaType === "image" ? "avatars" : "music-media";
+                const { error: upErr } = await window.arraiSupabase.storage.from(bucket).upload(path, file, { upsert: false });
+                if (!upErr) {
+                  url = window.arraiSupabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+                  await window.arraiSupabase.from("music_tracks").insert({
+                    owner_id: auth.user.id,
+                    title,
+                    artist: auth.user.name || "Community",
+                    team: "Gallery",
+                    description: `[arrai-pin:${cat}] Shared to ARRAI Pinboard`,
+                    media_url: url,
+                    media_type: file.type || mediaType,
+                  }).catch(() => {});
+                }
+              }
+              if (!url) {
+                url = await new Promise((resolve, reject) => {
+                  const reader = new FileReader();
+                  reader.onload = () => resolve(reader.result);
+                  reader.onerror = reject;
+                  reader.readAsDataURL(file);
+                });
+              }
+            }
+
+            const newItem = { title, url, category: cat, mediaType };
+            try {
+              const existing = JSON.parse(localStorage.getItem(LOCAL_PINS_KEY) || "[]");
+              existing.unshift(newItem);
+              localStorage.setItem(LOCAL_PINS_KEY, JSON.stringify(existing.slice(0, 20)));
+            } catch {}
+
+            renderUserPin(newItem);
+            uploadForm.reset();
+            uploadStudio.hidden = true;
+            window.cuteNotice?.(`Published "${title}" to ${CATEGORY_LABELS[cat] || "Gallery"}! ✨`);
+          } catch (err) {
+            window.cuteNotice?.(err.message || "Upload failed.", "error");
+          } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Publish to Pinboard ↗";
+          }
         });
       })();
     </script>
