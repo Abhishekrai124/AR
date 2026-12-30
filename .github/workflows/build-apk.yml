@@ -50,7 +50,7 @@ jobs:
         run: |
           sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
           sed -i "s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
-          for dir in android/app/src/main/res/mipmap-*; do
+          for dir in android/app/src/main/res/mipmap-*dpi; do
             [ -d "$dir" ] && cp -f assets/icon-512.png "$dir/ic_launcher.png" && cp -f assets/icon-512.png "$dir/ic_launcher_round.png" && cp -f assets/icon-512.png "$dir/ic_launcher_foreground.png" || true
           done
           node -e '
