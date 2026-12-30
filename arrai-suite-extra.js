@@ -471,6 +471,23 @@
           <input id="proBaseIn" type="number" value="255" placeholder="Decimal" style="width:100%;padding:6px 8px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);margin-bottom:6px;font-family:monospace;" />
           <div id="proBaseOut" style="font-size:0.78rem;color:var(--sky);font-family:monospace;">BIN: 11111111 | OCT: 377 | HEX: FF</div>
         </div>
+
+        <!-- 23: Live Markdown Previewer -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">📝 Live Markdown Previewer</p>
+          <textarea id="proMdIn" rows="2" placeholder="# Hello **ARRAI** *Pro*" style="width:100%;padding:6px 8px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);margin-bottom:6px;font-size:0.78rem;"></textarea>
+          <div id="proMdOut" style="padding:6px 8px;border-radius:8px;background:rgba(2,6,23,0.6);font-size:0.8rem;min-height:28px;">Preview appears here...</div>
+        </div>
+
+        <!-- 24: Pomodoro Focus Timer -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">⏱️ Pomodoro Focus Timer</p>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <strong id="proPomoOut" style="font-size:1.1rem;font-family:monospace;color:#86efac;">25:00</strong>
+            <button id="proPomoStart" class="btn-primary" style="padding:4px 10px;font-size:0.75rem;">Start</button>
+            <button id="proPomoReset" class="btn-outline" style="padding:4px 10px;font-size:0.75rem;">Reset</button>
+          </div>
+        </div>
       </div>
     `;
 
@@ -950,6 +967,52 @@
     };
     baseIn?.addEventListener("input", calcBase);
     calcBase();
+
+    // Live Markdown Previewer
+    const mdIn = container.querySelector("#proMdIn"), mdOut = container.querySelector("#proMdOut");
+    const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    mdIn?.addEventListener("input", () => {
+      if (!mdOut) return;
+      const raw = esc(mdIn.value || "");
+      if (!raw.trim()) { mdOut.textContent = "Preview appears here..."; return; }
+      mdOut.innerHTML = raw
+        .replace(/^### (.*)$/gm, "<strong>$1</strong>")
+        .replace(/^## (.*)$/gm, "<strong style='font-size:0.95rem;'>$1</strong>")
+        .replace(/^# (.*)$/gm, "<strong style='font-size:1.05rem;color:var(--sky);'>$1</strong>")
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*(.+?)\*/g, "<em>$1</em>")
+        .replace(/`([^`]+)`/g, "<code style='background:#0f172a;padding:1px 4px;border-radius:4px;'>$1</code>")
+        .replace(/\n/g, "<br>");
+    });
+
+    // Pomodoro Focus Timer
+    const pomoOut = container.querySelector("#proPomoOut"), pomoStart = container.querySelector("#proPomoStart");
+    let pomoSec = 1500, pomoTimer = null;
+    const renderPomo = () => {
+      const m = String(Math.floor(pomoSec / 60)).padStart(2, "0"), s = String(pomoSec % 60).padStart(2, "0");
+      if (pomoOut) pomoOut.textContent = `${m}:${s}`;
+    };
+    pomoStart?.addEventListener("click", () => {
+      if (pomoTimer) {
+        clearInterval(pomoTimer); pomoTimer = null;
+        pomoStart.textContent = "Resume";
+        return;
+      }
+      pomoStart.textContent = "Pause";
+      pomoTimer = setInterval(() => {
+        if (pomoSec > 0) { pomoSec--; renderPomo(); }
+        else {
+          clearInterval(pomoTimer); pomoTimer = null;
+          pomoStart.textContent = "Start";
+          window.cuteNotice?.("Pomodoro complete! Take a 5-min break.", "success");
+        }
+      }, 1000);
+    });
+    container.querySelector("#proPomoReset")?.addEventListener("click", () => {
+      clearInterval(pomoTimer); pomoTimer = null;
+      pomoSec = 1500; renderPomo();
+      if (pomoStart) pomoStart.textContent = "Start";
+    });
   };
 
   // Page-Specific Polishers (Book Reader, Music Sleep Timer, Stories Focus, E-Sewa/Track Print)
