@@ -831,3 +831,49 @@ $("#loungeForm")?.addEventListener("submit", (e) => {
   loungeChannel?.send({ type: "broadcast", event: "shout", payload: msg }).catch(() => {});
   if (inp) inp.value = "";
 });
+
+// Masti & Fun Zone (Desi Roasts, Truth/Dare, Party Emoji Rain)
+const MASTI_ROASTS = [
+  "Bhai tera Wi-Fi itna slow hai ki 'Loading...' bhi bore ho gaya 💀",
+  "Itna serious mat ho yaar, ARRAI pe aaye ho, thodi masti toh banti hai 🔥",
+  "Tumhara typing speed dekh ke lagta hai keyboard se maafi maang rahe ho 😂",
+  "Aaj ka mood: 100% bakchodi, 0% stress ⚡",
+  "Jo log 'seen' pe chhod dete hain, unka alag hi VIP garud puran mein chapter hai 😭",
+  "Bhai tu legend nahi, ultra-pro max myth hai 👑",
+];
+const MASTI_DARES = [
+  "🎯 Dare: Live Lounge mein apna favourite emoji 3 baar drop karo!",
+  "💬 Truth: Last time kis ko stalk kiya tha Community pe? 👀",
+  "🎯 Dare: Ek funny post daalo bina kuch soche abhi! 🔥",
+  "💬 Truth: ARRAI pe sabse mast feature kaunsa lagta hai?",
+  "🎯 Dare: Kisi ek random member ko DM mein 'Hey Legend!' bhejo ⚡",
+];
+let lastMastiLine = "";
+
+$("#mastiRoastBtn")?.addEventListener("click", () => {
+  lastMastiLine = MASTI_ROASTS[Math.floor(Math.random() * MASTI_ROASTS.length)];
+  if ($("#mastiOutput")) $("#mastiOutput").textContent = lastMastiLine;
+});
+$("#mastiDareBtn")?.addEventListener("click", () => {
+  lastMastiLine = MASTI_DARES[Math.floor(Math.random() * MASTI_DARES.length)];
+  if ($("#mastiOutput")) $("#mastiOutput").textContent = lastMastiLine;
+});
+$("#mastiDropLoungeBtn")?.addEventListener("click", () => {
+  if (!lastMastiLine) lastMastiLine = MASTI_ROASTS[0];
+  if ($("#loungeInput")) $("#loungeInput").value = lastMastiLine;
+  $("#loungeForm")?.dispatchEvent(new Event("submit", { cancelable: true }));
+});
+$("#mastiPartyBtn")?.addEventListener("click", () => {
+  const emojis = ["🎉", "🔥", "✨", "🚀", "❤️", "😂", "👑"];
+  for (let i = 0; i < 22; i++) {
+    const el = document.createElement("span");
+    el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    el.style.cssText = `position:fixed;left:${Math.random() * 95}vw;top:-30px;font-size:${18 + Math.random() * 18}px;z-index:99999;pointer-events:none;transition:transform ${1.6 + Math.random() * 1.2}s ease-in, opacity 1.8s ease;`;
+    document.body.append(el);
+    requestAnimationFrame(() => {
+      el.style.transform = `translateY(105vh) rotate(${Math.random() * 360}deg)`;
+      el.style.opacity = "0";
+    });
+    setTimeout(() => el.remove(), 3000);
+  }
+});
