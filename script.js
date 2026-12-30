@@ -1108,7 +1108,27 @@ const notificationsEnabled = () => window.Notification?.permission === "granted"
         audio.volume = 0.85;
         activeCallAudio = audio;
         audio.play().catch(fallbackBeep);
-        setTimeout(() => window.arraiStopTone(), 28000);
+        setTimeout(() => window.arraiStopTone(), 32000);
+      } else if (kind === "ringback") {
+        window.arraiStopTone();
+        const ac = ensureCtx();
+        const playRingback = () => {
+          if (!ac) return;
+          const t = ac.currentTime;
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(440, t);
+          g.gain.setValueAtTime(0.06, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+          osc.connect(g);
+          g.connect(ac.destination);
+          osc.start(t);
+          osc.stop(t + 0.95);
+        };
+        playRingback();
+        const rbTimer = setInterval(playRingback, 2200);
+        activeCallAudio = { pause: () => clearInterval(rbTimer), currentTime: 0 };
       } else {
         const audio = new Audio(src);
         audio.volume = 0.8;

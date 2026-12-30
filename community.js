@@ -34,9 +34,8 @@ function avatar(profileData) {
 const badge = (profileData) => `${profileData?.community_role === "owner" ? '<span class="owner-tag" title="AR owner">arrai.in · OWNER</span>' : ""}${(profileData?.blue_tick || profileData?.gold_tick || profileData?.community_role === "owner") ? '<span class="verified blue" title="Verified">✓</span>' : ""}`;
 
 async function openProfile(profileId) {
-  // Profiles deserve their own peaceful corner, not a cramped popup.
-  const { data: redirectProfile } = await db.from("profiles").select("username").eq("id", profileId).maybeSingle();
-  window.location.href = redirectProfile?.username ? `/${encodeURIComponent(redirectProfile.username)}` : "profile.html";
+  if (!profileId) return;
+  window.location.href = `/profile.html?id=${encodeURIComponent(profileId)}`;
   return;
   const [{ data: person, error }, { count: followerCount }, { count: followingCount }, { data: posts, error: postError }, { data: followers, error: followerError }, { data: following, error: followingError }] = await Promise.all([
     db.from("profiles").select("id, username, display_name, bio, avatar_url, is_vip, blue_tick, gold_tick, community_role, created_at").eq("id", profileId).single(),
@@ -524,7 +523,7 @@ $("#profileDetails").addEventListener("click", (event) => {
   const staff = event.target.closest("[data-staff-action]");
   if (staff) window.cuteConfirm(`Apply ${staff.dataset.staffAction} for this member?`, { title: "Update community role" }).then((ok) => { if (!ok) return; return db.auth.getSession().then(({ data: { session } }) => fetch("/api/staff", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token || ""}` }, body: JSON.stringify({ action: staff.dataset.staffAction, id: staff.dataset.staffId }) })).then(async (response) => { const body = await response.json(); if (!response.ok) throw new Error(body.error); say("Staff action applied.", "success"); }).catch((error) => say(error.message, "error")); });
 });
-document.querySelector(".community-mobile-nav").addEventListener("click", (event) => {
+document.querySelector(".community-mobile-nav")?.addEventListener("click", (event) => {
   const action = event.target.closest("[data-community-action]")?.dataset.communityAction;
   if (!action) return;
   if (action === "profile") return openProfile(user.sub).catch((error) => say(error.message, "error"));

@@ -221,6 +221,7 @@ async function showPeoplePicker() {
 
 // WebRTC Voice & Video Calls using Supabase call_signals + /api/turn
 let callTimer = null;
+let ringTimeoutTimer = null;
 let callElapsedSeconds = 0;
 let dmPeerConnection = null;
 let dmLocalStream = null;
@@ -231,6 +232,8 @@ let dmQueuedCandidates = [];
 let preMuteAudio = false;
 let preDisableVideo = false;
 let dmWakeLock = null;
+let lastCallTarget = null;
+const seenCallSignals = new Set();
 
 function showCallEmoji(emoji) {
   const host = document.querySelector("#callEmojiFloat");
@@ -289,6 +292,9 @@ function setupCallModal() {
           <button type="button" id="toggleScreenBtn" class="dm-dial-btn" title="Share Screen">🖥️</button>
           <button type="button" id="acceptCallBtn" class="dm-dial-btn accept" hidden title="Swipe Up or Tap to Answer">
             <span>📞</span><small>Swipe ↑</small>
+          </button>
+          <button type="button" id="redialCallBtn" class="dm-dial-btn accept" hidden title="Redial">
+            <span>🔄</span><small>Redial</small>
           </button>
           <button type="button" id="endCallBtn" class="dm-dial-btn hangup" title="Swipe Up or Tap to Cut">
             <span>✕</span><small>Swipe ↑</small>
@@ -410,6 +416,9 @@ function setupCallModal() {
     });
     bindSwipeUp(document.querySelector("#endCallBtn"), () => { void endDmCall(true); });
     bindSwipeUp(document.querySelector("#acceptCallBtn"), () => { void acceptDmCall(); });
+    document.querySelector("#redialCallBtn")?.addEventListener("click", () => {
+      if (lastCallTarget) window.startCall(lastCallTarget.withVideo ? "video" : "voice");
+    });
     document.querySelector("#toggleMicBtn")?.addEventListener("click", (e) => {
       const audioTrack = dmLocalStream?.getAudioTracks?.()[0];
       if (!audioTrack) {
@@ -437,18 +446,26 @@ function setupCallModal() {
 async function sendDmSignal(recipientId, kind, payload = {}) {
   const callId = dmActiveCall?.id || dmPendingCall?.call_id;
   if (!callId) return;
-  const { error } = await dmDb.from("call_signals").insert({
-    call_id: callId,
-    sender_id: dmUser.sub,
-    recipient_id: recipientId,
-    kind,
-    payload,
-  });
+  const row = { call_id: callId, sender_id: dmUser.sub, recipient_id: recipientId, kind, payload };
+  // Instant WebSocket broadcast (<200ms) + persistent DB insert
+  try {
+    const ch = dmDb.channel(`arrai-instant-call:${recipientId}`);
+    ch.subscribe((st) => {
+      if (st === "SUBSCRIBED") {
+        ch.send({ type: "broadcast", event: "signal", payload: row }).finally(() => {
+          setTimeout(() => dmDb.removeChannel(ch), 400);
+        });
+      }
+    });
+  } catch {}
+  const { error } = await dmDb.from("call_signals").insert(row);
   if (error) throw error;
 }
 
 function startCallElapsedTimer() {
   if (callTimer) clearInterval(callTimer);
+  if (ringTimeoutTimer) { clearTimeout(ringTimeoutTimer); ringTimeoutTimer = null; }
+  window.arraiStopTone?.();
   callElapsedSeconds = 0;
   document.querySelector("#callModal")?.classList.remove("is-ringing");
   const emojiBar = document.querySelector("#callEmojiBar");
@@ -519,7 +536,7 @@ async function createDmPeer(withVideo) {
     } else if (state === "failed" || state === "closed") {
       void endDmCall(false);
     } else if (state === "disconnected" && statusEl) {
-      statusEl.textContent = "Reconnecting…";
+      statusEl.textContent = "Connection ghosted us 👻 Reconnecting…";
     }
   };
   return dmPeerConnection;
@@ -530,6 +547,10 @@ async function endDmCall(notify = true) {
   if (callTimer) {
     clearInterval(callTimer);
     callTimer = null;
+  }
+  if (ringTimeoutTimer) {
+    clearTimeout(ringTimeoutTimer);
+    ringTimeoutTimer = null;
   }
   const wasCaller = Boolean(dmActiveCall?.isCaller);
   const withVid = Boolean(dmActiveCall?.withVideo || dmPendingCall?.payload?.withVideo);
@@ -581,8 +602,11 @@ window.startCall = async (type = "voice") => {
     return;
   }
   const withVideo = type === "video";
+  lastCallTarget = { withVideo };
   const modal = setupCallModal();
   document.querySelector("#acceptCallBtn").hidden = true;
+  const redialBtn = document.querySelector("#redialCallBtn");
+  if (redialBtn) redialBtn.hidden = true;
   const camBtn = document.querySelector("#toggleCamBtn");
   if (camBtn) { camBtn.hidden = !withVideo; camBtn.textContent = "📹"; }
   const micBtn = document.querySelector("#toggleMicBtn");
@@ -601,6 +625,7 @@ window.startCall = async (type = "voice") => {
     dmActiveCall = { id: crypto.randomUUID(), otherId: activePerson.id, withVideo, isCaller: true };
     const connection = await createDmPeer(withVideo);
     document.querySelector("#callStatus").textContent = `Ringing ${activePerson.display_name}…`;
+    window.arraiPlayTone?.("ringback");
     const offer = await connection.createOffer();
     await connection.setLocalDescription(offer);
     await sendDmSignal(activePerson.id, "offer", {
@@ -608,6 +633,25 @@ window.startCall = async (type = "voice") => {
       callerName: dmProfile?.display_name || dmUser.name || "Member",
       withVideo,
     });
+    if (ringTimeoutTimer) clearTimeout(ringTimeoutTimer);
+    ringTimeoutTimer = setTimeout(async () => {
+      if (!dmActiveCall || callElapsedSeconds > 0) return;
+      window.arraiStopTone?.();
+      try { await sendDmSignal(activePerson.id, "hangup"); } catch {}
+      dmDb.from("direct_messages").insert({
+        sender_id: dmUser.sub,
+        recipient_id: activePerson.id,
+        body: `[CALL_LOG]📵 Missed ${withVideo ? "Video" : "Voice"} Call (No Answer)`,
+      }).then(() => { loadThread(); getChats(); }).catch(() => {});
+      dmPeerConnection?.close();
+      dmLocalStream?.getTracks().forEach((t) => t.stop());
+      dmPeerConnection = null;
+      dmLocalStream = null;
+      dmActiveCall = null;
+      document.querySelector("#callStatus").textContent = "No answer in 30s — maybe they're hiding 😴";
+      const rb = document.querySelector("#redialCallBtn");
+      if (rb) rb.hidden = false;
+    }, 30000);
   } catch (err) {
     await endDmCall(false);
     dmSay(err.message || "Call could not be started.", "error");
@@ -641,6 +685,17 @@ async function acceptDmCall() {
 
 async function handleDmCallSignal(signal) {
   if (!signal || signal.recipient_id !== dmUser.sub) return;
+  const sigKey = `${signal.call_id}:${signal.kind}:${signal.kind === "candidate" ? JSON.stringify(signal.payload) : ""}`;
+  if (seenCallSignals.has(sigKey)) return;
+  seenCallSignals.add(sigKey);
+
+  if (signal.kind === "hangup") {
+    if (signal.call_id === dmPendingCall?.call_id || signal.call_id === dmActiveCall?.id) {
+      await endDmCall(false);
+      dmSay("Call ended — they bounced before saying hi 💀");
+    }
+    return;
+  }
   if (signal.kind === "offer") {
     if (signal.payload?.renegotiate && dmActiveCall && signal.call_id === dmActiveCall.id && dmPeerConnection) {
       await dmPeerConnection.setRemoteDescription(signal.payload.description);
@@ -706,6 +761,13 @@ function subscribeDmCalls() {
     .channel(`dm-calls:${dmUser.sub}:${crypto.randomUUID()}`)
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "call_signals", filter: `recipient_id=eq.${dmUser.sub}` }, (payload) => {
       handleDmCallSignal(payload.new).catch((err) => dmSay(err.message || "Call signal failed.", "error"));
+    })
+    .subscribe();
+
+  dmDb
+    .channel(`arrai-instant-call:${dmUser.sub}`)
+    .on("broadcast", { event: "signal" }, ({ payload }) => {
+      if (payload) handleDmCallSignal(payload).catch(() => {});
     })
     .subscribe();
 }
