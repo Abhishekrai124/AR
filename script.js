@@ -2443,4 +2443,12 @@ const applyMasterProfileToForms = (profile) => {
       a.style.background = "rgba(56,189,248,0.18)";
     }
   });
+
+  // Load ARRAI Power Suite lazily on every page
+  if (!window.__arraiSuiteLoaded && !document.querySelector('script[src*="arrai-suite.js"]')) {
+    const s = document.createElement("script");
+    s.src = "/arrai-suite.js";
+    s.defer = true;
+    document.head.append(s);
+  }
 })();
