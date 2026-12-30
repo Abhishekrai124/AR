@@ -1,5 +1,6 @@
 package in.arrai.app;
 
+import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -7,18 +8,23 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.SystemClock;
 
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.RemoteInput;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -51,20 +57,35 @@ public class ArraiBackgroundService extends Service {
 
         Notification fgNotif = new NotificationCompat.Builder(this, FG_CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_email)
-                .setContentTitle("ARRAI Connected")
-                .setContentText("Listening for real-time messages & calls")
+                .setContentTitle("ARRAI Live")
+                .setContentText("Connected for calls & messages")
                 .setPriority(NotificationCompat.PRIORITY_MIN)
                 .setSilent(true)
                 .build();
         startForeground(1001, fgNotif);
 
         scheduler = Executors.newSingleThreadScheduledExecutor();
-        scheduler.scheduleWithFixedDelay(this::pollSupabase, 3, 4, TimeUnit.SECONDS);
+        scheduler.scheduleWithFixedDelay(this::pollSupabase, 2, 4, TimeUnit.SECONDS);
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         return START_STICKY;
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        try {
+            Intent restart = new Intent(getApplicationContext(), ArraiBackgroundService.class);
+            PendingIntent pi = PendingIntent.getService(
+                    getApplicationContext(), 1002, restart,
+                    PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE);
+            AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+            if (am != null) {
+                am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 2000, pi);
+            }
+        } catch (Exception ignored) {}
+        super.onTaskRemoved(rootIntent);
     }
 
     @Override
@@ -96,7 +117,7 @@ public class ArraiBackgroundService extends Service {
 
             NotificationChannel msg = new NotificationChannel(
                     MSG_CHANNEL_ID, "ARRAI Messages & Alerts", NotificationManager.IMPORTANCE_HIGH);
-            msg.setDescription("WhatsApp-style message & wallet alerts on lock screen");
+            msg.setDescription("WhatsApp-style message & wallet alerts with inline reply");
             msg.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             msg.enableVibration(true);
             msg.setVibrationPattern(new long[]{0, 250, 120, 250});
@@ -139,8 +160,9 @@ public class ArraiBackgroundService extends Service {
                     String senderId = m.optString("sender_id", "");
                     String body = m.optString("body", "New message");
                     if (body.startsWith("[CALL_LOG]")) continue;
-                    String senderName = lookupSenderName(baseUrl, anonKey, token, senderId);
-                    fireMessageNotification(senderName, body, "https://arrai.in/dm?with=" + senderId, senderId.hashCode());
+                    String[] info = lookupSenderInfo(baseUrl, anonKey, token, senderId);
+                    Bitmap avatarBmp = downloadSmallAvatar(info[1]);
+                    fireMessageNotification(senderId, info[0], body, avatarBmp, "https://arrai.in/dm?with=" + senderId);
                 }
                 prefs.edit().putString("lastMsgIso", lastMsgIso).apply();
             }
@@ -157,8 +179,9 @@ public class ArraiBackgroundService extends Service {
                     if (!createdAt.isEmpty()) lastCallIso = createdAt;
                     String senderId = c.optString("sender_id", "");
                     String mode = c.optString("mode", "video");
-                    String senderName = lookupSenderName(baseUrl, anonKey, token, senderId);
-                    fireCallNotification(senderName, mode, "https://arrai.in/dm?with=" + senderId);
+                    String[] info = lookupSenderInfo(baseUrl, anonKey, token, senderId);
+                    Bitmap avatarBmp = downloadSmallAvatar(info[1]);
+                    fireCallNotification(senderId, info[0], info[1], avatarBmp, mode);
                 }
                 prefs.edit().putString("lastCallIso", lastCallIso).apply();
             }
@@ -166,20 +189,37 @@ public class ArraiBackgroundService extends Service {
         }
     }
 
-    private String lookupSenderName(String baseUrl, String anonKey, String token, String senderId) {
-        if (senderId == null || senderId.isEmpty()) return "ARRAI Member";
+    private String[] lookupSenderInfo(String baseUrl, String anonKey, String token, String senderId) {
+        String name = "ARRAI Member";
+        String avatarUrl = "";
+        if (senderId == null || senderId.isEmpty()) return new String[]{name, avatarUrl};
         try {
-            String u = baseUrl + "/rest/v1/profiles?id=eq." + URLEncoder.encode(senderId, "UTF-8") + "&select=display_name,username&limit=1";
+            String u = baseUrl + "/rest/v1/profiles?id=eq." + URLEncoder.encode(senderId, "UTF-8") + "&select=display_name,username,avatar_url&limit=1";
             JSONArray arr = fetchJsonArray(u, anonKey, token);
             if (arr != null && arr.length() > 0) {
                 JSONObject p = arr.getJSONObject(0);
                 String dn = p.optString("display_name", "");
                 String un = p.optString("username", "");
-                if (!dn.isEmpty()) return dn + (!un.isEmpty() ? " (@" + un + ")" : "");
-                if (!un.isEmpty()) return "@" + un;
+                avatarUrl = p.optString("avatar_url", "");
+                if (!dn.isEmpty()) name = dn + (!un.isEmpty() ? " (@" + un + ")" : "");
+                else if (!un.isEmpty()) name = "@" + un;
             }
         } catch (Exception ignored) {}
-        return "ARRAI Member";
+        return new String[]{name, avatarUrl};
+    }
+
+    private Bitmap downloadSmallAvatar(String avatarUrl) {
+        if (avatarUrl == null || avatarUrl.isEmpty()) return null;
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(avatarUrl).openConnection();
+            c.setConnectTimeout(5000);
+            c.setReadTimeout(5000);
+            try (InputStream is = c.getInputStream()) {
+                return BitmapFactory.decodeStream(is);
+            }
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     private JSONArray fetchJsonArray(String urlStr, String anonKey, String token) {
@@ -205,15 +245,35 @@ public class ArraiBackgroundService extends Service {
         }
     }
 
-    private void fireMessageNotification(String title, String body, String targetUrl, int notifId) {
+    private void fireMessageNotification(String senderId, String title, String body, Bitmap avatarBmp, String targetUrl) {
+        int notifId = (senderId != null ? senderId.hashCode() : (int) System.currentTimeMillis()) & 0x7fffffff;
+        if (notifId == 0) notifId = 2001;
+
         Intent openIntent = new Intent(this, MainActivity.class);
         openIntent.putExtra("targetUrl", targetUrl);
         openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent pi = PendingIntent.getActivity(
                 this, notifId, openIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
+        RemoteInput remoteInput = new RemoteInput.Builder(ArraiActionReceiver.KEY_TEXT_REPLY)
+                .setLabel("Reply to " + title + "…")
+                .build();
+        Intent replyIntent = new Intent(this, ArraiActionReceiver.class);
+        replyIntent.setAction(ArraiActionReceiver.ACTION_INLINE_REPLY);
+        replyIntent.putExtra("senderId", senderId);
+        replyIntent.putExtra("notifId", notifId);
+        int replyFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE
+                : PendingIntent.FLAG_UPDATE_CURRENT;
+        PendingIntent replyPi = PendingIntent.getBroadcast(this, notifId + 1, replyIntent, replyFlags);
+        NotificationCompat.Action replyAction = new NotificationCompat.Action.Builder(
+                android.R.drawable.ic_menu_send, "Reply", replyPi)
+                .addRemoteInput(remoteInput)
+                .build();
+
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, MSG_CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_email)
+                .setLargeIcon(avatarBmp)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
@@ -222,32 +282,57 @@ public class ArraiBackgroundService extends Service {
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setDefaults(NotificationCompat.DEFAULT_ALL)
                 .setAutoCancel(true)
-                .setContentIntent(pi);
+                .setContentIntent(pi)
+                .addAction(replyAction);
 
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (nm != null) nm.notify(notifId, b.build());
     }
 
-    private void fireCallNotification(String callerName, String mode, String targetUrl) {
-        Intent openIntent = new Intent(this, MainActivity.class);
-        openIntent.putExtra("targetUrl", targetUrl);
-        openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
-        PendingIntent pi = PendingIntent.getActivity(
-                this, 9001, openIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    private void fireCallNotification(String senderId, String callerName, String avatarUrl, Bitmap avatarBmp, String mode) {
+        Intent dialerIntent = new Intent(this, IncomingCallActivity.class);
+        dialerIntent.putExtra("senderId", senderId);
+        dialerIntent.putExtra("callerName", callerName);
+        dialerIntent.putExtra("avatarUrl", avatarUrl);
+        dialerIntent.putExtra("mode", mode);
+        dialerIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
+        PendingIntent fullPi = PendingIntent.getActivity(
+                this, 9001, dialerIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        Intent answerIntent = new Intent(this, MainActivity.class);
+        answerIntent.putExtra("targetUrl", "https://arrai.in/dm?with=" + senderId);
+        answerIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+        PendingIntent answerPi = PendingIntent.getActivity(
+                this, 9002, answerIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        Intent declineIntent = new Intent(this, ArraiActionReceiver.class);
+        declineIntent.setAction(ArraiActionReceiver.ACTION_DECLINE_CALL);
+        declineIntent.putExtra("senderId", senderId);
+        PendingIntent declinePi = PendingIntent.getBroadcast(
+                this, 9003, declineIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        Intent quickReplyIntent = new Intent(this, ArraiActionReceiver.class);
+        quickReplyIntent.setAction(ArraiActionReceiver.ACTION_QUICK_CALL_REPLY);
+        quickReplyIntent.putExtra("senderId", senderId);
+        PendingIntent quickReplyPi = PendingIntent.getBroadcast(
+                this, 9004, quickReplyIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         String callLabel = "audio".equalsIgnoreCase(mode) ? "Incoming Voice Call" : "Incoming Video Call";
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, CALL_CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.sym_call_incoming)
+                .setLargeIcon(avatarBmp)
                 .setContentTitle(callerName)
-                .setContentText(callLabel + " · Tap to Answer")
+                .setContentText(callLabel)
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setOngoing(true)
                 .setAutoCancel(true)
-                .setFullScreenIntent(pi, true)
-                .setContentIntent(pi)
-                .addAction(android.R.drawable.sym_action_call, "Answer", pi);
+                .setFullScreenIntent(fullPi, true)
+                .setContentIntent(fullPi)
+                .addAction(android.R.drawable.sym_action_call, "Answer", answerPi)
+                .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Decline", declinePi)
+                .addAction(android.R.drawable.ic_dialog_email, "Busy Reply", quickReplyPi);
 
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (nm != null) nm.notify(9001, b.build());
