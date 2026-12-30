@@ -848,11 +848,40 @@ const MASTI_DARES = [
   "💬 Truth: ARRAI pe sabse mast feature kaunsa lagta hai?",
   "🎯 Dare: Kisi ek random member ko DM mein 'Hey Legend!' bhejo ⚡",
 ];
+const MASTI_LOVES = [
+  "Tumhare bina notifications bhi adhure lagte hain, bas ek 'Hey' bhej do ❤️✨",
+  "Chand taare toh sab tod laate hain, hum toh tumhare liye dark mode mein bug fix kar dein 💻💘",
+  "Aankhon mein sapne aur dil mein sirf ARRAI ki yaadein — pure vibe! 🌸❤️",
+  "Pyar wahi hai jo bina 'typing...' dekhe bhi samajh jaaye 😍✨",
+  "Duniya bhar ki bheed mein ek hi notification chahiye — tumhara naam 💫💖",
+];
 let lastMastiLine = "";
 
 $("#mastiRoastBtn")?.addEventListener("click", () => {
   lastMastiLine = MASTI_ROASTS[Math.floor(Math.random() * MASTI_ROASTS.length)];
   if ($("#mastiOutput")) $("#mastiOutput").textContent = lastMastiLine;
+});
+$("#mastiLoveBtn")?.addEventListener("click", () => {
+  lastMastiLine = MASTI_LOVES[Math.floor(Math.random() * MASTI_LOVES.length)];
+  if ($("#mastiOutput")) $("#mastiOutput").textContent = lastMastiLine;
+});
+$("#postVoiceBtn")?.addEventListener("click", () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return say("Voice dictation is not supported in this browser.", "error");
+  const rec = new SR();
+  rec.lang = "en-IN";
+  say("Listening… speak your Community update 🎙️", "info");
+  rec.onresult = (ev) => {
+    const ta = $("#postBodyInput");
+    const txt = ev.results?.[0]?.[0]?.transcript || "";
+    if (ta && txt) {
+      ta.value += (ta.value ? " " : "") + txt;
+      ta.dispatchEvent(new Event("input"));
+    }
+    say("Voice added to your post! ✦", "success");
+  };
+  rec.onerror = () => say("Could not capture voice. Try again.", "error");
+  rec.start();
 });
 $("#mastiDareBtn")?.addEventListener("click", () => {
   lastMastiLine = MASTI_DARES[Math.floor(Math.random() * MASTI_DARES.length)];
