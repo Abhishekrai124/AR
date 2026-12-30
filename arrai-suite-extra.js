@@ -260,6 +260,17 @@
           </div>
           <p id="proDiagOut" style="margin:0;font-size:0.8rem;color:#cbd5e1;">Ready.</p>
         </div>
+
+        <!-- 6: Color Picker + Markdown Live Previewer -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">🎨 Color HEX/RGB Picker &amp; ✍️ Markdown Preview</p>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+            <input id="proColorPick" type="color" value="#38bdf8" style="width:42px;height:34px;border:0;background:none;cursor:pointer;" />
+            <code id="proColorCode" style="font-size:0.82rem;color:#86efac;">#38bdf8 · rgb(56, 189, 248)</code>
+          </div>
+          <textarea id="proMdIn" rows="2" placeholder="# Heading&#10;Write **bold** or *italic*…" style="width:100%;padding:8px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);margin-bottom:6px;"></textarea>
+          <div id="proMdOut" style="padding:8px;border-radius:8px;background:rgba(9,17,32,0.6);font-size:0.82rem;min-height:28px;"></div>
+        </div>
       </div>
     `;
 
@@ -369,6 +380,27 @@
       const u = new URL(location.href);
       ["utm_source", "utm_medium", "utm_campaign", "fbclid", "gclid"].forEach((p) => u.searchParams.delete(p));
       window.arraiCopy?.(u.toString(), "Clean URL copied");
+    });
+
+    const cp = container.querySelector("#proColorPick");
+    const cc = container.querySelector("#proColorCode");
+    cp?.addEventListener("input", () => {
+      const hex = cp.value;
+      const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+      if (cc) cc.textContent = `${hex} · rgb(${r}, ${g}, ${b})`;
+    });
+    const mdIn = container.querySelector("#proMdIn");
+    const mdOut = container.querySelector("#proMdOut");
+    mdIn?.addEventListener("input", () => {
+      if (!mdOut) return;
+      const esc = mdIn.value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      mdOut.innerHTML = esc
+        .replace(/^### (.+)$/gm, "<h4>$1</h4>")
+        .replace(/^## (.+)$/gm, "<h3>$1</h3>")
+        .replace(/^# (.+)$/gm, "<h2>$1</h2>")
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*(.+?)\*/g, "<em>$1</em>")
+        .replace(/\n/g, "<br/>");
     });
   };
 

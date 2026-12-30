@@ -383,6 +383,15 @@
               <button type="submit" class="button primary">🔍 Lookup Wallet</button>
             </form>
             <div id="ownerWalletLookupOut" style="margin-bottom:16px;"></div>
+            <div class="social-card" style="padding:12px;margin-bottom:16px;">
+              <p class="eyebrow">💸 Send Official Financial / Refund Notice to Member</p>
+              <form id="ownerFinNoticeForm" style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input id="ownerFinUser" type="text" required placeholder="@username" style="width:140px;padding:8px;border-radius:8px;border:1px solid var(--line);background:#0d1b30;color:#fff;" />
+                <input id="ownerFinAmt" type="number" min="1" required placeholder="₹ Amount" style="width:100px;padding:8px;border-radius:8px;border:1px solid var(--line);background:#0d1b30;color:#fff;" />
+                <input id="ownerFinNote" type="text" required placeholder="Reason (e.g. Refund processed / Bonus)" style="flex:1;min-width:160px;padding:8px;border-radius:8px;border:1px solid var(--line);background:#0d1b30;color:#fff;" />
+                <button type="submit" class="button primary">Send Notice ↗</button>
+              </form>
+            </div>
             <h3 style="margin:10px 0;">🏦 Withdrawal Requests Queue</h3>
             <div id="ownerWithdrawQueue" style="display:grid;gap:10px;margin-bottom:18px;"></div>
             <h3 style="margin:10px 0;">📜 Recent Financial System Alerts</h3>

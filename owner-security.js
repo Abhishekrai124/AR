@@ -163,6 +163,24 @@
       loadFinanceDesk();
     });
 
+    document.querySelector("#ownerFinNoticeForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const uname = document.querySelector("#ownerFinUser")?.value.trim().replace(/^@/, "").toLowerCase();
+      const amt = document.querySelector("#ownerFinAmt")?.value.trim();
+      const note = document.querySelector("#ownerFinNote")?.value.trim();
+      const auth = await window.arraiAuth;
+      if (!uname || !amt || !auth?.isAuthenticated || !window.arraiSupabase) return;
+      const { data: rec } = await window.arraiSupabase.from("profiles").select("id").eq("username", uname).maybeSingle();
+      if (!rec?.id) return window.cuteNotice?.(`@${uname} not found`, "error");
+      await window.arraiSupabase.from("direct_messages").insert({
+        sender_id: auth.user.id,
+        recipient_id: rec.id,
+        body: `[ARRAI FINANCIAL SYSTEM · OFFICIAL NOTICE]\nAmount: ₹${amt}\nNote: ${note}`,
+      });
+      e.currentTarget.reset();
+      window.cuteNotice?.(`Financial notice sent to @${uname} ✓`);
+    });
+
     // Live Presence & Activity Radar
     let radarStarted = false;
     const radarEvents = [];
