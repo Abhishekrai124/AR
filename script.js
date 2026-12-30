@@ -1563,12 +1563,9 @@ const applyMasterProfileToForms = (profile) => {
         <a class="anime-bubble-pill" href="payments.html">💳 Wallet</a>
         <a class="anime-bubble-pill" href="netbanking.html">🏦 NetBanking</a>
         <a class="anime-bubble-pill" href="detective.html">🔍 Detective</a>
-        <a class="anime-bubble-pill" href="app.html">📱 ARRAI App</a>
-        <a class="anime-bubble-pill" href="app.html#browserShell">🌐 Browser</a>
-        <a class="anime-bubble-pill" href="app.html#browserDownloads">📲 Download APK</a>
         <a class="anime-bubble-pill" href="chess.html">♟ Chess</a>
         <a class="anime-bubble-pill" href="community.html">💬 Community</a>
-        <a class="anime-bubble-pill" href="dm.html">✉ DM</a>
+        <a class="anime-bubble-pill" href="dm.html">✨ Dreamy Messages</a>
         <a class="anime-bubble-pill" href="projects.html">💼 Work</a>
         <a class="anime-bubble-pill" href="about.html">ℹ About</a>
         <a class="anime-bubble-pill" href="contact.html">📞 Contact</a>
@@ -1583,7 +1580,7 @@ const applyMasterProfileToForms = (profile) => {
         <button type="button" class="anime-bubble-setting-btn" id="bubbleLogoutBtn" hidden style="border-color:rgba(244,63,94,0.45); color:#fda4af;">🚪 Sign Out</button>
       </div>
     </div>
-    <button type="button" class="anime-dm-dock-btn" id="arraiDmDockBtn" hidden aria-label="Open DM Messenger" title="DM &amp; Calls">💬</button>
+    <button type="button" class="anime-dm-dock-btn" id="arraiDmDockBtn" hidden aria-label="Open Dreamy Messages" title="Dreamy Messages · This is my world">✨</button>
     <button type="button" class="anime-companion-btn" id="arraiBubbleTrigger" aria-expanded="false" aria-label="Open ARRAI Quick Bubble Menu">
       <img class="anime-companion-avatar" id="arraiTriggerAvatar" src="assets/anime-hoodie-cat.jpg" alt="ARRAI Menu Mascot" draggable="false" />
       <div class="anime-companion-meta">
@@ -1976,12 +1973,10 @@ const applyMasterProfileToForms = (profile) => {
   const searchInput = menu.querySelector("#bubbleSearchInput");
   const searchResults = menu.querySelector("#bubbleSearchResults");
   const siteIndex = [
-    { label: "📱 ARRAI App Hub", url: "app.html", keys: "app hub download apk native" },
-    { label: "🌐 ARRAI Browser", url: "app.html#browserShell", keys: "browser web search internet" },
     { label: "♟ ARRAI Chess", url: "chess.html", keys: "chess game bot elo" },
     { label: "🏛 E-Sewa", url: "esewa.html", keys: "esewa services pan aadhar" },
     { label: "🎴 Pinboard", url: "gallery.html", keys: "gallery wallpapers anime" },
-    { label: "💬 DM & Calls", url: "dm.html", keys: "dm messenger chat call video" },
+    { label: "✨ Dreamy Messages", url: "dm.html", keys: "dreamy dm messenger chat call video" },
     { label: "💳 Wallet", url: "payments.html", keys: "wallet upi pay balance" },
     { label: "🎵 Music", url: "music.html", keys: "music audio songs" },
     { label: "📖 Stories", url: "stories.html", keys: "stories lore" },
@@ -2029,7 +2024,7 @@ const applyMasterProfileToForms = (profile) => {
     dmPopup.hidden = true;
     dmPopup.innerHTML = `
       <div class="arrai-dm-popup-head">
-        <strong>💬 ARRAI Messenger &amp; Calls</strong>
+        <strong>✨ Dreamy Messages · This is my world</strong>
         <div class="arrai-dm-popup-actions">
           <button type="button" id="dmPopMinBtn" title="Minimize">🗕</button>
           <button type="button" id="dmPopMaxBtn" title="Maximize">⛶</button>

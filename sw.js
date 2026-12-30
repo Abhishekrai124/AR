@@ -1,8 +1,7 @@
-const CACHE = "arrai-shell-v62";
+const CACHE = "arrai-shell-v63";
 const SHELL = [
   "/",
   "/index.html",
-  "/app.html",
   "/gallery.html",
   "/404.html",
   "/assets/arrai-notif.mp3",

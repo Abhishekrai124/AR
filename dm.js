@@ -100,6 +100,7 @@ async function openDm(id) {
     activePerson = person || { id, display_name: "User", username: id.slice(0, 8) };
     dm$("#dmEmpty").hidden = true;
     dm$("#dmThread").hidden = false;
+    document.body.classList.add("dm-thread-open");
     const isVerified = Boolean(activePerson.blue_tick || activePerson.gold_tick || activePerson.community_role === "owner");
     dm$("#chatName").innerHTML = dmEscape(activePerson.display_name) + (isVerified ? '<span class="verified blue" title="Verified">✓</span>' : "");
     dm$("#chatHandle").textContent = `@${activePerson.username}`;
@@ -221,6 +222,9 @@ let dmScreenStream = null;
 let dmActiveCall = null;
 let dmPendingCall = null;
 let dmQueuedCandidates = [];
+let preMuteAudio = false;
+let preDisableVideo = false;
+let dmWakeLock = null;
 
 function setupCallModal() {
   let callModal = document.querySelector("#callModal");
@@ -236,7 +240,8 @@ function setupCallModal() {
           <button type="button" id="callBackBtn" class="button" style="padding:5px 10px; font-size:0.74rem;">← Back</button>
           <div style="display:flex; gap:6px;">
             <button type="button" id="callMinBtn" class="button" style="padding:5px 10px; font-size:0.74rem;" title="Minimize">🗕</button>
-            <button type="button" id="callFullBtn" class="button" style="padding:5px 10px; font-size:0.74rem;" title="Maximize / Fullscreen">⛶ Full</button>
+            <button type="button" id="callSideBtn" class="button" style="padding:5px 10px; font-size:0.74rem;" title="Side-by-Side Video">⇄ Side</button>
+            <button type="button" id="callFullBtn" class="button" style="padding:5px 10px; font-size:0.74rem;" title="Fullscreen">⛶ Full</button>
           </div>
         </div>
         <div id="callAvatarContainer" class="dm-dialer-avatar-wrap">
@@ -250,13 +255,17 @@ function setupCallModal() {
           <video id="dmRemoteVideo" autoplay playsinline style="width:100%; max-height:360px; border-radius:12px; background:#020617; object-fit:contain;"></video>
           <video id="dmLocalVideo" autoplay muted playsinline style="width:128px; max-height:96px; border-radius:8px; background:#0f172a; justify-self:end; border:1px solid var(--line);"></video>
         </div>
-        <audio id="dmRemoteAudio" autoplay></audio>
-        <div class="dm-dialer-controls">
-          <button type="button" id="toggleMicBtn" class="dm-dial-btn" title="Mute / Unmute">🎙</button>
-          <button type="button" id="toggleCamBtn" class="dm-dial-btn" hidden title="Camera On / Off">📹</button>
+        <audio id="dmRemoteAudio" autoplay playsinline></audio>
+        <div class="dm-dialer-controls" id="dmDialerControls">
+          <button type="button" id="toggleMicBtn" class="dm-dial-btn" title="Mute / Unmute Mic">🎙</button>
+          <button type="button" id="toggleCamBtn" class="dm-dial-btn" title="Camera On / Off">📹</button>
           <button type="button" id="toggleScreenBtn" class="dm-dial-btn" title="Share Screen">🖥️</button>
-          <button type="button" id="acceptCallBtn" class="dm-dial-btn accept" hidden title="Answer Call">📞</button>
-          <button type="button" id="endCallBtn" class="dm-dial-btn hangup" title="End / Decline Call">✕</button>
+          <button type="button" id="acceptCallBtn" class="dm-dial-btn accept" hidden title="Swipe Up or Tap to Answer">
+            <span>📞</span><small>Swipe ↑</small>
+          </button>
+          <button type="button" id="endCallBtn" class="dm-dial-btn hangup" title="Swipe Up or Tap to Cut">
+            <span>✕</span><small>Swipe ↑</small>
+          </button>
         </div>
       </div>
     `;
@@ -288,6 +297,10 @@ function setupCallModal() {
     document.querySelector("#callBackBtn")?.addEventListener("click", minimizeCall);
     document.querySelector("#callMinBtn")?.addEventListener("click", minimizeCall);
 
+    document.querySelector("#callSideBtn")?.addEventListener("click", (e) => {
+      const side = callModal.classList.toggle("is-call-sidebyside");
+      e.currentTarget.textContent = side ? "⊟ Stack" : "⇄ Side";
+    });
     document.querySelector("#callFullBtn")?.addEventListener("click", (e) => {
       const isFull = callModal.classList.toggle("is-call-fullscreen");
       e.currentTarget.textContent = isFull ? "🗗 Restore" : "⛶ Full";
@@ -342,21 +355,44 @@ function setupCallModal() {
       }
     });
 
-    document.querySelector("#endCallBtn")?.addEventListener("click", () => {
-      void endDmCall(true);
-    });
-    document.querySelector("#acceptCallBtn")?.addEventListener("click", () => {
-      void acceptDmCall();
-    });
+    const bindSwipeUp = (btn, onTrigger) => {
+      if (!btn) return;
+      let startY = null;
+      btn.addEventListener("pointerdown", (e) => { startY = e.clientY; });
+      btn.addEventListener("pointermove", (e) => {
+        if (startY === null) return;
+        const dy = Math.min(0, e.clientY - startY);
+        btn.style.transform = `translateY(${Math.max(-56, dy)}px)`;
+        if (dy < -42) {
+          startY = null;
+          btn.style.transform = "";
+          onTrigger();
+        }
+      });
+      const reset = () => { startY = null; btn.style.transform = ""; };
+      btn.addEventListener("pointerup", reset);
+      btn.addEventListener("pointercancel", reset);
+      btn.addEventListener("click", onTrigger);
+    };
+    bindSwipeUp(document.querySelector("#endCallBtn"), () => { void endDmCall(true); });
+    bindSwipeUp(document.querySelector("#acceptCallBtn"), () => { void acceptDmCall(); });
     document.querySelector("#toggleMicBtn")?.addEventListener("click", (e) => {
       const audioTrack = dmLocalStream?.getAudioTracks?.()[0];
-      if (!audioTrack) return;
+      if (!audioTrack) {
+        preMuteAudio = !preMuteAudio;
+        e.currentTarget.textContent = preMuteAudio ? "🔇" : "🎙";
+        return;
+      }
       audioTrack.enabled = !audioTrack.enabled;
       e.currentTarget.textContent = audioTrack.enabled ? "🎙" : "🔇";
     });
     document.querySelector("#toggleCamBtn")?.addEventListener("click", (e) => {
       const videoTrack = dmLocalStream?.getVideoTracks?.()[0];
-      if (!videoTrack) return;
+      if (!videoTrack) {
+        preDisableVideo = !preDisableVideo;
+        e.currentTarget.textContent = preDisableVideo ? "📷" : "📹";
+        return;
+      }
       videoTrack.enabled = !videoTrack.enabled;
       e.currentTarget.textContent = videoTrack.enabled ? "📹" : "📷";
     });
@@ -401,7 +437,18 @@ async function createDmPeer(withVideo) {
 
   dmPeerConnection = new RTCPeerConnection({ iceServers, iceCandidatePoolSize: 10 });
   dmLocalStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: Boolean(withVideo) });
+  dmLocalStream.getAudioTracks().forEach((t) => { t.enabled = !preMuteAudio; });
+  dmLocalStream.getVideoTracks().forEach((t) => { t.enabled = !preDisableVideo; });
   dmLocalStream.getTracks().forEach((track) => dmPeerConnection.addTrack(track, dmLocalStream));
+  try {
+    dmWakeLock = await navigator.wakeLock?.request?.("screen");
+  } catch {}
+  try {
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: "Dreamy Call · This is my world", artist: "arrai.in" });
+      navigator.mediaSession.setActionHandler("hangup", () => { void endDmCall(true); });
+    }
+  } catch {}
 
   const videoWrap = document.querySelector("#dmCallVideoWrap");
   const localVideo = document.querySelector("#dmLocalVideo");
@@ -460,6 +507,9 @@ async function endDmCall(notify = true) {
   dmActiveCall = null;
   dmPendingCall = null;
   dmQueuedCandidates = [];
+  preMuteAudio = false;
+  preDisableVideo = false;
+  try { await dmWakeLock?.release?.(); dmWakeLock = null; } catch {}
   document.querySelector("#callAvatar")?.classList.remove("dm-call-pulse");
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   const minPill = document.querySelector("#callMinPill");
@@ -542,11 +592,18 @@ async function handleDmCallSignal(signal) {
     }
     dmPendingCall = signal;
     dmQueuedCandidates = [];
+    preMuteAudio = false;
+    preDisableVideo = false;
     window.arraiPlayTone?.("call");
     const modal = setupCallModal();
-    document.querySelector("#callName").textContent = signal.payload?.callerName || "Incoming caller";
+    const withVid = Boolean(signal.payload?.withVideo);
+    const camBtn = document.querySelector("#toggleCamBtn");
+    const micBtn = document.querySelector("#toggleMicBtn");
+    if (camBtn) { camBtn.hidden = !withVid; camBtn.textContent = "📹"; }
+    if (micBtn) micBtn.textContent = "🎙";
+    document.querySelector("#callName").textContent = signal.payload?.callerName || "Incoming Dreamer";
     document.querySelector("#callAvatar").src = dmFallbackUrl(signal.payload?.callerName || "AR");
-    document.querySelector("#callStatus").textContent = `Incoming ${signal.payload?.withVideo ? "video" : "voice"} call…`;
+    document.querySelector("#callStatus").textContent = `Incoming ${withVid ? "video" : "voice"} call · Swipe ↑ to Answer or Cut`;
     document.querySelector("#acceptCallBtn").hidden = false;
     modal.hidden = false;
     modal.style.display = "grid";
@@ -662,6 +719,9 @@ async function startDm() {
 }
 
 // Event bindings
+dm$("#dmBackToListBtn")?.addEventListener("click", () => {
+  document.body.classList.remove("dm-thread-open");
+});
 dm$("#chatList")?.addEventListener("click", (e) => {
   const row = e.target.closest("[data-person]");
   if (row) openDm(row.dataset.person);
