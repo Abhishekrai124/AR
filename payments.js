@@ -870,6 +870,83 @@ async function setupWalletFlow(user) {
     window.cuteNotice?.("Withdrawal request sent! 🏦");
   });
 
+  // Phone & Bill Recharge (Google Pay / PhonePe / Paytm / Any UPI / ARRAI Wallet)
+  const rcType = document.querySelector("#rcType");
+  const rcOperator = document.querySelector("#rcOperator");
+  const rcNumber = document.querySelector("#rcNumber");
+  const rcAmount = document.querySelector("#rcAmount");
+  const rcStatus = document.querySelector("#rcStatus");
+  const rcGpayBtn = document.querySelector("#rcGpayBtn");
+  const rcPhonePeBtn = document.querySelector("#rcPhonePeBtn");
+  const rcPaytmBtn = document.querySelector("#rcPaytmBtn");
+  const rcUpiBtn = document.querySelector("#rcUpiBtn");
+
+  const syncRechargeLinks = () => {
+    const amt = Math.max(10, Number(rcAmount?.value || 299));
+    const num = (rcNumber?.value || "").trim() || "Mobile";
+    const op = rcOperator?.value || "Prepaid";
+    const type = rcType?.value || "Recharge";
+    const note = encodeURIComponent(`ARRAI ${type} ${op} ${num}`);
+    const query = `pa=kuzu@ptyes&pn=ARRAI%20Recharge&am=${amt}&cu=INR&tn=${note}`;
+    if (rcGpayBtn) rcGpayBtn.href = `tez://upi/pay?${query}`;
+    if (rcPhonePeBtn) rcPhonePeBtn.href = `phonepe://pay?${query}`;
+    if (rcPaytmBtn) rcPaytmBtn.href = `paytmmp://pay?${query}`;
+    if (rcUpiBtn) rcUpiBtn.href = `upi://pay?${query}`;
+  };
+  [rcType, rcOperator, rcNumber, rcAmount].forEach((el) => el?.addEventListener("input", syncRechargeLinks));
+  syncRechargeLinks();
+
+  document.querySelectorAll(".rc-plan-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (rcAmount) rcAmount.value = btn.dataset.rcAmt || "299";
+      syncRechargeLinks();
+    });
+  });
+
+  [rcGpayBtn, rcPhonePeBtn, rcPaytmBtn, rcUpiBtn].forEach((link) => {
+    link?.addEventListener("click", async (e) => {
+      const num = (rcNumber?.value || "").trim();
+      const amt = Number(rcAmount?.value || 0);
+      if (num.length < 8 || amt < 10) {
+        e.preventDefault();
+        if (rcStatus) { rcStatus.textContent = "Enter a valid number and amount (min ₹10) first."; rcStatus.style.color = "#fda4af"; }
+        return;
+      }
+      syncRechargeLinks();
+      if (rcStatus) { rcStatus.textContent = `Opening UPI app for ₹${amt} (${rcOperator?.value} · ${num})…`; rcStatus.style.color = "var(--sky)"; }
+      notifyOwnerFinancialDM(
+        `[ARRAI RECHARGE · UPI INTENT]\nUser: ${user?.name || username} (@${username})\nService: ${rcType?.value} · ${rcOperator?.value}\nNumber: ${num}\nAmount: ₹${amt} via ${link.textContent?.trim()}`
+      );
+    });
+  });
+
+  document.querySelector("#rechargeForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const meta = JSON.parse(localStorage.getItem(metaKey) || "null");
+    const num = (rcNumber?.value || "").trim();
+    const amt = Number(rcAmount?.value || 0);
+    const pin = (document.querySelector("#rcPin")?.value || "").trim();
+    if (!meta?.active || !isPinValid(pin, meta.pin)) {
+      if (rcStatus) { rcStatus.textContent = "Enter valid Wallet PIN (default is 00)."; rcStatus.style.color = "#fda4af"; }
+      return;
+    }
+    if (num.length < 8 || amt < 10) {
+      if (rcStatus) { rcStatus.textContent = "Enter a valid number and amount (min ₹10)."; rcStatus.style.color = "#fda4af"; }
+      return;
+    }
+    const desc = `${rcType?.value || "Recharge"} (${rcOperator?.value || ""}) · ${num}`;
+    if (!debitWallet(amt, desc, "Recharge")) return;
+    await postWalletEntryToServer("expense", amt, "Recharge", desc);
+    await notifyOwnerFinancialDM(
+      `[ARRAI RECHARGE · WALLET PAID]\nFrom: ${user?.name || username} (@${username})\nWallet: ${walletAddress}\nService: ${desc}\nAmount: ₹${amt}\nUpdated Balance: ${money.format(ledger.balanceMinor / 100)}`
+    );
+    e.currentTarget.reset();
+    if (rcAmount) rcAmount.value = "299";
+    syncRechargeLinks();
+    if (rcStatus) { rcStatus.textContent = `Recharge request ₹${amt} for ${num} (${rcOperator?.value}) submitted ✓`; rcStatus.style.color = "#86efac"; }
+    window.cuteNotice?.(`Recharge ₹${amt} submitted for ${num}! 📱`);
+  });
+
   // Hide / Unhide Balance Toggle
   document.querySelector("#toggleWalletEyeBtn")?.addEventListener("click", () => {
     const next = localStorage.getItem("arrai_wallet_hide") !== "1";

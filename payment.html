@@ -175,6 +175,7 @@
           <div style="display:flex; flex-wrap:wrap; gap:8px; margin: 14px 0;">
             <a href="#add" class="button primary" style="padding:7px 14px; font-size:0.8rem;">💳 Restock Wallet</a>
             <a href="#send" class="button" style="padding:7px 14px; font-size:0.8rem;">💸 Send Money</a>
+            <a href="#recharge" class="button" style="padding:7px 14px; font-size:0.8rem;">📱 Phone Recharge</a>
             <a href="#withdraw" class="button" style="padding:7px 14px; font-size:0.8rem;">🏦 Withdraw</a>
             <a href="/about#wallet-policies" class="button" style="padding:7px 14px; font-size:0.8rem;">📜 Rules &amp; Refund Policy ↗</a>
           </div>
@@ -329,6 +330,68 @@
                 <p id="wdStatus" class="wallet-qr-status" role="status"></p>
               </form>
             </article>
+
+            <!-- 4. Phone & Bill Recharge (Google Pay, PhonePe, Paytm, ARRAI Wallet) -->
+            <article class="wallet-panel" id="recharge">
+              <div class="wallet-panel-heading">
+                <div>
+                  <p class="eyebrow">Mobile · DTH · Bills · GPay / UPI</p>
+                  <h2>Phone &amp; Bill Recharge</h2>
+                </div>
+                <span aria-hidden="true">📱</span>
+              </div>
+              <p>Recharge Prepaid, Postpaid, or DTH using <strong>Google Pay</strong>, <strong>PhonePe</strong>, <strong>Paytm</strong>, any <strong>UPI App</strong>, or your <strong>ARRAI Wallet</strong>.</p>
+
+              <form id="rechargeForm" class="wallet-form">
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:10px;">
+                  <label>Service Type
+                    <select id="rcType">
+                      <option value="Prepaid Mobile">Prepaid Mobile</option>
+                      <option value="Postpaid Bill">Postpaid Bill</option>
+                      <option value="DTH Recharge">DTH Recharge</option>
+                      <option value="FASTag / Utility">FASTag / Utility</option>
+                    </select>
+                  </label>
+                  <label>Operator
+                    <select id="rcOperator">
+                      <option value="Jio">Jio</option>
+                      <option value="Airtel">Airtel</option>
+                      <option value="Vi">Vi (Vodafone Idea)</option>
+                      <option value="BSNL">BSNL</option>
+                      <option value="Tata Play / DTH">Tata Play / DTH</option>
+                    </select>
+                  </label>
+                </div>
+
+                <label>Mobile / Subscriber Number *
+                  <input id="rcNumber" type="tel" inputmode="numeric" minlength="8" maxlength="15" required placeholder="e.g. 9876543210" />
+                </label>
+
+                <div class="wallet-quick-chips" style="margin:-2px 0 8px;">
+                  <button type="button" class="wallet-chip rc-plan-chip" data-rc-amt="199">₹199 · 28d</button>
+                  <button type="button" class="wallet-chip rc-plan-chip" data-rc-amt="299">₹299 · 1.5GB/d</button>
+                  <button type="button" class="wallet-chip rc-plan-chip" data-rc-amt="666">₹666 · 84d</button>
+                  <button type="button" class="wallet-chip rc-plan-chip" data-rc-amt="2999">₹2,999 · 1yr</button>
+                </div>
+
+                <label>Recharge Amount (₹) *
+                  <input id="rcAmount" type="number" min="10" step="1" value="299" required placeholder="299" />
+                </label>
+
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap:8px; margin-bottom:10px;">
+                  <a id="rcGpayBtn" class="button" href="#" style="justify-content:center; font-size:0.78rem; padding:8px 10px;">🇬 Google Pay ↗</a>
+                  <a id="rcPhonePeBtn" class="button" href="#" style="justify-content:center; font-size:0.78rem; padding:8px 10px;">🟣 PhonePe ↗</a>
+                  <a id="rcPaytmBtn" class="button" href="#" style="justify-content:center; font-size:0.78rem; padding:8px 10px;">🔵 Paytm ↗</a>
+                  <a id="rcUpiBtn" class="button" href="#" style="justify-content:center; font-size:0.78rem; padding:8px 10px;">📱 Any UPI ↗</a>
+                </div>
+
+                <label>Or Pay via ARRAI Wallet PIN <small style="color:var(--muted);">(default 00)</small>
+                  <input id="rcPin" type="password" inputmode="numeric" pattern="\d{2,4}" minlength="2" maxlength="4" placeholder="00" />
+                </label>
+                <button type="submit" class="button primary" style="width:100%; justify-content:center;">Recharge from ARRAI Wallet ⚡</button>
+                <p id="rcStatus" class="wallet-qr-status" role="status"></p>
+              </form>
+            </article>
           </section>
 
           <!-- Transaction History -->
@@ -349,6 +412,7 @@
               <button type="button" class="wallet-chip active" data-tx-filter="all">All</button>
               <button type="button" class="wallet-chip" data-tx-filter="Top-up">Added</button>
               <button type="button" class="wallet-chip" data-tx-filter="Transfer">Transfers</button>
+              <button type="button" class="wallet-chip" data-tx-filter="Recharge">Recharges</button>
               <button type="button" class="wallet-chip" data-tx-filter="Withdrawal">Withdrawals</button>
             </div>
             <div id="walletTransactions" class="wallet-transactions">
