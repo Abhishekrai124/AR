@@ -76,6 +76,8 @@
           <button type="button" class="owner-tab active" data-owner-tab="detective" role="tab" aria-selected="true">🕵️ Detective Cases</button>
           <button type="button" class="owner-tab" data-owner-tab="eseva" role="tab" aria-selected="false">🏛 E-Sewa Orders</button>
           <button type="button" class="owner-tab" data-owner-tab="members" role="tab" aria-selected="false">👥 Members</button>
+          <button type="button" class="owner-tab" data-owner-tab="finance" role="tab" aria-selected="false">💳 Finance &amp; Payouts</button>
+          <button type="button" class="owner-tab" data-owner-tab="cyber" role="tab" aria-selected="false">🛡️ Cyber &amp; Health</button>
           <button type="button" class="owner-tab" data-owner-tab="appearance" role="tab" aria-selected="false">🎨 Site &amp; Home</button>
         </div>
 
@@ -363,6 +365,48 @@
             </section>
           </div>
         </section>
+
+        <!-- Tab 5: Finance & Payouts Desk -->
+        <section class="owner-tab-panel" data-owner-panel="finance" hidden>
+          <section class="owner-section owner-panel">
+            <div class="owner-section-heading">
+              <div>
+                <p class="eyebrow">05 · ARRAI Financial System</p>
+                <h2>Withdrawals, Wallet Lookup &amp; Audit Log</h2>
+                <p>Verify 7-day withdrawal requests, inspect member wallets, and settle payouts directly via DM.</p>
+              </div>
+              <button id="refreshFinanceDeskBtn" class="button primary" type="button">↻ Refresh Finance</button>
+            </div>
+            <form id="ownerWalletLookupForm" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+              <input id="ownerWalletLookupInput" type="search" placeholder="Lookup member wallet by @username or name…" style="flex:1;min-width:220px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#0d1b30;color:#fff;" />
+              <button type="submit" class="button primary">🔍 Lookup Wallet</button>
+            </form>
+            <div id="ownerWalletLookupOut" style="margin-bottom:16px;"></div>
+            <h3 style="margin:10px 0;">🏦 Withdrawal Requests Queue</h3>
+            <div id="ownerWithdrawQueue" style="display:grid;gap:10px;margin-bottom:18px;"></div>
+            <h3 style="margin:10px 0;">📜 Recent Financial System Alerts</h3>
+            <div id="ownerFinanceLog" style="display:grid;gap:8px;"></div>
+          </section>
+        </section>
+
+        <!-- Tab 6: Cybersecurity & Health Command Center -->
+        <section class="owner-tab-panel" data-owner-panel="cyber" hidden>
+          <section class="owner-section owner-panel">
+            <div class="owner-section-heading">
+              <div>
+                <p class="eyebrow">06 · Cybersecurity &amp; Glitch Diagnostics</p>
+                <h2>System Health, Security Scan &amp; Site Guardrails</h2>
+                <p>Monitor API endpoints, database latency, TLS posture, broken media URLs, and 18+ vault isolation.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button id="runCyberHealthBtn" class="button primary" type="button">⚡ Run Health Check</button>
+                <button id="runCyberScanBtn" class="button" type="button">🛡️ Scan Glitches</button>
+              </div>
+            </div>
+            <div id="cyberHealthGrid" class="owner-metric-grid" style="margin-bottom:16px;"></div>
+            <div id="cyberScanOutput" class="social-card" style="padding:14px;">Click "Scan Glitches" to inspect system posture.</div>
+          </section>
+        </section>
       </div>
     </main>
 
@@ -375,5 +419,6 @@
     <script src="supabase.js"></script>
     <script src="script.js"></script>
     <script src="owner.js"></script>
+    <script src="owner-security.js"></script>
   </body>
 </html>
