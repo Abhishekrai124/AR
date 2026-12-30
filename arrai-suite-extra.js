@@ -1270,4 +1270,29 @@
       topBtn.style.placeItems = "center";
     }, { passive: true });
   }
+
+  // Global "/" Quick-Search Shortcut + Live Online/Offline Connection Toast
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) {
+      const target = document.querySelector("#feedSearchInput, #peopleSearch, #txSearchInput, #arraiBubbleSearch");
+      if (target) { e.preventDefault(); target.focus(); }
+    }
+  });
+  window.addEventListener("offline", () => window.cuteNotice?.("You are offline — check your connection 📶", "error"));
+  window.addEventListener("online", () => window.cuteNotice?.("Back online! ⚡", "success"));
+
+  // Community Double-Tap to Like with Heart Pop
+  if (p.includes("community")) {
+    document.addEventListener("dblclick", (e) => {
+      const post = e.target.closest(".social-card.post");
+      if (!post || /INPUT|TEXTAREA|BUTTON|A/.test(e.target.tagName)) return;
+      post.querySelector("[data-like]")?.click();
+      const heart = document.createElement("span");
+      heart.textContent = "❤️";
+      heart.style.cssText = `position:fixed;left:${e.clientX - 16}px;top:${e.clientY - 16}px;font-size:34px;z-index:99999;pointer-events:none;transition:transform 0.6s ease-out, opacity 0.6s ease-out;`;
+      document.body.append(heart);
+      requestAnimationFrame(() => { heart.style.transform = "translateY(-40px) scale(1.5)"; heart.style.opacity = "0"; });
+      setTimeout(() => heart.remove(), 650);
+    });
+  }
 })();
