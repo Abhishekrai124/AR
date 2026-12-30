@@ -1618,13 +1618,14 @@ function openGroupChatRoom(gcId, gcName = "ARRAI Group Chat") {
   overlay.innerHTML = `<div class="reader-modal-card" style="max-width:520px;width:94vw;height:min(82vh,640px);display:flex;flex-direction:column;padding:16px;">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--line);">
       <div>
-        <p class="eyebrow" style="margin:0;">💬 Live Group Chat</p>
+        <p class="eyebrow" style="margin:0;">💬 Live Group Chat <span id="gcOnlineBadge" style="color:#86efac;margin-left:6px;">● 1 online</span></p>
         <h3 style="margin:0;">${dmEscape(gcName)}</h3>
       </div>
-      <div style="display:flex;gap:6px;align-items:center;">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
         <button type="button" id="gcPinBtn" class="button" style="padding:5px 9px;font-size:0.74rem;" title="Pin Topic">📌 Pin</button>
         <button type="button" id="gcCopyInviteBtn" class="button" style="padding:5px 9px;font-size:0.74rem;">🔗 Invite</button>
         <button type="button" id="gcVoiceCallBtn" class="button" style="padding:5px 9px;font-size:0.74rem;">📞 Call</button>
+        <button type="button" id="gcClearBtn" class="button" style="padding:5px 9px;font-size:0.74rem;" title="Clear local GC messages">🧹</button>
         <button type="button" id="gcCloseBtn" class="text-button" style="padding:4px 8px;">✕</button>
       </div>
     </div>
@@ -1688,7 +1689,17 @@ function openGroupChatRoom(gcId, gcName = "ARRAI Group Chat") {
       clearTimeout(gcTypingTimer);
       gcTypingTimer = setTimeout(() => { if (line) line.textContent = ""; }, 2000);
     })
-    .subscribe();
+    .on("presence", { event: "sync" }, () => {
+      const state = gcCh.presenceState();
+      const cnt = Math.max(1, Object.keys(state || {}).length);
+      const badgeEl = overlay.querySelector("#gcOnlineBadge");
+      if (badgeEl) badgeEl.textContent = `● ${cnt} online`;
+    })
+    .subscribe((status) => {
+      if (status === "SUBSCRIBED") {
+        gcCh.track({ uid: dmUser.sub, name: dmProfile?.display_name || "Member" }).catch(() => {});
+      }
+    });
 
   let lastGcTyped = 0;
   overlay.querySelector("#gcMsgInput")?.addEventListener("input", () => {
@@ -1718,6 +1729,9 @@ function openGroupChatRoom(gcId, gcName = "ARRAI Group Chat") {
     else if (text === "/roast") {
       const r = ["Bhai tera Wi-Fi itna slow hai ki 'typing...' bhi thak gaya 💀", "100% bakchodi, 0% stress ⚡", "Code chal raha hai toh haath mat laga 😂"];
       text = r[Math.floor(Math.random() * r.length)];
+    } else if (text === "/love") {
+      const l = ["Tumhare bina notifications bhi adhure lagte hain ❤️✨", "Dark mode mein bhi tumhari smile sabse bright hai 💘", "Ek cup chai aur tumhari baatein — bas itna kaafi hai ☕❤️"];
+      text = l[Math.floor(Math.random() * l.length)];
     }
     const msg = { uid: dmUser.sub, name: dmProfile?.display_name || dmUser.name || "Member", text, ts: Date.now() };
     gcMsgs = [...gcMsgs.slice(-49), msg];
@@ -1733,6 +1747,12 @@ function openGroupChatRoom(gcId, gcName = "ARRAI Group Chat") {
   });
   overlay.querySelector("#gcVoiceCallBtn")?.addEventListener("click", () => {
     joinGroupCall(`gc-call-${gcId}`, "video");
+  });
+  overlay.querySelector("#gcClearBtn")?.addEventListener("click", () => {
+    gcMsgs = [];
+    localStorage.removeItem(GC_KEY);
+    renderGc();
+    window.cuteNotice?.("Cleared local Group Chat view");
   });
   const closeGc = async () => {
     try { await dmDb.removeChannel(gcCh); } catch {}
