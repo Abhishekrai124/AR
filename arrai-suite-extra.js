@@ -433,6 +433,27 @@
           </div>
           <div id="proRemOut" style="font-size:0.82rem;color:#86efac;font-family:monospace;">1.5rem</div>
         </div>
+
+        <!-- 19: URL Encoder & Decoder -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">🔗 URL Encoder &amp; Decoder</p>
+          <input id="proUrlIn" type="text" placeholder="Paste URL or query string..." style="width:100%;padding:6px 8px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);margin-bottom:8px;font-family:monospace;font-size:0.78rem;" />
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="proUrlEnc" class="btn-outline" style="padding:4px 8px;font-size:0.75rem;">Encode</button>
+            <button id="proUrlDec" class="btn-outline" style="padding:4px 8px;font-size:0.75rem;">Decode</button>
+            <button id="proUrlCopy" class="btn-primary" style="padding:4px 8px;font-size:0.75rem;">Copy</button>
+          </div>
+        </div>
+
+        <!-- 20: Unix Timestamp Converter -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">⏱️ Unix Timestamp Converter</p>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
+            <input id="proTsIn" type="number" placeholder="Epoch (s or ms)" style="width:135px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);font-family:monospace;" />
+            <button id="proTsNow" class="btn-outline" style="padding:4px 8px;font-size:0.75rem;">Now</button>
+          </div>
+          <div id="proTsOut" style="font-size:0.78rem;color:var(--sky);font-family:monospace;">Enter timestamp or tap Now</div>
+        </div>
       </div>
     `;
 
@@ -851,6 +872,40 @@
     };
     [pxIn, remBase].forEach((el) => el?.addEventListener("input", calcRem));
     calcRem();
+
+    // URL Encoder & Decoder
+    const uIn = container.querySelector("#proUrlIn");
+    container.querySelector("#proUrlEnc")?.addEventListener("click", () => {
+      if (uIn) uIn.value = encodeURIComponent(uIn.value);
+    });
+    container.querySelector("#proUrlDec")?.addEventListener("click", () => {
+      try {
+        if (uIn) uIn.value = decodeURIComponent(uIn.value);
+      } catch { window.cuteNotice?.("Invalid encoded URL string", "error"); }
+    });
+    container.querySelector("#proUrlCopy")?.addEventListener("click", () => {
+      if (!uIn?.value) return;
+      navigator.clipboard?.writeText(uIn.value);
+      window.cuteNotice?.("Copied URL output!", "success");
+    });
+
+    // Unix Timestamp Converter
+    const tsIn = container.querySelector("#proTsIn"), tsOut = container.querySelector("#proTsOut");
+    const renderTs = () => {
+      const raw = Number(tsIn?.value);
+      if (!tsIn?.value || Number.isNaN(raw)) {
+        if (tsOut) tsOut.textContent = "Enter timestamp or tap Now";
+        return;
+      }
+      const ms = Math.abs(raw) < 1e12 ? raw * 1000 : raw;
+      const d = new Date(ms);
+      if (tsOut) tsOut.textContent = Number.isNaN(d.getTime()) ? "Invalid timestamp" : d.toLocaleString();
+    };
+    tsIn?.addEventListener("input", renderTs);
+    container.querySelector("#proTsNow")?.addEventListener("click", () => {
+      if (tsIn) tsIn.value = String(Math.floor(Date.now() / 1000));
+      renderTs();
+    });
   };
 
   // Page-Specific Polishers (Book Reader, Music Sleep Timer, Stories Focus, E-Sewa/Track Print)
