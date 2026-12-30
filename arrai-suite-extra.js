@@ -291,7 +291,25 @@
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
             <button type="button" id="proRainBtn" class="button" style="padding:5px 10px;font-size:0.74rem;">🌧️ Focus Rain: OFF</button>
             <label class="button" style="padding:5px 10px;font-size:0.74rem;cursor:pointer;">🖼️ Image → Base64<input id="proImgB64In" type="file" accept="image/*" hidden /></label>
+            <button type="button" id="proCoinBtn" class="button" style="padding:5px 10px;font-size:0.74rem;">🪙 Flip Coin</button>
+            <button type="button" id="proOtpBtn" class="button" style="padding:5px 10px;font-size:0.74rem;">🔢 6-Digit OTP</button>
             <span id="proImgB64Out" style="font-size:0.74rem;color:#86efac;"></span>
+          </div>
+        </div>
+
+        <!-- 8: EMI Calculator & Quick Typing Speed Test -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">🏦 EMI Calculator &amp; ⚡ Typing Speed (WPM) Test</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+            <input id="proEmiP" type="number" value="50000" placeholder="Loan ₹" style="width:95px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <input id="proEmiR" type="number" step="0.1" value="10.5" placeholder="Rate %" style="width:70px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <input id="proEmiN" type="number" min="1" value="12" placeholder="Months" style="width:70px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <strong id="proEmiOut" style="color:#86efac;font-size:0.82rem;">EMI: ₹4,407/mo</strong>
+          </div>
+          <p id="proWpmPrompt" style="margin:0 0 6px;font-size:0.78rem;color:var(--sky);">Type fast: "Build digital dreams on arrai.in with clarity and speed."</p>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <input id="proWpmIn" type="text" placeholder="Start typing the sentence above…" style="flex:1;min-width:180px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <strong id="proWpmOut" style="font-size:0.8rem;color:#fde68a;">0 WPM</strong>
           </div>
         </div>
       </div>
@@ -520,6 +538,37 @@
         img.src = r.result;
       };
       r.readAsDataURL(f);
+    });
+
+    container.querySelector("#proCoinBtn")?.addEventListener("click", () => {
+      const out = container.querySelector("#proImgB64Out");
+      if (out) out.textContent = Math.random() < 0.5 ? "🪙 Heads!" : "🪙 Tails!";
+    });
+    container.querySelector("#proOtpBtn")?.addEventListener("click", () => {
+      const otp = String(Math.floor(100000 + Math.random() * 900000));
+      window.arraiCopy?.(otp, `OTP ${otp} copied`);
+      const out = container.querySelector("#proImgB64Out");
+      if (out) out.textContent = `🔢 OTP: ${otp}`;
+    });
+
+    // EMI Calculator
+    const emiP = container.querySelector("#proEmiP"), emiR = container.querySelector("#proEmiR"), emiN = container.querySelector("#proEmiN"), emiOut = container.querySelector("#proEmiOut");
+    const calcEmi = () => {
+      const P = Number(emiP?.value || 0), r = Number(emiR?.value || 0) / 1200, n = Math.max(1, Number(emiN?.value || 1));
+      const emi = r === 0 ? P / n : (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+      if (emiOut) emiOut.textContent = `EMI: ₹${Math.round(emi).toLocaleString("en-IN")}/mo`;
+    };
+    [emiP, emiR, emiN].forEach((el) => el?.addEventListener("input", calcEmi));
+    calcEmi();
+
+    // Typing Speed WPM Test
+    let wpmStart = 0;
+    const wpmIn = container.querySelector("#proWpmIn"), wpmOut = container.querySelector("#proWpmOut");
+    wpmIn?.addEventListener("input", () => {
+      if (!wpmStart) wpmStart = Date.now();
+      const mins = Math.max(0.01, (Date.now() - wpmStart) / 60000);
+      const words = (wpmIn.value.trim().split(/\s+/).filter(Boolean)).length;
+      if (wpmOut) wpmOut.textContent = `${Math.round(words / mins)} WPM`;
     });
   };
 
