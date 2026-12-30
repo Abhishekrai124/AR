@@ -1191,4 +1191,83 @@
       }));
     }
   }
+
+  // Stories & Book Reading Progress Bar
+  if (p.includes("stor") || p.includes("book")) {
+    const prog = document.createElement("div");
+    prog.id = "arraiReadProgress";
+    prog.style.cssText = "position:fixed;top:0;left:0;height:3px;width:0%;background:linear-gradient(90deg,#38bdf8,#a855f7);z-index:99999;transition:width 0.1s linear;pointer-events:none;";
+    document.body.append(prog);
+    window.addEventListener("scroll", () => {
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      prog.style.width = h > 0 ? `${Math.min(100, Math.round((window.scrollY / h) * 100))}%` : "0%";
+    }, { passive: true });
+  }
+
+  // Chess Zen Focus Toggle
+  if (p.includes("chess")) {
+    const host = document.querySelector("main") || document.body;
+    if (host && !document.querySelector("#arraiChessZenBtn")) {
+      const btn = document.createElement("button");
+      btn.id = "arraiChessZenBtn";
+      btn.type = "button";
+      btn.className = "button";
+      btn.textContent = "🧘 Zen Focus";
+      btn.style.cssText = "display:block;margin:8px auto;padding:6px 14px;font-size:0.78rem;";
+      let zen = false;
+      btn.addEventListener("click", () => {
+        zen = !zen;
+        btn.textContent = zen ? "☀️ Exit Zen" : "🧘 Zen Focus";
+        document.querySelectorAll("header, footer").forEach((el) => (el.style.opacity = zen ? "0.15" : ""));
+        window.cuteNotice?.(zen ? "Chess Zen Mode ON ♟️" : "Chess Zen Mode OFF");
+      });
+      host.prepend(btn);
+    }
+  }
+
+  // Gallery Slideshow Mode
+  if (p.includes("gallery")) {
+    const host = document.querySelector("main") || document.body;
+    if (host && !document.querySelector("#arraiSlideshowBtn")) {
+      const btn = document.createElement("button");
+      btn.id = "arraiSlideshowBtn";
+      btn.type = "button";
+      btn.className = "button";
+      btn.textContent = "🎬 Auto Slideshow";
+      btn.style.cssText = "display:block;margin:8px auto;padding:6px 14px;font-size:0.78rem;";
+      let slideTimer = null, slideIdx = 0;
+      btn.addEventListener("click", () => {
+        if (slideTimer) {
+          clearInterval(slideTimer); slideTimer = null;
+          btn.textContent = "🎬 Auto Slideshow";
+          return;
+        }
+        const imgs = [...document.querySelectorAll("main img")].filter((i) => i.naturalWidth > 80);
+        if (!imgs.length) return window.cuteNotice?.("No gallery images loaded yet");
+        btn.textContent = "⏸ Stop Slideshow";
+        slideTimer = setInterval(() => {
+          const target = imgs[slideIdx % imgs.length];
+          target?.scrollIntoView({ behavior: "smooth", block: "center" });
+          slideIdx++;
+        }, 3500);
+      });
+      host.prepend(btn);
+    }
+  }
+
+  // Global Smooth Scroll-to-Top Button
+  if (!document.querySelector("#arraiTopBtn")) {
+    const topBtn = document.createElement("button");
+    topBtn.id = "arraiTopBtn";
+    topBtn.type = "button";
+    topBtn.title = "Back to top";
+    topBtn.textContent = "↑";
+    topBtn.style.cssText = "position:fixed;bottom:20px;left:18px;z-index:9980;width:38px;height:38px;border-radius:50%;border:1px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.88);color:#38bdf8;font-weight:800;font-size:1rem;cursor:pointer;display:none;box-shadow:0 8px 20px rgba(0,0,0,0.4);";
+    topBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+    document.body.append(topBtn);
+    window.addEventListener("scroll", () => {
+      topBtn.style.display = window.scrollY > 420 ? "grid" : "none";
+      topBtn.style.placeItems = "center";
+    }, { passive: true });
+  }
 })();
