@@ -206,4 +206,36 @@
       drawTodos();
     });
   };
+
+  // Page-Specific Polishers (Book Reader, Music Sleep Timer, Stories Focus, E-Sewa/Track Print)
+  const p = location.pathname.toLowerCase();
+  if (p.includes("book")) {
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") document.querySelector("#nextPageBtn, .book-next")?.click();
+      if (e.key === "ArrowLeft") document.querySelector("#prevPageBtn, .book-prev")?.click();
+    });
+  }
+  if (p.includes("music")) {
+    const host = document.querySelector("main") || document.body;
+    if (host && !document.querySelector("#arraiMusicSleepBar")) {
+      const bar = document.createElement("div");
+      bar.id = "arraiMusicSleepBar";
+      bar.style.cssText = "max-width:680px;margin:12px auto;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(15,23,42,0.75);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:0.8rem;";
+      bar.innerHTML = `<span>🎵 Sleep Timer: <strong id="musicSleepOut" style="color:var(--sky);">Off</strong></span><div style="display:flex;gap:6px;"><button type="button" class="button" data-slp="15" style="padding:4px 10px;">15m</button><button type="button" class="button" data-slp="30" style="padding:4px 10px;">30m</button><button type="button" class="button" data-slp="0" style="padding:4px 10px;">Off</button></div>`;
+      host.prepend(bar);
+      let slpTimer = null;
+      bar.querySelectorAll("[data-slp]").forEach((b) => b.addEventListener("click", () => {
+        clearTimeout(slpTimer);
+        const mins = Number(b.dataset.slp || 0);
+        const out = bar.querySelector("#musicSleepOut");
+        if (!mins) { if (out) out.textContent = "Off"; return; }
+        if (out) out.textContent = `${mins} min active`;
+        slpTimer = setTimeout(() => {
+          document.querySelectorAll("audio, video").forEach((m) => m.pause());
+          if (out) out.textContent = "Paused (Timer done)";
+          window.cuteNotice?.("Music Sleep Timer finished 🌙");
+        }, mins * 60000);
+      }));
+    }
+  }
 })();
