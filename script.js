@@ -1857,6 +1857,7 @@ const applyMasterProfileToForms = (profile) => {
         <a class="anime-bubble-pill" href="/about">ℹ About</a>
         <a class="anime-bubble-pill" href="/contact">📞 Contact</a>
         <a class="anime-bubble-pill" href="https://github.com/Abhishekrai124/AR/raw/main/downloads/arrai-native-app.apk" target="_blank" rel="noopener" style="border-color:rgba(16,185,129,0.45); color:#6ee7b7;">📱 Get Android App</a>
+        <button type="button" class="anime-bubble-pill" id="bubbleEditPageBtn" hidden style="border-color:rgba(56,189,248,0.6); color:#7dd3fc;">✏️ Edit Page</button>
         <a class="anime-bubble-pill" href="/owner" id="bubbleOwnerPill" hidden style="border-color:rgba(253,230,138,0.45); color:#fde68a;">👑 Owner Studio</a>
       </div>
       <div class="anime-bubble-settings">
@@ -2022,6 +2023,7 @@ const applyMasterProfileToForms = (profile) => {
     const trigTitle = wrap.querySelector("#arraiTriggerTitle");
     const trigSub = wrap.querySelector("#arraiTriggerSub");
     const ownerPill = menu.querySelector("#bubbleOwnerPill");
+    const editPageBtn = menu.querySelector("#bubbleEditPageBtn");
 
     if (!profile) {
       if (linkEl) linkEl.href = "/auth?next=profile";
@@ -2032,6 +2034,7 @@ const applyMasterProfileToForms = (profile) => {
       if (trigTitle) trigTitle.textContent = "Sign In";
       if (trigSub) trigSub.textContent = "Menu";
       if (ownerPill) ownerPill.hidden = true;
+      if (editPageBtn) editPageBtn.hidden = true;
       if (camBtn) camBtn.hidden = true;
       if (bubbleLogoutBtn) bubbleLogoutBtn.hidden = true;
       return;
@@ -2056,7 +2059,9 @@ const applyMasterProfileToForms = (profile) => {
     if (trigAvatar) trigAvatar.src = profile.avatarUrl;
     if (trigTitle) trigTitle.textContent = (profile.displayName || "Member").split(" ")[0].slice(0, 14);
     if (trigSub) trigSub.textContent = `@${profile.username}`;
-    if (ownerPill) ownerPill.hidden = (profile.email || "").toLowerCase() !== ownerEmail;
+    const isOwner = (profile.email || "").toLowerCase() === ownerEmail;
+    if (ownerPill) ownerPill.hidden = !isOwner;
+    if (editPageBtn) editPageBtn.hidden = !isOwner;
   };
 
   camBtn?.addEventListener("click", (e) => {
@@ -2451,4 +2456,137 @@ const applyMasterProfileToForms = (profile) => {
     s.defer = true;
     document.head.append(s);
   }
+})();
+
+// Owner Live Visual Page Editor + Global Site Text Overrides
+(() => {
+  const OVERRIDES_KEY = "arrai_site_text_overrides_v1";
+  const pageKey = (location.pathname.replace(/\.html$/, "") || "/");
+  const EDIT_SELECTORS = "main h1, main h2, main h3, main p, main .eyebrow, main a.button, main button.button, main .tag, main small";
+
+  const getEditableNodes = () =>
+    [...document.querySelectorAll(EDIT_SELECTORS)].filter((el) =>
+      !el.closest("#arraiBubbleMenu, .anime-companion, #arraiOwnerEditBar, #arraiPowerSuiteModal")
+    );
+
+  const applyOverrides = (allOverrides) => {
+    const pageMap = allOverrides?.[pageKey];
+    if (!pageMap || typeof pageMap !== "object") return;
+    const nodes = getEditableNodes();
+    nodes.forEach((el, idx) => {
+      const k = `${el.tagName}#${idx}`;
+      if (typeof pageMap[k] === "string" && pageMap[k].length) {
+        if (!el.dataset.arraiOrigText) el.dataset.arraiOrigText = el.textContent;
+        el.textContent = pageMap[k];
+      }
+    });
+  };
+
+  try {
+    const localOv = JSON.parse(localStorage.getItem(OVERRIDES_KEY) || "null");
+    if (localOv) applyOverrides(localOv);
+  } catch {}
+
+  if (window.arraiSupabase) {
+    window.arraiSupabase
+      .from("profiles")
+      .select("social_links")
+      .eq("community_role", "owner")
+      .limit(1)
+      .maybeSingle()
+      .then(({ data }) => {
+        const remoteOv = data?.social_links?.site_overrides;
+        if (remoteOv && typeof remoteOv === "object") {
+          try { localStorage.setItem(OVERRIDES_KEY, JSON.stringify(remoteOv)); } catch {}
+          applyOverrides(remoteOv);
+        }
+      })
+      .catch(() => {});
+  }
+
+  let editActive = false;
+  const toggleLiveEdit = () => {
+    editActive = !editActive;
+    const nodes = getEditableNodes();
+    const existingBar = document.querySelector("#arraiOwnerEditBar");
+    if (!editActive) {
+      nodes.forEach((el) => {
+        el.removeAttribute("contenteditable");
+        el.style.outline = "";
+      });
+      existingBar?.remove();
+      return;
+    }
+
+    const menu = document.querySelector("#arraiBubbleMenu");
+    if (menu) menu.hidden = true;
+
+    nodes.forEach((el) => {
+      if (!el.dataset.arraiOrigText) el.dataset.arraiOrigText = el.textContent;
+      el.setAttribute("contenteditable", "true");
+      el.style.outline = "1px dashed rgba(56,189,248,0.65)";
+    });
+
+    const bar = document.createElement("div");
+    bar.id = "arraiOwnerEditBar";
+    bar.style.cssText = "position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483500;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 14px;border-radius:999px;background:rgba(15,23,42,0.96);border:1px solid rgba(56,189,248,0.55);box-shadow:0 12px 36px rgba(0,0,0,0.6);color:#f8fafc;font:600 0.8rem Manrope,sans-serif;";
+    bar.innerHTML = `
+      <span>✏️ Owner Live Edit</span>
+      <button type="button" id="ownerSavePageBtn" class="button primary" style="padding:5px 12px;font-size:0.76rem;">💾 Save Globally</button>
+      <button type="button" id="ownerResetPageBtn" class="button" style="padding:5px 10px;font-size:0.76rem;">↺ Reset Page</button>
+      <button type="button" id="ownerDoneEditBtn" class="button" style="padding:5px 10px;font-size:0.76rem;">✕ Done</button>
+    `;
+    document.body.append(bar);
+
+    bar.querySelector("#ownerDoneEditBtn")?.addEventListener("click", () => toggleLiveEdit());
+    bar.querySelector("#ownerResetPageBtn")?.addEventListener("click", async () => {
+      nodes.forEach((el) => {
+        if (el.dataset.arraiOrigText !== undefined) el.textContent = el.dataset.arraiOrigText;
+      });
+      let allOv = {};
+      try { allOv = JSON.parse(localStorage.getItem(OVERRIDES_KEY) || "{}"); } catch {}
+      delete allOv[pageKey];
+      try { localStorage.setItem(OVERRIDES_KEY, JSON.stringify(allOv)); } catch {}
+      if (window.arraiSupabase && window.arraiMasterProfile?.id) {
+        try {
+          const { data: prof } = await window.arraiSupabase.from("profiles").select("social_links").eq("id", window.arraiMasterProfile.id).maybeSingle();
+          const sl = { ...(prof?.social_links || {}), site_overrides: allOv };
+          await window.arraiSupabase.from("profiles").update({ social_links: sl }).eq("id", window.arraiMasterProfile.id);
+        } catch {}
+      }
+      window.cuteNotice?.("Page text reset to original ✓");
+    });
+
+    bar.querySelector("#ownerSavePageBtn")?.addEventListener("click", async () => {
+      const saveBtn = bar.querySelector("#ownerSavePageBtn");
+      if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Saving…"; }
+      let allOv = {};
+      try { allOv = JSON.parse(localStorage.getItem(OVERRIDES_KEY) || "{}"); } catch {}
+      const pageMap = {};
+      nodes.forEach((el, idx) => {
+        const txt = el.textContent;
+        if (el.dataset.arraiOrigText !== undefined && txt !== el.dataset.arraiOrigText) {
+          pageMap[`${el.tagName}#${idx}`] = txt;
+        }
+      });
+      if (Object.keys(pageMap).length) allOv[pageKey] = pageMap;
+      else delete allOv[pageKey];
+      try { localStorage.setItem(OVERRIDES_KEY, JSON.stringify(allOv)); } catch {}
+
+      if (window.arraiSupabase && window.arraiMasterProfile?.id) {
+        try {
+          const { data: prof } = await window.arraiSupabase.from("profiles").select("social_links").eq("id", window.arraiMasterProfile.id).maybeSingle();
+          const sl = { ...(prof?.social_links || {}), site_overrides: allOv };
+          await window.arraiSupabase.from("profiles").update({ social_links: sl }).eq("id", window.arraiMasterProfile.id);
+        } catch {}
+      }
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "💾 Save Globally"; }
+      window.cuteNotice?.("Saved globally across arrai.in ✓");
+      toggleLiveEdit();
+    });
+  };
+
+  setTimeout(() => {
+    document.querySelector("#bubbleEditPageBtn")?.addEventListener("click", toggleLiveEdit);
+  }, 300);
 })();
