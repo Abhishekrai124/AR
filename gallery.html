@@ -693,6 +693,7 @@
             <small id="pinLightboxResolution" style="color:var(--sky); font-size:0.75rem;"></small>
           </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" id="pinLightboxMusicBtn" class="button">🎵 Music: ON</button>
             <button type="button" id="pinLightboxSetWall" class="button">Set Global Wallpaper ✨</button>
             <button type="button" id="pinLightboxWinWall" class="button">🖥️ Set on Windows</button>
             <a id="pinLightboxDownload" href="" download class="button primary">Download ↓</a>
@@ -740,6 +741,82 @@
         const lbDownload = document.getElementById("pinLightboxDownload");
         const lbSetWall = document.getElementById("pinLightboxSetWall");
         const lbClose = document.getElementById("pinLightboxClose");
+        const lbMusicBtn = document.getElementById("pinLightboxMusicBtn");
+        let isGalleryOwner = false;
+
+        // Strict Anti-Copy / Anti-Cut Media Lock (Download button only)
+        const lockStyle = document.createElement("style");
+        lockStyle.textContent = `.masonry-pin img, .masonry-pin video, #pinLightbox img, #pinLightbox video { user-select: none !important; -webkit-user-select: none !important; -webkit-touch-callout: none !important; -webkit-user-drag: none !important; }`;
+        document.head.append(lockStyle);
+        document.addEventListener("contextmenu", (e) => {
+          if (e.target.closest?.(".masonry-pin, #pinLightbox")) e.preventDefault();
+        });
+        document.addEventListener("dragstart", (e) => {
+          if (e.target.closest?.(".masonry-pin, #pinLightbox")) e.preventDefault();
+        });
+        ["copy", "cut"].forEach((evName) => {
+          document.addEventListener(evName, (e) => {
+            if (e.target.closest?.(".masonry-pin, #pinLightbox")) e.preventDefault();
+          });
+        });
+
+        // Tap-to-Play Ambient Photo Music (WebAudio chill synth loop)
+        let photoMusicCtx = null;
+        let photoMusicTimer = null;
+        let photoMusicOn = localStorage.getItem("arrai_gallery_music") !== "0";
+        const syncMusicBtn = () => {
+          if (lbMusicBtn) lbMusicBtn.textContent = photoMusicOn ? "🎵 Music: ON" : "🔇 Music: OFF";
+        };
+        syncMusicBtn();
+        const stopPhotoMusic = () => {
+          clearInterval(photoMusicTimer);
+          photoMusicTimer = null;
+          try { photoMusicCtx?.close(); } catch {}
+          photoMusicCtx = null;
+        };
+        const startPhotoMusic = () => {
+          if (!photoMusicOn) return;
+          stopPhotoMusic();
+          try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            photoMusicCtx = new Ctx();
+            const chords = [
+              [261.63, 329.63, 392.0, 493.88],
+              [220.0, 261.63, 329.63, 392.0],
+              [174.61, 220.0, 261.63, 349.23],
+              [196.0, 246.94, 293.66, 392.0],
+            ];
+            let step = 0;
+            const playChord = () => {
+              if (!photoMusicCtx || photoMusicCtx.state === "closed") return;
+              const notes = chords[step % chords.length];
+              step++;
+              notes.forEach((freq) => {
+                const osc = photoMusicCtx.createOscillator();
+                const gain = photoMusicCtx.createGain();
+                osc.type = "sine";
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.001, photoMusicCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.025, photoMusicCtx.currentTime + 0.4);
+                gain.gain.exponentialRampToValueAtTime(0.0008, photoMusicCtx.currentTime + 2.4);
+                osc.connect(gain);
+                gain.connect(photoMusicCtx.destination);
+                osc.start();
+                osc.stop(photoMusicCtx.currentTime + 2.5);
+              });
+            };
+            playChord();
+            photoMusicTimer = setInterval(playChord, 2600);
+          } catch {}
+        };
+        lbMusicBtn?.addEventListener("click", () => {
+          photoMusicOn = !photoMusicOn;
+          localStorage.setItem("arrai_gallery_music", photoMusicOn ? "1" : "0");
+          syncMusicBtn();
+          if (photoMusicOn && !lightbox.hidden && !lbImg.hidden) startPhotoMusic();
+          else stopPhotoMusic();
+        });
         const resetWallBtn = document.getElementById("resetWallpaperBtn");
         const uploadStudio = document.getElementById("galleryUploadStudio");
         const toggleUploadBtn = document.getElementById("toggleUploadStudioBtn");
@@ -970,6 +1047,7 @@
             lbRes.textContent = info.res;
             lbRec.textContent = info.rec;
             lbHelp.textContent = info.help;
+            startPhotoMusic();
           }
           lightbox.hidden = false;
         };
@@ -991,12 +1069,14 @@
         lbClose?.addEventListener("click", () => {
           lbVideo.pause?.();
           lbAudio.pause?.();
+          stopPhotoMusic();
           lightbox.hidden = true;
         });
         lightbox?.addEventListener("click", (e) => {
           if (e.target === lightbox) {
             lbVideo.pause?.();
             lbAudio.pause?.();
+            stopPhotoMusic();
             lightbox.hidden = true;
           }
         });
@@ -1004,6 +1084,7 @@
           if (e.key === "Escape" && !lightbox.hidden) {
             lbVideo.pause?.();
             lbAudio.pause?.();
+            stopPhotoMusic();
             lightbox.hidden = true;
           }
         });
@@ -1068,11 +1149,11 @@
           let mediaHtml = "";
           let extraActions = "";
           if (item.mediaType === "video") {
-            mediaHtml = `<video src="${item.url}" muted loop autoplay playsinline style="width:100%; display:block; max-height:360px; object-fit:cover;"></video>`;
+            mediaHtml = `<video src="${item.url}" controlsList="nodownload" muted loop autoplay playsinline style="width:100%; display:block; max-height:360px; object-fit:cover;"></video>`;
           } else if (item.mediaType === "audio") {
-            mediaHtml = `<div style="padding:28px 16px 70px; text-align:center; background:linear-gradient(145deg,#13223b,#2a173d);"><span style="font-size:2.4rem; display:block; margin-bottom:10px;">${item.category === "notification" ? "🔊" : "🔔"}</span><audio src="${item.url}" controls style="width:100%;"></audio></div>`;
+            mediaHtml = `<div style="padding:28px 16px 70px; text-align:center; background:linear-gradient(145deg,#13223b,#2a173d);"><span style="font-size:2.4rem; display:block; margin-bottom:10px;">${item.category === "notification" ? "🔊" : "🔔"}</span><audio src="${item.url}" controls controlsList="nodownload" style="width:100%;"></audio></div>`;
           } else {
-            mediaHtml = `<img src="${item.url}" alt="${item.title}" loading="lazy" />`;
+            mediaHtml = `<img src="${item.url}" alt="${item.title}" loading="lazy" draggable="false" />`;
             if (!isMature) {
               extraActions = `<button type="button" class="pin-btn pin-wall-btn" data-wall="${item.url}">Set BG ✨</button>`;
             }
@@ -1080,6 +1161,7 @@
           if (isMature) {
             extraActions += `<button type="button" class="pin-btn pin-unblur-btn">👁 Reveal</button><a href="/dm" class="pin-btn">Share ↗</a>`;
           }
+          const ownerDelBtn = isGalleryOwner ? `<button type="button" class="pin-btn pin-owner-del-btn" style="border-color:rgba(244,63,94,0.6);color:#fda4af;">🗑️ Delete</button>` : "";
           article.innerHTML = `
             ${mediaHtml}
             <div class="pin-overlay" ${item.mediaType === "audio" ? 'style="opacity:1; background:linear-gradient(180deg, transparent 55%, rgba(7,15,26,0.95) 100%);"' : ""}>
@@ -1089,9 +1171,26 @@
                 <button type="button" class="pin-btn pin-view-btn">Expand ↗</button>
                 ${extraActions}
                 <a href="${item.url}" download class="pin-btn">Save ↓</a>
+                ${ownerDelBtn}
               </div>
             </div>
           `;
+          article.querySelector(".pin-owner-del-btn")?.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            if (!isGalleryOwner) return;
+            if (window.arraiSupabase) {
+              try {
+                if (item.dbId) await window.arraiSupabase.from("music_tracks").delete().eq("id", item.dbId);
+                else await window.arraiSupabase.from("music_tracks").delete().eq("media_url", item.url);
+              } catch {}
+            }
+            try {
+              const localPins = JSON.parse(localStorage.getItem(LOCAL_PINS_KEY) || "[]").filter((p) => p.url !== item.url);
+              localStorage.setItem(LOCAL_PINS_KEY, JSON.stringify(localPins));
+            } catch {}
+            article.remove();
+            window.cuteNotice?.("Deleted from gallery (Owner) ✓");
+          });
           article.querySelector(".pin-unblur-btn")?.addEventListener("click", (e) => {
             e.stopPropagation();
             const unblurred = article.classList.toggle("is-unblurred");
@@ -1107,6 +1206,9 @@
         const LOCAL_PINS_KEY = "arrai_gallery_user_pins";
         const loadUserPins = async () => {
           const seen = new Set();
+          let authState = null;
+          try { authState = await window.arraiAuth; } catch {}
+          isGalleryOwner = Boolean(authState?.isAuthenticated && authState?.user?.email?.toLowerCase() === "abhishekrai6897@gmail.com");
           try {
             const localPins = JSON.parse(localStorage.getItem(LOCAL_PINS_KEY) || "[]");
             localPins.forEach((p) => { if (p.url && !seen.has(p.url)) { seen.add(p.url); renderUserPin(p); } });
@@ -1114,7 +1216,6 @@
           if (window.arraiSupabase) {
             try {
               let mutualFriendIds = new Set();
-              const authState = await window.arraiAuth.catch(() => null);
               const myId = authState?.isAuthenticated ? authState.user?.id : null;
               if (myId) {
                 mutualFriendIds.add(myId);
@@ -1130,7 +1231,7 @@
 
               const { data } = await window.arraiSupabase
                 .from("music_tracks")
-                .select("owner_id,title,media_url,media_type,description")
+                .select("id,owner_id,title,media_url,media_type,description")
                 .ilike("description", "%[arrai-pin:%")
                 .order("created_at", { ascending: false })
                 .limit(24);
@@ -1144,7 +1245,7 @@
                 }
                 seen.add(row.media_url);
                 const mType = String(row.media_type || "").startsWith("video") ? "video" : String(row.media_type || "").startsWith("audio") ? "audio" : "image";
-                renderUserPin({ title: row.title, url: row.media_url, category: cat, mediaType: mType, isMature });
+                renderUserPin({ dbId: row.id, title: row.title, url: row.media_url, category: cat, mediaType: mType, isMature });
               });
             } catch {}
           }
