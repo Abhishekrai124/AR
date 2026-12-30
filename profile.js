@@ -147,8 +147,16 @@ async function loadProfilePage() {
     return;
   }
 
+  const rawBio = String(person.bio || "");
+  let bioSocials = {};
+  const bioMatch = rawBio.match(/\[arrai-socials:([^\]]+)\]/);
+  if (bioMatch) {
+    try { bioSocials = JSON.parse(bioMatch[1]); } catch {}
+  }
+  const cleanBio = rawBio.replace(/\s*\[arrai-socials:[^\]]+\]/g, "").trim();
+
   const metaSocials = isOwnProfile ? (auth.user?.user_metadata?.social_links || {}) : {};
-  const socials = { ...metaSocials, ...(person.social_links && typeof person.social_links === "object" ? person.social_links : {}) };
+  const socials = { ...bioSocials, ...metaSocials, ...(person.social_links && typeof person.social_links === "object" ? person.social_links : {}) };
   const showBio = isOwnProfile || person.show_bio_public !== false;
   const showSocials = isOwnProfile || person.show_socials_public !== false;
   const isOwnerAccount = isOwnProfile && (auth.user?.email || "").toLowerCase() === "abhishekrai6897@gmail.com";
@@ -178,7 +186,7 @@ async function loadProfilePage() {
         <h1>${profileEscape(person.display_name)} ${tick}</h1>
         <p class="profile-handle">@${profileEscape(person.username)} · <span style="color:#a5b4fc;">arrai.in/${profileEscape(person.username)}</span> · <span style="color:#fde68a; font-family:'DM Mono',monospace;">${arraiId}</span></p>
         ${extraBio ? `<p style="font-size:0.8rem; color:#bae6fd; margin:4px 0 8px;">${profileEscape(extraBio)}</p>` : ""}
-        ${showBio ? `<p class="profile-bio">${profileEscape(person.bio || "Building and sharing on arrai.in.")}</p>` : ""}
+        ${showBio ? `<p class="profile-bio">${profileEscape(cleanBio || "Building and sharing on arrai.in.")}</p>` : ""}
         <div class="profile-stats">
           <span><b>${posts?.length || 0}</b> posts</span>
           <button type="button" class="text-button" id="openFollowersBtn" style="padding:4px 10px;"><b>${followers || 0}</b> followers</button>
@@ -217,7 +225,7 @@ async function loadProfilePage() {
           <label>Unique Username (a-z, 0-9, _)<input name="username" required minlength="3" maxlength="20" pattern="[a-z0-9_]{3,20}" value="${profileEscape(person.username)}" /></label>
           <label>Display Name<input name="display_name" required maxlength="50" value="${profileEscape(person.display_name)}" /></label>
         </div>
-        <label>Bio (max 180 chars)<textarea name="bio" maxlength="180" rows="2">${profileEscape(person.bio || "")}</textarea></label>
+        <label>Bio (max 180 chars)<textarea name="bio" maxlength="180" rows="2">${profileEscape(cleanBio || "")}</textarea></label>
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px;">
           <label>Profile Visibility
             <select name="privacy">
@@ -341,13 +349,15 @@ async function loadProfilePage() {
         const val = String(fd.get(`social_${p.key}`) || "").trim();
         if (val) socialLinks[p.key] = val;
       });
+      const cleanBioInput = String(fd.get("bio") || "").replace(/\s*\[arrai-socials:[^\]]+\]/g, "").trim();
       const basePayload = {
         username: nextUsername,
         display_name: String(fd.get("display_name") || "").trim(),
-        bio: String(fd.get("bio") || "").trim(),
+        bio: Object.keys(socialLinks).length ? `${cleanBioInput}\n[arrai-socials:${JSON.stringify(socialLinks)}]`.trim() : cleanBioInput,
       };
       const extPayload = {
         ...basePayload,
+        bio: cleanBioInput,
         privacy: String(fd.get("privacy") || "public"),
         show_bio_public: fd.get("show_bio_public") === "on",
         show_socials_public: fd.get("show_socials_public") === "on",
