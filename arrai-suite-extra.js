@@ -389,6 +389,28 @@
           </div>
           <div id="proSplitOut" style="font-size:0.82rem;color:var(--sky);">₹440.00 / person</div>
         </div>
+
+        <!-- 15: JSON Formatter & Validator -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">🔍 JSON Formatter &amp; Validator</p>
+          <textarea id="proJsonIn" rows="2" placeholder='{"arrai":"pro"}' style="width:100%;padding:6px 8px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);margin-bottom:6px;font-family:monospace;font-size:0.78rem;"></textarea>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <button id="proJsonPretty" class="btn-outline" style="padding:4px 8px;font-size:0.75rem;">Pretty</button>
+            <button id="proJsonMini" class="btn-outline" style="padding:4px 8px;font-size:0.75rem;">Minify</button>
+            <span id="proJsonOut" style="font-size:0.75rem;color:#86efac;">Ready</span>
+          </div>
+        </div>
+
+        <!-- 16: Color Hex ↔ RGB Converter -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">🎨 Color Hex ↔ RGB</p>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
+            <input id="proHexPick" type="color" value="#38bdf8" style="width:36px;height:30px;border:none;background:transparent;cursor:pointer;" />
+            <input id="proHexIn" type="text" value="#38bdf8" style="width:95px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);font-family:monospace;" />
+            <button id="proRgbCopy" class="btn-outline" style="padding:4px 8px;font-size:0.75rem;">Copy RGB</button>
+          </div>
+          <div id="proRgbOut" style="font-size:0.8rem;color:var(--sky);font-family:monospace;">rgb(56, 189, 248)</div>
+        </div>
       </div>
     `;
 
@@ -747,6 +769,39 @@
     };
     [bIn, tIn, pplIn].forEach((el) => el?.addEventListener("input", calcSplit));
     calcSplit();
+
+    // JSON Formatter & Validator
+    const jIn = container.querySelector("#proJsonIn"), jOut = container.querySelector("#proJsonOut");
+    const fmtJson = (indent) => {
+      try {
+        const parsed = JSON.parse(jIn?.value || "");
+        if (jIn) jIn.value = JSON.stringify(parsed, null, indent);
+        if (jOut) { jOut.textContent = "Valid JSON"; jOut.style.color = "#86efac"; }
+      } catch (err) {
+        if (jOut) { jOut.textContent = err.message; jOut.style.color = "#fca5a5"; }
+      }
+    };
+    container.querySelector("#proJsonPretty")?.addEventListener("click", () => fmtJson(2));
+    container.querySelector("#proJsonMini")?.addEventListener("click", () => fmtJson(0));
+
+    // Color Hex <-> RGB Converter
+    const hPick = container.querySelector("#proHexPick"), hIn = container.querySelector("#proHexIn"), rOut = container.querySelector("#proRgbOut");
+    const syncHex = (hex) => {
+      const m = /^#?([0-9a-f]{6})$/i.exec((hex || "").trim());
+      if (!m) return;
+      const full = `#${m[1].toLowerCase()}`;
+      if (hPick) hPick.value = full;
+      if (hIn) hIn.value = full;
+      const n = parseInt(m[1], 16);
+      if (rOut) rOut.textContent = `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+    };
+    hPick?.addEventListener("input", () => syncHex(hPick.value));
+    hIn?.addEventListener("input", () => syncHex(hIn.value));
+    container.querySelector("#proRgbCopy")?.addEventListener("click", () => {
+      if (!rOut?.textContent) return;
+      navigator.clipboard?.writeText(rOut.textContent);
+      window.cuteNotice?.("Copied RGB value!", "success");
+    });
   };
 
   // Page-Specific Polishers (Book Reader, Music Sleep Timer, Stories Focus, E-Sewa/Track Print)
