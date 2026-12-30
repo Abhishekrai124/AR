@@ -1231,7 +1231,7 @@ const showSiteNotification = async (title, body, url, tag) => {
   } catch {}
 };
 
-window.arraiShowLiveAlert = ({ title, username = "", avatarUrl = "/assets/icon-192.png", body, actionText = "Open ↗", url = "", isCall = false, senderId = "", onDecline = null }) => {
+window.arraiShowLiveAlert = ({ title, username = "", avatarUrl = "/assets/icon-192.png", body, actionText = "Open ↗", url = "", isCall = false, senderId = "", onDecline = null, onAnswer = null }) => {
   const existing = document.querySelector(".arrai-live-alert");
   if (existing) existing.remove();
   const esc = (s) => { const d = document.createElement("div"); d.textContent = s || ""; return d.innerHTML; };
@@ -1250,7 +1250,7 @@ window.arraiShowLiveAlert = ({ title, username = "", avatarUrl = "/assets/icon-1
     ${!isCall && senderId ? `<form class="arrai-live-alert-reply"><input type="text" maxlength="500" placeholder="Reply instantly…" /><button type="submit" class="button primary">Send ↗</button></form>` : ""}
     <div class="install-popup-actions">
       <button type="button" class="button arrai-alert-dismiss">${isCall ? "✕ Decline" : "Dismiss"}</button>
-      ${url ? `<a class="button primary" href="${url}">${isCall ? "📞 Answer ↗" : actionText}</a>` : ""}
+      ${onAnswer ? `<button type="button" class="button primary arrai-alert-answer">📞 Answer</button>` : (url ? `<a class="button primary" href="${url}">${isCall ? "📞 Answer ↗" : actionText}</a>` : "")}
     </div>`;
   document.body.append(box);
   const close = () => {
@@ -1259,6 +1259,11 @@ window.arraiShowLiveAlert = ({ title, username = "", avatarUrl = "/assets/icon-1
     setTimeout(() => box.remove(), 220);
   };
   box.querySelector(".install-popup-close")?.addEventListener("click", close);
+  box.querySelector(".arrai-alert-answer")?.addEventListener("click", () => {
+    if (isCall) window.arraiStopTone?.();
+    box.remove();
+    onAnswer?.();
+  });
   box.querySelector(".arrai-alert-dismiss")?.addEventListener("click", () => {
     if (isCall && onDecline) onDecline();
     close();
@@ -1448,9 +1453,105 @@ window.arraiAuth?.then(({ isAuthenticated, user }) => {
         title: `${caller}`,
         username,
         avatarUrl,
-        body: `Incoming ${callType} Call · Tap Answer to pick up`,
+        body: `Incoming ${callType} Call · Answer right here`,
         url: callUrl,
         isCall: true,
+        onAnswer: async () => {
+          try {
+            let iceServers = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }];
+            try {
+              const r = await fetch("/api/turn");
+              if (r.ok) { const d = await r.json(); if (Array.isArray(d.iceServers) && d.iceServers.length) iceServers = d.iceServers; }
+            } catch {}
+            const withVideo = Boolean(sig.payload?.withVideo);
+            const localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo });
+            const pc = new RTCPeerConnection({ iceServers });
+            localStream.getTracks().forEach((t) => pc.addTrack(t, localStream));
+
+            const modal = document.createElement("div");
+            modal.id = "globalActiveCallModal";
+            modal.style.cssText = "position:fixed;bottom:18px;right:18px;z-index:10050;width:min(340px,92vw);border-radius:18px;background:rgba(11,20,38,0.97);border:1px solid rgba(56,189,248,0.45);box-shadow:0 20px 50px rgba(0,0,0,0.65);padding:14px;color:#f8fafc;";
+            modal.innerHTML = `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                  <img src="${avatarUrl || "/assets/icon-192.png"}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;" />
+                  <div style="min-width:0;"><strong style="display:block;font-size:0.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${caller}</strong><small style="color:#86efac;font-size:0.72rem;">Connected (${callType})</small></div>
+                </div>
+              </div>
+              <video id="gRemoteVid" autoplay playsinline style="width:100%;border-radius:12px;background:#020617;max-height:200px;object-fit:cover;${withVideo ? "" : "display:none;"}"></video>
+              <audio id="gRemoteAud" autoplay playsinline></audio>
+              <div style="display:flex;justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap;">
+                <button type="button" id="gMicBtn" class="button" style="padding:7px 11px;font-size:0.78rem;">🎙️ Mic</button>
+                ${withVideo ? `<button type="button" id="gCamBtn" class="button" style="padding:7px 11px;font-size:0.78rem;">📹 Cam</button>` : ""}
+                <button type="button" id="gSpkBtn" class="button" style="padding:7px 11px;font-size:0.78rem;" title="Switch Speaker / Mini Speaker">🔊 Speaker</button>
+                <button type="button" id="gEndBtn" class="button" style="padding:7px 12px;font-size:0.78rem;background:#e11d48;border-color:#e11d48;color:#fff;">✕ End</button>
+              </div>
+            `;
+            document.body.append(modal);
+            const rVid = modal.querySelector("#gRemoteVid");
+            const rAud = modal.querySelector("#gRemoteAud");
+            pc.ontrack = (ev) => {
+              if (ev.streams?.[0]) {
+                if (rVid && withVideo) rVid.srcObject = ev.streams[0];
+                if (rAud) rAud.srcObject = ev.streams[0];
+              }
+            };
+            pc.onicecandidate = (ev) => {
+              if (ev.candidate) {
+                window.arraiSupabase.from("call_signals").insert({ call_id: sig.call_id, sender_id: user.id, recipient_id: sig.sender_id, kind: "ice", payload: { candidate: ev.candidate } }).catch(() => {});
+              }
+            };
+            await pc.setRemoteDescription(new RTCSessionDescription(sig.payload.sdp));
+            const ans = await pc.createAnswer();
+            await pc.setLocalDescription(ans);
+            await window.arraiSupabase.from("call_signals").insert({ call_id: sig.call_id, sender_id: user.id, recipient_id: sig.sender_id, kind: "answer", payload: { sdp: pc.localDescription } });
+
+            const sigCh = window.arraiSupabase.channel(`gcall:${sig.call_id}`)
+              .on("postgres_changes", { event: "INSERT", schema: "public", table: "call_signals", filter: `call_id=eq.${sig.call_id}` }, async (ev) => {
+                const s = ev.new;
+                if (!s || s.sender_id === user.id) return;
+                if (s.kind === "ice" && s.payload?.candidate) {
+                  await pc.addIceCandidate(new RTCIceCandidate(s.payload.candidate)).catch(() => {});
+                } else if (s.kind === "hangup") {
+                  cleanup();
+                }
+              }).subscribe();
+
+            const cleanup = () => {
+              try { pc.close(); } catch {}
+              localStream.getTracks().forEach((t) => t.stop());
+              window.arraiSupabase.removeChannel(sigCh).catch(() => {});
+              modal.remove();
+            };
+
+            let spkOn = true;
+            window.ArraiNative?.setSpeakerphone?.(true);
+            modal.querySelector("#gMicBtn")?.addEventListener("click", (e) => {
+              const t = localStream.getAudioTracks()[0];
+              if (!t) return;
+              t.enabled = !t.enabled;
+              e.currentTarget.textContent = t.enabled ? "🎙️ Mic" : "🔇 Muted";
+            });
+            modal.querySelector("#gCamBtn")?.addEventListener("click", (e) => {
+              const t = localStream.getVideoTracks()[0];
+              if (!t) return;
+              t.enabled = !t.enabled;
+              e.currentTarget.textContent = t.enabled ? "📹 Cam" : "🚫 Cam Off";
+            });
+            modal.querySelector("#gSpkBtn")?.addEventListener("click", (e) => {
+              spkOn = !spkOn;
+              window.ArraiNative?.setSpeakerphone?.(spkOn);
+              if (rAud) rAud.volume = spkOn ? 1.0 : 0.35;
+              e.currentTarget.textContent = spkOn ? "🔊 Speaker" : "🔈 Mini";
+            });
+            modal.querySelector("#gEndBtn")?.addEventListener("click", () => {
+              window.arraiSupabase.from("call_signals").insert({ call_id: sig.call_id, sender_id: user.id, recipient_id: sig.sender_id, kind: "hangup", payload: {} }).catch(() => {});
+              cleanup();
+            });
+          } catch (err) {
+            window.cuteNotice?.("Could not answer call: " + (err.message || "Permission denied"), "error");
+          }
+        },
         onDecline: () => {
           window.arraiSupabase.from("call_signals").insert({ call_id: sig.call_id, sender_id: user.id, recipient_id: sig.sender_id, kind: "hangup", payload: {} }).catch(() => {});
         },

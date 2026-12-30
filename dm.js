@@ -522,6 +522,7 @@ function setupCallModal() {
         <audio id="dmRemoteAudio" autoplay playsinline></audio>
         <div class="dm-dialer-controls" id="dmDialerControls">
           <button type="button" id="toggleMicBtn" class="dm-dial-btn" title="Mute / Unmute Mic">🎙</button>
+          <button type="button" id="toggleSpeakerBtn" class="dm-dial-btn" title="Switch Speaker / Mini Speaker">🔊</button>
           <button type="button" id="toggleCamBtn" class="dm-dial-btn" title="Camera On / Off">📹</button>
           <button type="button" id="toggleScreenBtn" class="dm-dial-btn" title="Share Screen">🖥️</button>
           <button type="button" id="acceptCallBtn" class="dm-dial-btn accept" hidden title="Swipe Up or Tap to Answer">
@@ -573,6 +574,16 @@ function setupCallModal() {
       e.currentTarget.textContent = isFull ? "🗗 Restore" : "⛶ Full";
       if (isFull) callModal.requestFullscreen?.().catch(() => {});
       else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    });
+
+    let dmSpeakerOn = true;
+    callModal.querySelector("#toggleSpeakerBtn")?.addEventListener("click", (e) => {
+      dmSpeakerOn = !dmSpeakerOn;
+      window.ArraiNative?.setSpeakerphone?.(dmSpeakerOn);
+      const rAud = callModal.querySelector("#dmRemoteAudio");
+      if (rAud) rAud.volume = dmSpeakerOn ? 1.0 : 0.35;
+      e.currentTarget.textContent = dmSpeakerOn ? "🔊" : "🔈";
+      e.currentTarget.title = dmSpeakerOn ? "Speaker On (tap for Mini Speaker)" : "Mini Speaker / Earpiece (tap for Loud Speaker)";
     });
 
     const screenBtn = document.querySelector("#toggleScreenBtn");
@@ -1175,6 +1186,20 @@ dm$("#dmForm")?.addEventListener("submit", async (e) => {
     send.disabled = false;
     send.innerHTML = "Send <b>↗</b>";
   }
+});
+
+dm$("#dmEmojiBtn")?.addEventListener("click", () => {
+  const dr = dm$("#dmEmojiDrawer");
+  if (dr) dr.hidden = !dr.hidden;
+});
+document.querySelectorAll(".dm-emo-pick").forEach((btn) => {
+  btn.style.cssText = "background:rgba(30,41,59,0.8);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:1.1rem;cursor:pointer;";
+  btn.addEventListener("click", () => {
+    const ta = dm$("#dmForm textarea");
+    if (!ta) return;
+    ta.value += btn.textContent;
+    ta.focus();
+  });
 });
 
 dm$("#dmSearch")?.addEventListener("input", (e) => {

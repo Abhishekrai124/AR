@@ -306,6 +306,31 @@ public class MainActivity extends AppCompatActivity {
         }
 
         @JavascriptInterface
+        public String toggleSpeakerphone() {
+            try {
+                AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                if (am != null) {
+                    am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                    boolean next = !am.isSpeakerphoneOn();
+                    am.setSpeakerphoneOn(next);
+                    return next ? "speaker" : "earpiece";
+                }
+            } catch (Exception ignored) {}
+            return "speaker";
+        }
+
+        @JavascriptInterface
+        public void setSpeakerphone(boolean on) {
+            try {
+                AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                if (am != null) {
+                    am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                    am.setSpeakerphoneOn(on);
+                }
+            } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
         public void setSession(String userId, String accessToken, String supabaseUrl, String anonKey) {
             SharedPreferences prefs = getSharedPreferences("arrai_native_prefs", MODE_PRIVATE);
             prefs.edit()

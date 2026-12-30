@@ -171,9 +171,9 @@ public class ArraiBackgroundService extends Service {
                 prefs.edit().putString("lastMsgIso", lastMsgIso).apply();
             }
 
-            // 2. Check incoming Call Signals
+            // 2. Check incoming Call Signals (column is kind=eq.offer)
             String callUrl = baseUrl + "/rest/v1/call_signals?recipient_id=eq." + URLEncoder.encode(userId, "UTF-8")
-                    + "&type=eq.offer&created_at=gt." + URLEncoder.encode(lastCallIso, "UTF-8")
+                    + "&kind=eq.offer&created_at=gt." + URLEncoder.encode(lastCallIso, "UTF-8")
                     + "&order=created_at.asc&limit=3";
             JSONArray calls = fetchJsonArray(callUrl, anonKey, token);
             if (calls != null && calls.length() > 0) {
@@ -182,7 +182,8 @@ public class ArraiBackgroundService extends Service {
                     String createdAt = c.optString("created_at", "");
                     if (!createdAt.isEmpty()) lastCallIso = createdAt;
                     String senderId = c.optString("sender_id", "");
-                    String mode = c.optString("mode", "video");
+                    JSONObject payload = c.optJSONObject("payload");
+                    String mode = (payload != null && !payload.optBoolean("withVideo", true)) ? "audio" : "video";
                     String[] info = lookupSenderInfo(baseUrl, anonKey, token, senderId);
                     Bitmap avatarBmp = downloadSmallAvatar(info[1]);
                     fireCallNotification(senderId, info[0], info[1], avatarBmp, mode);

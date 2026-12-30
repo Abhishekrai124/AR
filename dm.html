@@ -102,7 +102,11 @@
               <button type="button">🎉</button>
             </div>
 
+            <div id="dmEmojiDrawer" hidden style="display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px;border-top:1px solid var(--line);background:rgba(15,23,42,0.85);">
+              <button type="button" class="dm-emo-pick">😀</button><button type="button" class="dm-emo-pick">😂</button><button type="button" class="dm-emo-pick">😍</button><button type="button" class="dm-emo-pick">🥰</button><button type="button" class="dm-emo-pick">😎</button><button type="button" class="dm-emo-pick">😭</button><button type="button" class="dm-emo-pick">🔥</button><button type="button" class="dm-emo-pick">❤️</button><button type="button" class="dm-emo-pick">✨</button><button type="button" class="dm-emo-pick">🎉</button><button type="button" class="dm-emo-pick">👍</button><button type="button" class="dm-emo-pick">🙏</button><button type="button" class="dm-emo-pick">💯</button><button type="button" class="dm-emo-pick">💸</button><button type="button" class="dm-emo-pick">👑</button><button type="button" class="dm-emo-pick">🌸</button>
+            </div>
             <form id="dmForm" class="dm-compose">
+              <button type="button" id="dmEmojiBtn" class="button" style="padding:10px 12px;align-self:end;" title="Emoji Picker">😊</button>
               <textarea name="body" maxlength="1500" placeholder="Write a message… (Enter to send, Shift+Enter for new line)" aria-label="Message"></textarea>
               <button class="button primary" type="submit">Send <b>↗</b></button>
             </form>
