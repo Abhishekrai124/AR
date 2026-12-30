@@ -2104,9 +2104,11 @@ const applyMasterProfileToForms = (profile) => {
     while ((node = walker.nextNode())) {
       const parent = node.parentElement;
       if (!parent || parent.closest("script, style, textarea, input, #arraiBubbleMenu")) continue;
+      const isUserIdentityEl = Boolean(parent.closest(".profile-page-hero h1, .dm-person b, .chat-row b, .profile-link, .person-row b"));
       let txt = node.nodeValue;
       let changed = false;
       for (const [re, rep] of replacements) {
+        if (isUserIdentityEl && re.source.includes("Abhishek")) continue;
         if (re.test(txt)) { txt = txt.replace(re, rep); changed = true; }
       }
       if (changed) node.nodeValue = txt;

@@ -176,7 +176,7 @@ async function loadProfilePage() {
   ].filter(Boolean).join(" · ");
 
   const arraiId = `AR-${String(person.id || targetId).replace(/-/g, "").slice(0, 4).toUpperCase()}-${String(person.id || targetId).replace(/-/g, "").slice(4, 8).toUpperCase()}`;
-  const tick = (person.blue_tick || person.gold_tick || person.is_vip || person.community_role === "owner") ? '<span class="verified blue" title="Verified">✓</span>' : "";
+  const tick = (person.blue_tick || person.gold_tick || person.is_vip || (!window.arraiIsStealthMode?.() && person.community_role === "owner")) ? '<span class="verified blue" title="Verified">✓</span>' : "";
   const card = profilePage$("#profilePage");
   card.innerHTML = `
     <section class="profile-page-hero cinematic-profile-hero">
