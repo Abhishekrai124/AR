@@ -347,13 +347,11 @@ async function setupWalletFlow(user) {
     try {
       const { data: prof } = await window.arraiSupabase
         .from("profiles")
-        .select("username,phone_number,social_links")
+        .select("username,phone_number")
         .eq("id", user.id)
         .maybeSingle();
       if (prof?.username) username = prof.username;
       if (prof?.phone_number) profilePhone = prof.phone_number;
-      if (prof?.social_links?.upi_id) profileUpi = prof.social_links.upi_id;
-      if (prof?.social_links?.wallet?.active) remoteWallet = prof.social_links.wallet;
     } catch {}
   }
 
@@ -711,7 +709,7 @@ async function setupWalletFlow(user) {
         const clean = q.replace(/[%_,]/g, "");
         const { data } = await window.arraiSupabase
           .from("profiles")
-          .select("id,username,display_name,avatar_url,blue_tick,gold_tick,social_links")
+          .select("id,username,display_name,avatar_url,blue_tick,gold_tick")
           .or(`username.ilike.%${clean}%,display_name.ilike.%${clean}%`)
           .limit(8);
         renderUserResults((data || []).filter((row) => row.username));
@@ -726,7 +724,7 @@ async function setupWalletFlow(user) {
       const cleanTo = toParam.replace(/@arrai$/i, "").replace(/^@/, "").toLowerCase();
       window.arraiSupabase
         .from("profiles")
-        .select("id,display_name,social_links")
+        .select("id,display_name")
         .eq("username", cleanTo)
         .maybeSingle()
         .then(({ data }) => {

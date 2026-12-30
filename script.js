@@ -252,25 +252,22 @@ const makeAccountLink = (user, profile = {}) => {
 };
 const loadNavigationProfile = async (user) => {
   if (!window.arraiSupabase || !user?.id) return {};
-  const { data } = await window.arraiSupabase.from("profiles").select("username, display_name, avatar_url, blue_tick, gold_tick, community_role, social_links").eq("id", user.id).maybeSingle();
-  if (data?.social_links?.wallet?.active) {
-    try { localStorage.setItem(`arrai_wallet_meta_${user.id}`, JSON.stringify(data.social_links.wallet)); } catch {}
+  const { data } = await window.arraiSupabase.from("profiles").select("username, display_name, avatar_url, blue_tick, gold_tick, community_role").eq("id", user.id).maybeSingle();
+  if (data) {
+    const existingMeta = (() => { try { return JSON.parse(localStorage.getItem(`arrai_wallet_meta_${user.id}`) || "null"); } catch { return null; } })();
+    if (!existingMeta?.active) {
+      const uname = (data.username || user.email?.split("@")[0] || "member").toLowerCase().replace(/[^a-z0-9_]/g, "");
+      const defaultWallet = {
+        active: true,
+        address: `${uname}@arrai`,
+        pin: "0000",
+        email: user.email || "",
+        balanceMinor: 0,
+        createdAt: new Date().toISOString(),
+      };
+      try { localStorage.setItem(`arrai_wallet_meta_${user.id}`, JSON.stringify(defaultWallet)); } catch {}
+    }
     window.arraiRefreshHeaderWallet?.();
-  } else if (data) {
-    const uname = (data.username || user.email?.split("@")[0] || "member").toLowerCase().replace(/[^a-z0-9_]/g, "");
-    const defaultWallet = {
-      active: true,
-      address: `${uname}@arrai`,
-      pin: "0000",
-      email: user.email || "",
-      balanceMinor: 0,
-      createdAt: new Date().toISOString(),
-    };
-    try { localStorage.setItem(`arrai_wallet_meta_${user.id}`, JSON.stringify(defaultWallet)); } catch {}
-    const sl = { ...(data.social_links && typeof data.social_links === "object" ? data.social_links : {}), wallet: defaultWallet };
-    window.arraiSupabase.from("profiles").update({ social_links: sl }).eq("id", user.id).then(() => {
-      window.arraiRefreshHeaderWallet?.();
-    }).catch(() => {});
   }
   return data || {};
 };
@@ -2205,7 +2202,7 @@ const applyMasterProfileToForms = (profile) => {
       try {
         const res = await window.arraiSupabase
           .from("profiles")
-          .select("username,display_name,avatar_url,bio,privacy,social_links,blue_tick,gold_tick,community_role")
+          .select("username,display_name,avatar_url,bio,privacy,blue_tick,gold_tick,community_role")
           .eq("id", user.id)
           .maybeSingle();
         if (res?.data) {
@@ -2486,23 +2483,6 @@ const applyMasterProfileToForms = (profile) => {
     const localOv = JSON.parse(localStorage.getItem(OVERRIDES_KEY) || "null");
     if (localOv) applyOverrides(localOv);
   } catch {}
-
-  if (window.arraiSupabase) {
-    window.arraiSupabase
-      .from("profiles")
-      .select("social_links")
-      .eq("community_role", "owner")
-      .limit(1)
-      .maybeSingle()
-      .then(({ data }) => {
-        const remoteOv = data?.social_links?.site_overrides;
-        if (remoteOv && typeof remoteOv === "object") {
-          try { localStorage.setItem(OVERRIDES_KEY, JSON.stringify(remoteOv)); } catch {}
-          applyOverrides(remoteOv);
-        }
-      })
-      .catch(() => {});
-  }
 
   let editActive = false;
   const toggleLiveEdit = () => {
