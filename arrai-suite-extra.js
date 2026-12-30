@@ -532,6 +532,27 @@
           <textarea id="proWcIn" rows="2" placeholder="Paste text to count..." style="width:100%;padding:6px 8px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);margin-bottom:6px;font-size:0.78rem;"></textarea>
           <div id="proWcOut" style="font-size:0.8rem;color:var(--sky);">0 words · 0 chars · ~0m read</div>
         </div>
+
+        <!-- 29: Instant QR Code Generator -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">📱 Instant QR Generator</p>
+          <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;">
+            <input id="proQrTxt" type="text" value="https://arrai.in" placeholder="URL, UPI, or text..." style="flex:1;padding:6px 8px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);font-size:0.78rem;" />
+            <button id="proQrBtn" class="btn-primary" style="padding:4px 10px;font-size:0.75rem;">Make</button>
+          </div>
+          <img id="proQrImg" alt="QR Preview" style="width:96px;height:96px;border-radius:8px;background:#fff;padding:4px;display:block;" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https%3A%2F%2Farrai.in" />
+        </div>
+
+        <!-- 30: Regex Live Tester -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">🎯 Regex Live Tester</p>
+          <div style="display:flex;gap:6px;margin-bottom:6px;">
+            <input id="proRxPat" type="text" value="\d+" placeholder="Pattern" style="flex:1;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);font-family:monospace;font-size:0.78rem;" />
+            <input id="proRxFlags" type="text" value="g" placeholder="Flags" style="width:48px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);font-family:monospace;font-size:0.78rem;" />
+          </div>
+          <input id="proRxText" type="text" value="Order #42 costs ₹199" placeholder="Test string..." style="width:100%;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);margin-bottom:6px;font-size:0.78rem;" />
+          <div id="proRxOut" style="font-size:0.78rem;color:#86efac;font-family:monospace;">2 matches: 42, 199</div>
+        </div>
       </div>
     `;
 
@@ -1113,6 +1134,30 @@
       const mins = Math.ceil(words / 200);
       if (wcOut) wcOut.textContent = `${words} words · ${txt.length} chars · ~${mins}m read`;
     });
+
+    // Instant QR Generator
+    const qrTxt = container.querySelector("#proQrTxt"), qrImg = container.querySelector("#proQrImg");
+    container.querySelector("#proQrBtn")?.addEventListener("click", () => {
+      const val = (qrTxt?.value || "").trim() || "https://arrai.in";
+      if (qrImg) qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(val)}`;
+    });
+
+    // Regex Live Tester
+    const rxPat = container.querySelector("#proRxPat"), rxFlags = container.querySelector("#proRxFlags"), rxText = container.querySelector("#proRxText"), rxOut = container.querySelector("#proRxOut");
+    const testRx = () => {
+      try {
+        const re = new RegExp(rxPat?.value || "", rxFlags?.value || "");
+        const m = (rxText?.value || "").match(re);
+        if (rxOut) {
+          rxOut.style.color = "#86efac";
+          rxOut.textContent = m && m.length ? `${m.length} match(es): ${m.slice(0, 6).join(", ")}` : "No matches";
+        }
+      } catch (err) {
+        if (rxOut) { rxOut.style.color = "#fca5a5"; rxOut.textContent = err.message; }
+      }
+    };
+    [rxPat, rxFlags, rxText].forEach((el) => el?.addEventListener("input", testRx));
+    testRx();
   };
 
   // Page-Specific Polishers (Book Reader, Music Sleep Timer, Stories Focus, E-Sewa/Track Print)
