@@ -1057,34 +1057,41 @@ function subscribeDmInbox() {
 
 // Initialize DM app
 async function startDm() {
-  const result = await window.arraiAuth;
-  if (!result.isAuthenticated) {
-    dm$("#dmLogin").hidden = false;
-    dmStatus.hidden = true;
-    return;
-  }
-  dmDb = window.arraiSupabase;
-  dmUser = result.user;
+  try {
+    const result = window.arraiAuth
+      ? await window.arraiAuth.catch(() => ({ isAuthenticated: false }))
+      : { isAuthenticated: false };
+    if (!result?.isAuthenticated || !result?.user?.sub) {
+      dm$("#dmLogin").hidden = false;
+      dmStatus.hidden = true;
+      return;
+    }
+    dmDb = window.arraiSupabase;
+    dmUser = result.user;
 
-  let { data: mine } = await dmDb.from("profiles").select("id,display_name,username").eq("id", dmUser.sub).maybeSingle();
-  if (!mine) {
-    const baseUser = (dmUser.email?.split("@")[0] || "user").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 14) || "user";
-    const newProfile = {
-      id: dmUser.sub,
-      display_name: dmUser.name || "AR Member",
-      username: `${baseUser}_${Math.floor(1000 + Math.random() * 9000)}`,
-      account_status: "active",
-    };
-    await dmDb.from("profiles").insert(newProfile).catch(() => {});
-    mine = newProfile;
-  }
-  dmProfile = mine;
+    let mine = null;
+    try {
+      const { data } = await dmDb.from("profiles").select("id,display_name,username").eq("id", dmUser.sub).maybeSingle();
+      mine = data;
+    } catch {}
+    if (!mine) {
+      const baseUser = (dmUser.email?.split("@")[0] || "user").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 14) || "user";
+      const newProfile = {
+        id: dmUser.sub,
+        display_name: dmUser.name || "AR Member",
+        username: `${baseUser}_${Math.floor(1000 + Math.random() * 9000)}`,
+        account_status: "active",
+      };
+      await dmDb.from("profiles").insert(newProfile).catch(() => {});
+      mine = newProfile;
+    }
+    dmProfile = mine;
 
-  dm$("#dmApp").hidden = false;
-  dmSay("Inbox ready.", "success");
-  await getChats();
-  subscribeDmInbox();
-  subscribeDmCalls();
+    dm$("#dmApp").hidden = false;
+    dmSay("Inbox ready.", "success");
+    await getChats();
+    subscribeDmInbox();
+    subscribeDmCalls();
 
   const params = new URLSearchParams(location.search);
   const requested = params.get("with");
@@ -1113,6 +1120,10 @@ async function startDm() {
       if (activePerson) loadThread();
     }
   });
+  } catch (err) {
+    dmSay(err?.message || "Could not load inbox.", "error");
+    if (dm$("#dmLogin")) dm$("#dmLogin").hidden = false;
+  }
 }
 
 // Event bindings
@@ -1138,9 +1149,6 @@ dm$("#dmVideoCallBtn")?.addEventListener("click", () => window.startCall("video"
 dm$("#peoplePicker")?.addEventListener("click", (e) => {
   const row = e.target.closest("[data-new-person]");
   if (row) openDm(row.dataset.newPerson);
-});
-dm$("#chatProfile")?.addEventListener("click", () => {
-  if (activePerson) location.href = `profile.html?id=${encodeURIComponent(activePerson.id)}`;
 });
 
 dm$(".dm-suggestions")?.addEventListener("click", (e) => {
