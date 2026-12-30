@@ -306,6 +306,18 @@ async function loadThread() {
     box.innerHTML = data?.length
       ? data
           .map((m) => {
+            const grpMatch = String(m.body || "").match(/^\[GROUP_CALL_INVITE\|([^|\]]+)\|([^\]]*)\]\s*(.*)$/);
+            if (grpMatch) {
+              const roomId = grpMatch[1];
+              const gMode = grpMatch[2] || "video";
+              const gNote = grpMatch[3] || "Join my ARRAI Group Call!";
+              const isMine = m.sender_id === dmUser.sub;
+              return `<article class="dm-bubble ${isMine ? "mine" : "theirs"}">
+                <p><strong>👥 Group ${gMode === "audio" ? "Voice" : "Video"} Call</strong><br/>${dmEscape(gNote)}</p>
+                <button type="button" class="button primary dm-join-group-btn" data-group-room="${dmEscape(roomId)}" data-group-mode="${dmEscape(gMode)}" style="margin-top:6px;padding:5px 10px;font-size:0.76rem;">📞 Join Group Call ↗</button>
+                <time>${new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time>
+              </article>`;
+            }
             if (String(m.body || "").startsWith("[CALL_LOG]")) {
               const info = String(m.body).replace("[CALL_LOG]", "").trim();
               const timeStr = new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -350,6 +362,11 @@ async function loadThread() {
     box.querySelectorAll(".dm-req-pay-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         openDmPayModal(Number(btn.dataset.reqAmt || 100));
+      });
+    });
+    box.querySelectorAll(".dm-join-group-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        joinGroupCall(btn.dataset.groupRoom, btn.dataset.groupMode || "video");
       });
     });
     box.scrollTop = box.scrollHeight;
@@ -1125,3 +1142,237 @@ dm$("#dmSearch")?.addEventListener("input", (e) => {
 });
 
 startDm().catch((e) => dmSay(e.message || "Could not open messages.", "error"));
+
+// Group Voice & Video Calls (Multi-Participant WebRTC Mesh via Supabase Realtime)
+let groupRoomChannel = null;
+let groupLocalStream = null;
+const groupPeers = new Map();
+
+async function joinGroupCall(roomId, mode = "video") {
+  if (!dmDb || !dmUser?.sub || !roomId) return;
+  if (groupRoomChannel) {
+    try { await dmDb.removeChannel(groupRoomChannel); } catch {}
+    groupRoomChannel = null;
+  }
+  groupPeers.forEach((pc) => { try { pc.close(); } catch {} });
+  groupPeers.clear();
+
+  let iceServers = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }];
+  try {
+    const r = await fetch("/api/turn");
+    if (r.ok) {
+      const d = await r.json();
+      if (Array.isArray(d.iceServers) && d.iceServers.length) iceServers = d.iceServers;
+    }
+  } catch {}
+
+  try {
+    groupLocalStream = await navigator.mediaDevices.getUserMedia({
+      audio: true,
+      video: mode !== "audio",
+    });
+  } catch (err) {
+    dmSay("Could not access Mic/Camera for Group Call: " + (err.message || "Permission denied"), "error");
+    return;
+  }
+
+  const overlay = document.createElement("div");
+  overlay.id = "groupCallModal";
+  overlay.style.cssText = "position:fixed;inset:0;z-index:10050;background:rgba(7,12,24,0.97);display:flex;flex-direction:column;padding:14px;color:#f8fafc;";
+  overlay.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+      <div>
+        <span class="eyebrow" style="color:#86efac;">👥 ARRAI Group ${mode === "audio" ? "Voice" : "Video"} Call</span>
+        <h3 style="margin:2px 0 0;font-size:1rem;">Room: <code>${dmEscape(roomId)}</code></h3>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" id="grpCopyLinkBtn" class="button" style="padding:6px 10px;font-size:0.76rem;">🔗 Copy Invite</button>
+        <button type="button" id="grpFullscreenBtn" class="button" style="padding:6px 10px;font-size:0.76rem;">⛶ Fullscreen</button>
+      </div>
+    </div>
+    <div id="groupVideoGrid" style="flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;overflow:auto;align-content:center;"></div>
+    <div style="display:flex;justify-content:center;gap:12px;padding:12px 0 4px;flex-wrap:wrap;">
+      <button type="button" id="grpMuteBtn" class="button" style="padding:10px 16px;">🎙️ Mute</button>
+      <button type="button" id="grpCamBtn" class="button" style="padding:10px 16px;">📷 Cam</button>
+      <button type="button" id="grpLeaveBtn" class="button" style="padding:10px 18px;background:#e11d48;border-color:#e11d48;color:#fff;">📵 Leave Call</button>
+    </div>
+  `;
+  document.body.append(overlay);
+
+  const grid = overlay.querySelector("#groupVideoGrid");
+  const addTile = (peerId, label, stream, muted = false) => {
+    let tile = grid.querySelector(`[data-peer="${peerId}"]`);
+    if (!tile) {
+      tile = document.createElement("div");
+      tile.dataset.peer = peerId;
+      tile.style.cssText = "position:relative;border-radius:16px;overflow:hidden;background:#0f172a;border:1px solid rgba(56,189,248,0.35);min-height:180px;display:grid;place-items:center;";
+      const vid = document.createElement("video");
+      vid.autoplay = true;
+      vid.playsInline = true;
+      vid.muted = muted;
+      vid.style.cssText = "width:100%;height:100%;object-fit:cover;max-height:46vh;";
+      const tag = document.createElement("span");
+      tag.style.cssText = "position:absolute;bottom:8px;left:10px;padding:3px 9px;border-radius:999px;background:rgba(15,23,42,0.8);font-size:0.74rem;color:#e2e8f0;";
+      tag.textContent = label;
+      tile.append(vid, tag);
+      grid.append(tile);
+    }
+    const v = tile.querySelector("video");
+    if (v && v.srcObject !== stream) v.srcObject = stream;
+  };
+
+  addTile("local", "You", groupLocalStream, true);
+
+  const myId = dmUser.sub;
+  const createPeer = (remoteId, label, isInitiator) => {
+    if (groupPeers.has(remoteId)) return groupPeers.get(remoteId);
+    const pc = new RTCPeerConnection({ iceServers });
+    groupPeers.set(remoteId, pc);
+    groupLocalStream.getTracks().forEach((t) => pc.addTrack(t, groupLocalStream));
+    pc.ontrack = (ev) => {
+      if (ev.streams?.[0]) addTile(remoteId, label || "Member", ev.streams[0], false);
+    };
+    pc.onicecandidate = (ev) => {
+      if (ev.candidate) {
+        groupRoomChannel?.send({ type: "broadcast", event: "signal", payload: { from: myId, to: remoteId, candidate: ev.candidate } });
+      }
+    };
+    if (isInitiator) {
+      pc.createOffer().then((offer) => pc.setLocalDescription(offer)).then(() => {
+        groupRoomChannel?.send({ type: "broadcast", event: "signal", payload: { from: myId, to: remoteId, label: dmProfile?.display_name || "Member", sdp: pc.localDescription } });
+      }).catch(() => {});
+    }
+    return pc;
+  };
+
+  groupRoomChannel = dmDb
+    .channel(`arrai-group-call:${roomId}`)
+    .on("broadcast", { event: "join" }, ({ payload }) => {
+      if (!payload?.from || payload.from === myId) return;
+      createPeer(payload.from, payload.label, myId < payload.from);
+      groupRoomChannel?.send({ type: "broadcast", event: "here", payload: { from: myId, to: payload.from, label: dmProfile?.display_name || "Member" } });
+    })
+    .on("broadcast", { event: "here" }, ({ payload }) => {
+      if (!payload?.from || payload.to !== myId) return;
+      createPeer(payload.from, payload.label, myId < payload.from);
+    })
+    .on("broadcast", { event: "signal" }, async ({ payload }) => {
+      if (!payload || payload.to !== myId || !payload.from) return;
+      const pc = createPeer(payload.from, payload.label, false);
+      try {
+        if (payload.sdp) {
+          await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+          if (payload.sdp.type === "offer") {
+            const ans = await pc.createAnswer();
+            await pc.setLocalDescription(ans);
+            groupRoomChannel?.send({ type: "broadcast", event: "signal", payload: { from: myId, to: payload.from, sdp: pc.localDescription } });
+          }
+        } else if (payload.candidate) {
+          await pc.addIceCandidate(new RTCIceCandidate(payload.candidate));
+        }
+      } catch {}
+    })
+    .on("broadcast", { event: "leave" }, ({ payload }) => {
+      if (!payload?.from) return;
+      const pc = groupPeers.get(payload.from);
+      if (pc) { try { pc.close(); } catch {} groupPeers.delete(payload.from); }
+      grid.querySelector(`[data-peer="${payload.from}"]`)?.remove();
+    })
+    .subscribe((status) => {
+      if (status === "SUBSCRIBED") {
+        groupRoomChannel.send({ type: "broadcast", event: "join", payload: { from: myId, label: dmProfile?.display_name || "Member" } });
+      }
+    });
+
+  overlay.querySelector("#grpMuteBtn")?.addEventListener("click", (e) => {
+    const track = groupLocalStream?.getAudioTracks()[0];
+    if (!track) return;
+    track.enabled = !track.enabled;
+    e.currentTarget.textContent = track.enabled ? "🎙️ Mute" : "🔇 Unmute";
+  });
+  overlay.querySelector("#grpCamBtn")?.addEventListener("click", (e) => {
+    const track = groupLocalStream?.getVideoTracks()[0];
+    if (!track) return;
+    track.enabled = !track.enabled;
+    e.currentTarget.textContent = track.enabled ? "📷 Cam" : "🚫 Cam Off";
+  });
+  overlay.querySelector("#grpFullscreenBtn")?.addEventListener("click", () => {
+    if (!document.fullscreenElement) overlay.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.().catch(() => {});
+  });
+  overlay.querySelector("#grpCopyLinkBtn")?.addEventListener("click", () => {
+    const link = `${location.origin}/dm?group=${encodeURIComponent(roomId)}&mode=${mode}`;
+    navigator.clipboard?.writeText(link).then(() => window.cuteNotice?.("Group Call invite link copied! 🔗"));
+  });
+  overlay.querySelector("#grpLeaveBtn")?.addEventListener("click", async () => {
+    try { groupRoomChannel?.send({ type: "broadcast", event: "leave", payload: { from: myId } }); } catch {}
+    try { await dmDb.removeChannel(groupRoomChannel); } catch {}
+    groupRoomChannel = null;
+    groupPeers.forEach((pc) => { try { pc.close(); } catch {} });
+    groupPeers.clear();
+    groupLocalStream?.getTracks().forEach((t) => t.stop());
+    groupLocalStream = null;
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    overlay.remove();
+  });
+}
+
+dm$("#groupCallBtn")?.addEventListener("click", async () => {
+  if (!dmDb || !dmUser?.sub) return;
+  const { data: members } = await dmDb
+    .from("profiles")
+    .select("id,username,display_name")
+    .neq("id", dmUser.sub)
+    .order("display_name")
+    .limit(30);
+
+  const modal = document.createElement("div");
+  modal.className = "reader-modal-backdrop";
+  modal.style.display = "grid";
+  modal.innerHTML = `<div class="reader-modal-card" style="max-width:420px;width:92vw;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div><p class="eyebrow">Multi-Member Room</p><h3 style="margin:0;">Start Group Call</h3></div>
+      <button type="button" class="text-button" id="closeGrpSetup">✕</button>
+    </div>
+    <label style="display:block;margin-bottom:10px;">Call Mode
+      <select id="grpSetupMode" style="width:100%;margin-top:4px;">
+        <option value="video">📹 Group Video Call</option>
+        <option value="audio">📞 Group Voice Call</option>
+      </select>
+    </label>
+    <p class="eyebrow" style="margin-bottom:6px;">Invite Members (via DM)</p>
+    <div id="grpMemberList" style="max-height:200px;overflow-y:auto;display:grid;gap:6px;margin-bottom:12px;">
+      ${(members || []).map((m) => `<label style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.6);cursor:pointer;">
+        <input type="checkbox" value="${dmEscape(m.id)}" />
+        <span>${dmEscape(m.display_name || m.username)} <small style="color:var(--sky);">@${dmEscape(m.username)}</small></span>
+      </label>`).join("") || '<p style="color:var(--muted);font-size:0.8rem;">No members found.</p>'}
+    </div>
+    <button type="button" id="grpStartNowBtn" class="button primary" style="width:100%;justify-content:center;">Start Group Call &amp; Send Invites ↗</button>
+  </div>`;
+  document.body.append(modal);
+  modal.querySelector("#closeGrpSetup")?.addEventListener("click", () => modal.remove());
+  modal.addEventListener("click", (e) => { if (e.target === modal) modal.remove(); });
+  modal.querySelector("#grpStartNowBtn")?.addEventListener("click", async () => {
+    const mode = modal.querySelector("#grpSetupMode")?.value || "video";
+    const roomId = `grp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const invitedIds = [...modal.querySelectorAll("#grpMemberList input:checked")].map((el) => el.value);
+    if (invitedIds.length) {
+      await Promise.all(invitedIds.map((rid) =>
+        dmDb.from("direct_messages").insert({
+          sender_id: dmUser.sub,
+          recipient_id: rid,
+          body: `[GROUP_CALL_INVITE|${roomId}|${mode}] Tap below to join our group call!`,
+        })
+      ));
+    }
+    modal.remove();
+    joinGroupCall(roomId, mode);
+  });
+});
+
+// Auto-join group call if ?group=roomId is in URL
+const urlGroupRoom = new URLSearchParams(location.search).get("group");
+if (urlGroupRoom) {
+  const urlGroupMode = new URLSearchParams(location.search).get("mode") || "video";
+  setTimeout(() => { if (dmUser?.sub) joinGroupCall(urlGroupRoom, urlGroupMode); }, 1200);
+}
