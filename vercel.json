@@ -21,6 +21,10 @@
   ],
   "rewrites": [
     {
+      "source": "/downloads/arrai-browser-arm64.apk",
+      "destination": "https://raw.githubusercontent.com/Abhishekrai124/AR/main/downloads/arrai-browser-arm64.apk"
+    },
+    {
       "source": "/api/detective-admin",
       "destination": "/api/detective?type=admin"
     },
@@ -49,7 +53,7 @@
       "destination": "/api/account?type=staff"
     },
     {
-      "source": "/:username((?!dm$|community$|about$|services$|projects$|contact$|music$|chess$|auth$|owner$|payments$|privacy$|index$|makima-core$|eseva$|esewa$|apply$|resume$|track$|stories$|detective$|netbanking$|profile$|browser$)[a-zA-Z0-9_]+)",
+      "source": "/:username((?!dm$|community$|about$|services$|projects$|contact$|music$|chess$|auth$|owner$|payments$|privacy$|index$|makima-core$|eseva$|esewa$|apply$|resume$|track$|stories$|detective$|netbanking$|profile$|browser$|app$)[a-zA-Z0-9_]+)",
       "destination": "/profile.html"
     }
   ]

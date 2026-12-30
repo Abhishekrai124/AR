@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="ARRAI Official App Hub — One-in-place native Android APK, Community & Messenger, Restored Native Browser, and ARRAI Services." />
+    <title>ARRAI App — Official Ecosystem, Community &amp; Native Browser</title>
+    <link rel="icon" type="image/svg+xml" href="assets/app-icon.svg" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="browser-page app-hub-page">
+    <div class="ambient one"></div>
+    <div class="ambient two"></div>
+
+    <header>
+      <a class="brand" href="index.html">ar<span>rai</span>.in <b>✦</b></a>
+      <button class="menu-button" aria-label="Open navigation" aria-expanded="false">☰</button>
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="app.html" class="active">ARRAI App</a>
+      </nav>
+    </header>
+
+    <main class="browser-wrap">
+      <section class="browser-hero">
+        <p class="eyebrow">ARRAI Official App · One-In-Place Control Center</p>
+        <h1>ARRAI Official App &amp; Native Suite</h1>
+        <p>
+          Everything controlled from one official ARRAI app: download the native Android APK, open Community &amp; Messenger, browse with the restored ARRAI Native Browser, or manage Wallet, E-Sewa &amp; Chess.
+        </p>
+      </section>
+
+      <!-- Official 4-App Native Ecosystem -->
+      <section class="browser-android-card" id="browserDownloads">
+        <div style="grid-column: 1 / -1;">
+          <p class="eyebrow">Official ARRAI Apps · Controlled Ecosystem</p>
+          <h2>4 Official ARRAI Native Apps</h2>
+          <p>
+            No fake shortcuts or filler—every app below is a live, working module synced with your ARRAI Master Profile and real-time notifications.
+          </p>
+          <div class="browser-os-grid" id="browserOsGrid">
+            <article class="browser-os-card is-recommended" data-os="android">
+              <div class="browser-os-head"><strong>📱 ARRAI Official App (Android APK)</strong><span class="browser-rec-tag">★ Official Master App</span></div>
+              <small>All-in-one native Android app (`in.arrai.app`) with Camera, Mic, Calls, Notifications &amp; Offline Shell.</small>
+              <a class="button primary" href="/downloads/arrai-browser-arm64.apk" download="ARRAI-App.apk">⬇ Download ARRAI APK</a>
+            </article>
+
+            <article class="browser-os-card">
+              <div class="browser-os-head"><strong>💬 ARRAI Community &amp; Messenger</strong><span class="browser-rec-tag" style="background:rgba(56,189,248,0.18);color:var(--sky);">Live</span></div>
+              <small>Real-time posts, followers, DMs, WebRTC voice/video calls, screen sharing &amp; custom alert tones.</small>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <a class="button primary" href="community.html">Open Community ↗</a>
+                <a class="button" href="dm.html">DMs &amp; Calls</a>
+              </div>
+            </article>
+
+            <article class="browser-os-card">
+              <div class="browser-os-head"><strong>🌐 ARRAI Native Browser</strong><span class="browser-rec-tag" style="background:rgba(16,185,129,0.18);color:#6ee7b7;">Restored</span></div>
+              <small>Working multi-tab browser with Shield Mode, Clean Reader, Google Search, History, Local Files &amp; Leak Audit.</small>
+              <a class="button primary" href="#browserShell">Launch Browser Below ↓</a>
+            </article>
+
+            <article class="browser-os-card">
+              <div class="browser-os-head"><strong>⚡ ARRAI Services, Wallet &amp; Chess</strong><span class="browser-rec-tag" style="background:rgba(249,168,212,0.18);color:var(--pink);">Suite</span></div>
+              <small>UPI Wallet (`kuzu@ptyes`), E-Sewa document services, and full FIDE ARRAI Chess with AI bots &amp; rooms.</small>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <a class="button" href="payments.html">Wallet</a>
+                <a class="button" href="esewa.html">E-Sewa</a>
+                <a class="button" href="chess.html">Chess</a>
+              </div>
+            </article>
+          </div>
+          <p class="browser-apk-meta" style="margin-top:0.85rem;font-size:0.82rem;opacity:0.82;">
+            Official APK Package: <code>in.arrai.app</code> · Direct Link: <code>https://www.arrai.in/downloads/arrai-browser-arm64.apk</code>
+          </p>
+        </div>
+      </section>
+
+      <!-- Restored Working ARRAI Native Browser Shell -->
+      <section class="browser-shell" id="browserShell">
+        <div class="browser-chrome">
+          <div class="browser-tabs" id="browserTabStrip"></div>
+          <button type="button" class="browser-new-tab" id="newBrowserTabBtn" title="New Tab">+ New Tab</button>
+          <div class="browser-mode-switch" role="group" aria-label="Browser Mode">
+            <button type="button" class="browser-mode-btn is-active" data-mode="shield">🛡️ Shield Mode</button>
+            <button type="button" class="browser-mode-btn" data-mode="onion">🧅 Onion Mode</button>
+          </div>
+        </div>
+
+        <div class="browser-omnibar-row">
+          <div class="browser-nav-btns">
+            <button type="button" class="browser-icon-btn" id="browserBackBtn" title="Back">←</button>
+            <button type="button" class="browser-icon-btn" id="browserForwardBtn" title="Forward">→</button>
+            <button type="button" class="browser-icon-btn" id="browserReloadBtn" title="Reload">↻</button>
+            <button type="button" class="browser-icon-btn" id="browserHomeBtn" title="Home">🏠</button>
+          </div>
+          <form class="browser-omnibar-form" id="browserOmnibarForm">
+            <select id="browserEngineSelect" class="browser-engine-select" aria-label="Search engine">
+              <option value="google">Google</option>
+              <option value="ddg">DuckDuckGo</option>
+              <option value="startpage">Startpage</option>
+              <option value="searx">SearXNG</option>
+            </select>
+            <input
+              id="browserOmnibarInput"
+              type="text"
+              placeholder="Search Google or enter URL, arrai://dm, arrai://history, arrai://files…"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" class="browser-clear-btn" id="clearOmnibarBtn" title="Clear" hidden>×</button>
+            <button type="submit" class="button primary">Go ↗</button>
+          </form>
+          <div class="browser-menu-wrap">
+            <button type="button" class="browser-icon-btn" id="browserMenuBtn" title="Browser Menu" aria-expanded="false">⋮</button>
+            <div class="browser-menu-dropdown" id="browserMenuDropdown" hidden>
+              <button type="button" data-arrai-tab="arrai://history">🕒 History</button>
+              <button type="button" data-arrai-tab="arrai://files">📁 Files &amp; Viewer</button>
+              <button type="button" data-arrai-tab="arrai://dm">💬 DMs &amp; Chats</button>
+              <button type="button" data-arrai-tab="arrai://community">🌐 Community</button>
+              <button type="button" data-arrai-tab="arrai://profile">👤 Master Profile</button>
+              <a href="https://mail.google.com" target="_blank" rel="noreferrer noopener">✉️ Open Gmail.com ↗</a>
+              <button type="button" id="browserMenuClearHist">🧹 Clear History</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="browser-telemetry-bar">
+          <span id="browserStatusText">Shield Mode ready · Scripts &amp; trackers stripped server-side in Clean Reader.</span>
+          <div class="browser-telemetry-pills">
+            <span>Trackers Blocked: <strong id="statTrackers">0</strong></span>
+            <span>Params Cleaned: <strong id="statParams">0</strong></span>
+            <span>HTTPS Upgrades: <strong id="statHttps">0</strong></span>
+          </div>
+        </div>
+
+        <div id="browserViewport" class="browser-viewport"></div>
+      </section>
+
+      <!-- Live Diagnostics & User Feedback -->
+      <section class="browser-android-card" id="browserFeedbackSection">
+        <div style="grid-column: 1 / -1;">
+          <p class="eyebrow">Live Diagnostics &amp; User Feedback</p>
+          <h2>Report a Bug, Request a Feature, or Send App Diagnostics</h2>
+          <p style="margin-bottom:14px;">Automatically attaches your OS, engine, active mode, and recent runtime errors.</p>
+          <form id="browserFeedbackForm" style="display:grid; gap:12px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+              <select id="fbCategory" style="padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:#08101d; color:var(--ink);">
+                <option value="bug">🐞 Bug / Crash Report</option>
+                <option value="feature">✨ Feature Request</option>
+                <option value="ui">🎨 UI / Mobile Layout Issue</option>
+                <option value="speed">⚡ Speed / Loading Issue</option>
+              </select>
+              <input id="fbSummary" type="text" required maxlength="100" placeholder="Short summary" style="padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:#08101d; color:var(--ink);" />
+            </div>
+            <textarea id="fbDetails" rows="2" maxlength="500" placeholder="Describe what happened..." style="padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:#08101d; color:var(--ink);"></textarea>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <small id="fbDiagPreview" style="color:var(--sky); font-family:'DM Mono',monospace;"></small>
+              <button type="submit" class="button primary">Send Feedback to Owner ↗</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <a class="brand" href="index.html">ar<span>rai</span>.in</a>
+      <p>© 2026 Abhishek Rai. All rights reserved.</p>
+      <div><a href="privacy.html">Privacy</a><a href="privacy.html#terms">Terms</a></div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js"></script>
+    <script src="script.js"></script>
+    <script src="browser.js"></script>
+  </body>
+</html>

@@ -1539,8 +1539,9 @@ const applyMasterProfileToForms = (profile) => {
         <a class="anime-bubble-pill" href="payments.html">💳 Wallet</a>
         <a class="anime-bubble-pill" href="netbanking.html">🏦 NetBanking</a>
         <a class="anime-bubble-pill" href="detective.html">🔍 Detective</a>
-        <a class="anime-bubble-pill" href="browser.html">🌐 Browser</a>
-        <a class="anime-bubble-pill" href="browser.html#browserDownloads">📲 Download ARRAI APK</a>
+        <a class="anime-bubble-pill" href="app.html">📱 ARRAI App</a>
+        <a class="anime-bubble-pill" href="app.html#browserShell">🌐 Browser</a>
+        <a class="anime-bubble-pill" href="app.html#browserDownloads">📲 Download APK</a>
         <a class="anime-bubble-pill" href="chess.html">♟ Chess</a>
         <a class="anime-bubble-pill" href="community.html">💬 Community</a>
         <a class="anime-bubble-pill" href="dm.html">✉ DM</a>
@@ -1929,7 +1930,8 @@ const applyMasterProfileToForms = (profile) => {
   const searchInput = menu.querySelector("#bubbleSearchInput");
   const searchResults = menu.querySelector("#bubbleSearchResults");
   const siteIndex = [
-    { label: "🌐 ARRAI Browser", url: "browser.html", keys: "browser web search internet" },
+    { label: "📱 ARRAI App Hub", url: "app.html", keys: "app hub download apk native" },
+    { label: "🌐 ARRAI Browser", url: "app.html#browserShell", keys: "browser web search internet" },
     { label: "♟ ARRAI Chess", url: "chess.html", keys: "chess game bot elo" },
     { label: "🏛 E-Sewa", url: "esewa.html", keys: "esewa services pan aadhar" },
     { label: "🎴 Pinboard", url: "gallery.html", keys: "gallery wallpapers anime" },
