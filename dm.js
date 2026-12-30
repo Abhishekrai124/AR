@@ -108,7 +108,9 @@ async function openDm(id) {
     avatarEl.src = dmAvatar(activePerson);
     avatarEl.dataset.fallback = dmFallbackUrl(activePerson.display_name);
     bindAvatarFallback(dm$("#chatProfile"));
-    dm$("#openProfile").href = activePerson.username ? `/${encodeURIComponent(activePerson.username)}` : `profile.html?id=${encodeURIComponent(activePerson.id)}`;
+    dm$("#openProfile").href = activePerson.username ? `/${encodeURIComponent(activePerson.username)}` : `/profile?id=${encodeURIComponent(activePerson.id)}`;
+    const payBtn = dm$("#dmPayUserBtn");
+    if (payBtn) payBtn.href = `/payment?to=${encodeURIComponent(activePerson.username || activePerson.id)}`;
     dm$("#peoplePicker").hidden = true;
 
     await loadThread();

@@ -64,6 +64,28 @@
           </div>
         </div>
 
+        <!-- Step 1: Create Wallet Onboarding (Shown until user opens their wallet) -->
+        <section id="walletCreateCard" class="wallet-panel" hidden style="margin: 18px 0; border-color: rgba(56, 189, 248, 0.45);">
+          <div class="wallet-panel-heading">
+            <div>
+              <p class="eyebrow">Step 1 · One-Time Setup</p>
+              <h2>Create Your Personal ARRAI Wallet</h2>
+            </div>
+            <span aria-hidden="true">🔐</span>
+          </div>
+          <p>Open your ARRAI Wallet to get your unique <strong>@arrai</strong> wallet address, show your live balance in the header, and send money securely with a 4-digit PIN.</p>
+          <form id="createWalletForm" class="wallet-form" style="max-width:420px;">
+            <label>Set 4-Digit Transfer PIN *
+              <input id="createWalletPin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="e.g. 1234" />
+            </label>
+            <label>Confirm 4-Digit PIN *
+              <input id="confirmWalletPin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="Re-enter 4 digits" />
+            </label>
+            <button type="submit" class="button primary">Create My ARRAI Wallet ✦</button>
+          </form>
+        </section>
+
+        <div id="walletActiveArea" hidden>
         <!-- Cyber Virtual Card Hub -->
         <section class="wallet-card-hub">
           <div class="wallet-virtual-card">
@@ -109,12 +131,12 @@
           </div>
         </section>
 
-        <!-- Summary Cards -->
+          <!-- Summary Cards -->
         <section class="wallet-summary" aria-label="Ledger summary">
           <article class="wallet-balance">
-            <p class="eyebrow">Available Wallet Balance</p>
+            <p class="eyebrow">Available Wallet Balance <button type="button" id="toggleWalletEyeBtn" class="header-wallet-eye" title="Hide / Show Balance">👁️</button></p>
             <strong id="walletBalance">₹0.00</strong>
-            <small>Active funds ready to spend anywhere on arrai.in</small>
+            <small id="walletAddrBadge">Address: —</small>
           </article>
           <article>
             <p class="eyebrow">Total Added / Income</p>
@@ -130,6 +152,31 @@
 
         <!-- Wallet Operations Grid -->
         <section class="wallet-grid">
+          <!-- User-to-User Transfer (4-Digit PIN Protected) -->
+          <article class="wallet-panel">
+            <div class="wallet-panel-heading">
+              <div>
+                <p class="eyebrow">User-to-User Transfer</p>
+                <h2>Send Money to User</h2>
+              </div>
+              <span aria-hidden="true">💸</span>
+            </div>
+            <p>Send funds to any ARRAI member by <strong>@username</strong> or <strong>username@arrai</strong> wallet address. Protected by your 4-digit PIN.</p>
+            <form id="p2pTransferForm" class="wallet-form">
+              <label>Recipient (@username or username@arrai)
+                <input id="p2pToInput" type="text" required placeholder="e.g. abhishekrai@arrai" />
+              </label>
+              <label>Amount (₹)
+                <input id="p2pAmountInput" type="number" min="1" step="1" required placeholder="e.g. 250" />
+              </label>
+              <label>4-Digit Wallet PIN *
+                <input id="p2pPinInput" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="••••" />
+              </label>
+              <small id="p2pFeeNote" style="color:var(--sky); display:block; margin-bottom:8px;">Fee: ₹0 up to ₹500 · 1% platform fee above ₹500</small>
+              <button type="submit" class="button primary">Send Money ↗</button>
+            </form>
+          </article>
+
           <!-- Multi-Gateway Add Money Panel -->
           <article class="wallet-panel wallet-razorpay">
             <div class="wallet-panel-heading">
@@ -534,6 +581,7 @@
             <p class="wallet-empty">No entries yet. Add money to get started.</p>
           </div>
         </section>
+      </div>
       </div>
     </main>
 

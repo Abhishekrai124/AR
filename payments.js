@@ -33,6 +33,16 @@ function loadLocalWallet() {
 function saveLocalWallet() {
   try {
     localStorage.setItem(getStorageKey(), JSON.stringify(ledger));
+    if (currentUser?.id) {
+      const metaKey = `arrai_wallet_meta_${currentUser.id}`;
+      const existing = JSON.parse(localStorage.getItem(metaKey) || "null");
+      if (existing?.active) {
+        existing.balanceMinor = ledger.balanceMinor;
+        localStorage.setItem(metaKey, JSON.stringify(existing));
+      }
+    }
+  } catch {}
+}
   } catch {}
 }
 
@@ -729,21 +739,119 @@ if (window.arraiAuth) {
     .then(async ({ isAuthenticated, user }) => {
       if (isAuthenticated && user) {
         currentUser = user;
-        userArraiWalletId = `AR-${String(user.id || "").replace(/-/g, "").slice(0, 8).toUpperCase()}-BL`;
+        let username = (user.email?.split("@")[0] || "member").toLowerCase().replace(/[^a-z0-9_]/g, "");
+        let remoteWallet = null;
+        if (window.arraiSupabase) {
+          try {
+            const { data: prof } = await window.arraiSupabase.from("profiles").select("username,social_links").eq("id", user.id).maybeSingle();
+            if (prof?.username) username = prof.username;
+            if (prof?.social_links?.wallet?.active) remoteWallet = prof.social_links.wallet;
+          } catch {}
+        }
+        const metaKey = `arrai_wallet_meta_${user.id}`;
+        let walletMeta = remoteWallet || JSON.parse(localStorage.getItem(metaKey) || "null");
+        if (walletMeta?.active) localStorage.setItem(metaKey, JSON.stringify(walletMeta));
+
+        const createCard = document.querySelector("#walletCreateCard");
+        const activeArea = document.querySelector("#walletActiveArea");
+        if (!walletMeta?.active) {
+          if (createCard) createCard.hidden = false;
+          if (activeArea) activeArea.hidden = true;
+        } else {
+          if (createCard) createCard.hidden = true;
+          if (activeArea) activeArea.hidden = false;
+        }
+
+        const walletAddress = walletMeta?.address || `${username}@arrai`;
+        userArraiWalletId = walletAddress;
         const idEl = document.querySelector("#cardWalletId");
-        if (idEl) idEl.textContent = userArraiWalletId;
+        if (idEl) idEl.textContent = walletAddress;
+        const addrBadge = document.querySelector("#walletAddrBadge");
+        if (addrBadge) addrBadge.textContent = `Address: ${walletAddress}`;
+
+        document.querySelector("#createWalletForm")?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const p1 = document.querySelector("#createWalletPin")?.value.trim();
+          const p2 = document.querySelector("#confirmWalletPin")?.value.trim();
+          if (!/^\d{4}$/.test(p1) || p1 !== p2) {
+            setStatus("PINs must be 4 digits and match.", "error");
+            return;
+          }
+          const newMeta = { active: true, address: `${username}@arrai`, pin: p1, balanceMinor: ledger.balanceMinor || 0 };
+          localStorage.setItem(metaKey, JSON.stringify(newMeta));
+          if (window.arraiSupabase) {
+            try {
+              const { data: prof } = await window.arraiSupabase.from("profiles").select("social_links").eq("id", user.id).maybeSingle();
+              const sl = { ...(prof?.social_links || {}), wallet: newMeta };
+              await window.arraiSupabase.from("profiles").update({ social_links: sl }).eq("id", user.id);
+            } catch {}
+          }
+          if (createCard) createCard.hidden = true;
+          if (activeArea) activeArea.hidden = false;
+          window.cuteNotice?.(`Wallet ${newMeta.address} created! ✦`);
+          setTimeout(() => location.reload(), 650);
+        });
+
+        const toParam = new URLSearchParams(location.search).get("to");
+        const p2pTo = document.querySelector("#p2pToInput");
+        if (toParam && p2pTo) p2pTo.value = toParam.includes("@") ? toParam : `${toParam}@arrai`;
+
+        document.querySelector("#p2pAmountInput")?.addEventListener("input", (e) => {
+          const amt = Number(e.target.value || 0);
+          const fee = amt > 500 ? Math.round(amt * 0.01 * 100) / 100 : 0;
+          const note = document.querySelector("#p2pFeeNote");
+          if (note) note.textContent = `Fee: ₹${fee} · Total debit: ₹${(amt + fee).toFixed(2)}`;
+        });
+
+        document.querySelector("#p2pTransferForm")?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const meta = JSON.parse(localStorage.getItem(metaKey) || "null");
+          const toVal = document.querySelector("#p2pToInput")?.value.trim();
+          const amt = Number(document.querySelector("#p2pAmountInput")?.value || 0);
+          const pin = document.querySelector("#p2pPinInput")?.value.trim();
+          if (!meta?.active || pin !== meta.pin) {
+            setStatus("Incorrect 4-digit Wallet PIN.", "error");
+            return;
+          }
+          if (!toVal || amt <= 0) return;
+          const fee = amt > 500 ? Math.round(amt * 0.01 * 100) / 100 : 0;
+          const total = amt + fee;
+          if (!debitWallet(total, `Transfer to ${toVal}${fee ? ` (incl. ₹${fee} fee)` : ""}`, "Transfer")) return;
+          e.currentTarget.reset();
+          window.cuteNotice?.(`Sent ₹${amt} to ${toVal}! 💸`);
+        });
+
+        const eyeBtn = document.querySelector("#toggleWalletEyeBtn");
+        const syncEye = () => {
+          const hide = localStorage.getItem("arrai_wallet_hide") === "1";
+          const bEl = document.querySelector("#walletBalance");
+          const cfEl = document.querySelector("#cardFiatBalance");
+          if (hide) {
+            if (bEl) bEl.textContent = "₹•••";
+            if (cfEl) cfEl.textContent = "₹•••";
+          } else {
+            renderLedger();
+          }
+        };
+        eyeBtn?.addEventListener("click", () => {
+          const next = localStorage.getItem("arrai_wallet_hide") !== "1";
+          localStorage.setItem("arrai_wallet_hide", next ? "1" : "0");
+          syncEye();
+        });
+
         const ownerEl = document.querySelector("#walletOwnerText");
         const greetingEl = document.querySelector("#walletGreeting");
-        if (ownerEl) ownerEl.textContent = `Logged in as ${user.name || user.email}`;
-        if (greetingEl) greetingEl.textContent = `Welcome, ${user.name || "Member"}! Your personal ARRAI BitLock Universal Wallet is synced.`;
+        if (ownerEl) ownerEl.textContent = `Logged in as ${user.name || user.email} · ${walletAddress}`;
+        if (greetingEl) greetingEl.textContent = `Welcome, ${user.name || "Member"}! Your ARRAI Wallet (${walletAddress}) is synced.`;
         const synced = await syncServerWallet();
         if (!synced) loadLocalWallet();
         renderLedger();
-        setStatus(synced ? "Your ARRAI Universal Wallet is synced with Supabase. ✦" : "Wallet loaded from local cache.", "success");
+        syncEye();
+        setStatus(synced ? "Your ARRAI Universal Wallet is synced. ✦" : "Wallet loaded from local cache.", "success");
       } else {
         ledger = { balanceMinor: 0, transactions: [] };
         renderLedger();
-        setStatus("Sign in to view your personal ARRAI Universal Wallet balance.", "warning");
+        setStatus("Sign in to open or access your personal ARRAI Wallet.", "warning");
       }
     })
     .catch(() => {

@@ -3644,9 +3644,9 @@ img {
 .arrai-dm-popup.is-maximized {
   inset: 14px !important; width: auto !important; height: auto !important;
 }
-body.dm-embed-mode header,
+body.dm-embed-mode > header,
 body.dm-embed-mode .dm-intro,
-body.dm-embed-mode footer,
+body.dm-embed-mode > footer,
 body.dm-embed-mode .ambient,
 body.dm-embed-mode .anime-companion {
   display: none !important;
@@ -3667,7 +3667,20 @@ body.dm-embed-mode .dm-messages {
 }
 body.dm-embed-mode .dm-compose { padding: 8px 12px 12px !important; gap: 6px !important; }
 body.dm-embed-mode .dm-suggestions { padding: 0 12px 8px !important; }
-body.dm-embed-mode .dm-thread-head { padding: 10px 12px !important; flex-wrap: nowrap !important; }
+body.dm-embed-mode .dm-thread-head {
+  display: flex !important; padding: 10px 12px !important; flex-wrap: nowrap !important;
+  min-height: 0 !important; width: 100% !important; gap: 8px !important;
+}
+.header-wallet-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border-radius: 999px;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  background: rgba(6, 78, 59, 0.35); color: #6ee7b7;
+  font: 700 0.74rem "DM Mono", monospace; text-decoration: none;
+}
+.header-wallet-eye {
+  background: none; border: 0; color: inherit; cursor: pointer; padding: 0 2px; font-size: 0.85rem;
+}
 .arrai-live-alert-reply {
   display: flex; gap: 6px; margin-top: 8px;
 }

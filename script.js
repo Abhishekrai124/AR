@@ -290,6 +290,24 @@ const updateNavigationForUser = ({ isAuthenticated, user }) => {
     };
     if (actions) {
       actions.prepend(makeAccountLink(user, {}));
+      try {
+        const wData = JSON.parse(localStorage.getItem(`arrai_wallet_meta_${user.id}`) || "null");
+        if (wData?.active) {
+          const wPill = document.createElement("span");
+          wPill.className = "header-wallet-pill";
+          const balHidden = localStorage.getItem("arrai_wallet_hide") === "1";
+          const balText = `₹${((Number(wData.balanceMinor) || 0) / 100).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+          wPill.innerHTML = `<a href="/payment" style="color:inherit;text-decoration:none;">💳 <span class="hw-amt">${balHidden ? "₹•••" : balText}</span></a><button type="button" class="header-wallet-eye" title="Hide / Show Balance">👁️</button>`;
+          wPill.querySelector(".header-wallet-eye")?.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const nextHide = localStorage.getItem("arrai_wallet_hide") !== "1";
+            localStorage.setItem("arrai_wallet_hide", nextHide ? "1" : "0");
+            wPill.querySelector(".hw-amt").textContent = nextHide ? "₹•••" : balText;
+          });
+          actions.append(wPill);
+        }
+      } catch {}
       actions.append(buildLogout("nav-logout"));
     } else {
       nav.append(makeAccountLink(user, {}), buildLogout("nav-logout"));
