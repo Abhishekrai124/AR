@@ -1208,6 +1208,99 @@ dm$("#dmEmojiBtn")?.addEventListener("click", () => {
   const dr = dm$("#dmEmojiDrawer");
   if (dr) dr.hidden = !dr.hidden;
 });
+
+// Helper to upload & send media/voice note in DM
+async function sendDmMediaFile(fileOrBlob, fileName, mimeType, captionText) {
+  if (!dmDb || !dmUser?.sub || !activePerson?.id) return;
+  dmSay("Sending media…", "info");
+  try {
+    const path = `${dmUser.sub}/dm-${Date.now()}-${fileName.replace(/[^a-z0-9._-]/gi, "-")}`;
+    const { error: upErr } = await dmDb.storage.from("avatars").upload(path, fileOrBlob, { contentType: mimeType, upsert: false });
+    if (upErr) throw upErr;
+    const mediaUrl = dmDb.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+
+    let res = await dmDb.rpc("send_media_message", {
+      recipient: activePerson.id,
+      message_body: captionText || "",
+      media_url: mediaUrl,
+      media_type: mimeType,
+    });
+    if (res.error) {
+      const ins = await dmDb.from("direct_messages").insert({
+        sender_id: dmUser.sub,
+        recipient_id: activePerson.id,
+        body: captionText || "",
+        media_url: mediaUrl,
+        media_type: mimeType,
+      });
+      if (ins.error) throw ins.error;
+    }
+    dmSay("Sent ✓", "success");
+    await loadThread();
+    await getChats();
+  } catch (err) {
+    dmSay("Media failed: " + (err?.message || "Upload error"), "error");
+  }
+}
+
+// Voice Note Recorder (🎤)
+let vnRecorder = null;
+let vnChunks = [];
+let vnStream = null;
+let vnTimer = null;
+let vnSecs = 0;
+
+dm$("#dmVoiceNoteBtn")?.addEventListener("click", async () => {
+  const btn = dm$("#dmVoiceNoteBtn");
+  if (!activePerson?.id) return dmSay("Select a chat first to send a voice note.", "error");
+
+  if (vnRecorder && vnRecorder.state === "recording") {
+    vnRecorder.stop();
+    clearInterval(vnTimer);
+    if (btn) { btn.textContent = "🎤"; btn.style.background = ""; btn.style.borderColor = ""; }
+    return;
+  }
+
+  try {
+    vnStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    vnChunks = [];
+    vnSecs = 0;
+    const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/ogg";
+    vnRecorder = new MediaRecorder(vnStream, { mimeType: mime });
+    vnRecorder.ondataavailable = (e) => { if (e.data?.size > 0) vnChunks.push(e.data); };
+    vnRecorder.onstop = async () => {
+      vnStream?.getTracks().forEach((t) => t.stop());
+      const blob = new Blob(vnChunks, { type: mime });
+      const ext = mime.includes("ogg") ? "ogg" : "webm";
+      await sendDmMediaFile(blob, `voice-${Date.now()}.${ext}`, mime, `🎤 Voice note (${vnSecs}s)`);
+    };
+    vnRecorder.start();
+    if (btn) {
+      btn.style.background = "#e11d48";
+      btn.style.borderColor = "#e11d48";
+      btn.textContent = "⏹ 0s";
+    }
+    vnTimer = setInterval(() => {
+      vnSecs++;
+      if (btn) btn.textContent = `⏹ ${vnSecs}s`;
+      if (vnSecs >= 120) btn?.click();
+    }, 1000);
+  } catch (err) {
+    dmSay("Mic permission needed for voice notes: " + (err?.message || ""), "error");
+  }
+});
+
+// Photo / Video / Audio Attachment (📎)
+dm$("#dmAttachBtn")?.addEventListener("click", () => {
+  if (!activePerson?.id) return dmSay("Select a chat first.", "error");
+  dm$("#dmAttachInput")?.click();
+});
+dm$("#dmAttachInput")?.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  await sendDmMediaFile(file, file.name, file.type || "application/octet-stream", file.type.startsWith("image/") ? "📷 Photo" : file.type.startsWith("video/") ? "🎬 Video" : "🎵 Audio");
+  e.target.value = "";
+});
 document.querySelectorAll(".dm-emo-pick").forEach((btn) => {
   btn.style.cssText = "background:rgba(30,41,59,0.8);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:1.1rem;cursor:pointer;";
   btn.addEventListener("click", () => {

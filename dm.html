@@ -106,7 +106,10 @@
               <button type="button" class="dm-emo-pick">😀</button><button type="button" class="dm-emo-pick">😂</button><button type="button" class="dm-emo-pick">😍</button><button type="button" class="dm-emo-pick">🥰</button><button type="button" class="dm-emo-pick">😎</button><button type="button" class="dm-emo-pick">😭</button><button type="button" class="dm-emo-pick">🔥</button><button type="button" class="dm-emo-pick">❤️</button><button type="button" class="dm-emo-pick">✨</button><button type="button" class="dm-emo-pick">🎉</button><button type="button" class="dm-emo-pick">👍</button><button type="button" class="dm-emo-pick">🙏</button><button type="button" class="dm-emo-pick">💯</button><button type="button" class="dm-emo-pick">💸</button><button type="button" class="dm-emo-pick">👑</button><button type="button" class="dm-emo-pick">🌸</button>
             </div>
             <form id="dmForm" class="dm-compose">
-              <button type="button" id="dmEmojiBtn" class="button" style="padding:10px 12px;align-self:end;" title="Emoji Picker">😊</button>
+              <button type="button" id="dmEmojiBtn" class="button" style="padding:10px 10px;align-self:end;" title="Emoji Picker">😊</button>
+              <button type="button" id="dmVoiceNoteBtn" class="button" style="padding:10px 10px;align-self:end;" title="Record Voice Note">🎤</button>
+              <button type="button" id="dmAttachBtn" class="button" style="padding:10px 10px;align-self:end;" title="Send Photo / Video / Audio">📎</button>
+              <input type="file" id="dmAttachInput" accept="image/*,video/*,audio/*" hidden />
               <textarea name="body" maxlength="1500" placeholder="Write a message… (Enter to send, Shift+Enter for new line)" aria-label="Message"></textarea>
               <button class="button primary" type="submit">Send <b>↗</b></button>
             </form>
