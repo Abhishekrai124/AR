@@ -158,15 +158,31 @@ async function handleP2PTransfer(user, body) {
     `Ref: ${refId} · ${nowStr}`,
   ].join("\n");
 
+  const senderDebitReceipt = [
+    `[ARRAI FINANCIAL SYSTEM · DEBIT ALERT]`,
+    `Amount Debited: -${fmtInr(totalDebitMinor)}${fee > 0 ? ` (incl. ₹${fee} fee)` : ""}`,
+    `From: ${senderAddress}`,
+    `To: ${recipient.display_name || recipient.username} (${recipientAddress})`,
+    `Previous Balance: ${fmtInr(senderPrevMinor)} → New Balance: ${fmtInr(senderNewMinor)}`,
+    `Ref: ${refId} · ${nowStr}`,
+  ].join("\n");
+
   try {
     await fetch(`${supabaseUrl}/rest/v1/direct_messages`, {
       method: "POST",
       headers: adminHeaders(),
-      body: JSON.stringify({
-        sender_id: user.id,
-        recipient_id: recipient.id,
-        body: recReceipt,
-      }),
+      body: JSON.stringify([
+        {
+          sender_id: user.id,
+          recipient_id: recipient.id,
+          body: recReceipt,
+        },
+        {
+          sender_id: recipient.id,
+          recipient_id: user.id,
+          body: senderDebitReceipt,
+        },
+      ]),
     });
   } catch {}
 

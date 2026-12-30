@@ -151,6 +151,14 @@
             </form>
           </section>
 
+          <!-- Quick Wallet Action Bar -->
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin: 14px 0;">
+            <a href="#add" class="button primary" style="padding:7px 14px; font-size:0.8rem;">💳 Restock Wallet</a>
+            <a href="#send" class="button" style="padding:7px 14px; font-size:0.8rem;">💸 Send Money</a>
+            <a href="#withdraw" class="button" style="padding:7px 14px; font-size:0.8rem;">🏦 Withdraw</a>
+            <a href="/about#wallet-policies" class="button" style="padding:7px 14px; font-size:0.8rem;">📜 Rules &amp; Refund Policy ↗</a>
+          </div>
+
           <!-- Summary Cards -->
           <section class="wallet-summary" aria-label="Ledger summary">
             <article class="wallet-balance">
@@ -172,16 +180,16 @@
 
           <!-- Core 3 Operations: Add Money, Send Money, Withdraw Money -->
           <section class="wallet-grid" style="margin-top: 20px;">
-            <!-- 1. Add Money (Razorpay, Min ₹10, 5% Adding Fee) -->
+            <!-- 1. Restock / Add Money (Razorpay, Min ₹10, 5% Adding Fee) -->
             <article class="wallet-panel wallet-razorpay" id="add">
               <div class="wallet-panel-heading">
                 <div>
-                  <p class="eyebrow">Razorpay Gateway · Min ₹10</p>
-                  <h2>Add Money to Wallet</h2>
+                  <p class="eyebrow">Restock · Min ₹10 · Razorpay</p>
+                  <h2>Restock Wallet (Add Money)</h2>
                 </div>
                 <span aria-hidden="true">💳</span>
               </div>
-              <p>Add funds securely via <strong>ARRAI Pay</strong> (UPI, Cards, NetBanking). Minimum <strong>₹10</strong> · <strong>5% adding fee</strong> applies.</p>
+              <p>Restock funds securely via <strong>ARRAI Pay</strong> (UPI, Cards, NetBanking). Minimum <strong>₹10</strong> · <strong>5% adding fee</strong> applies. <a href="/about#wallet-policies" style="color:var(--sky);">Refund Policy ↗</a></p>
 
               <div class="wallet-quick-chips">
                 <button type="button" class="wallet-chip" data-quick-amount="10">+ ₹10</button>
@@ -228,8 +236,8 @@
                 <label>Amount (₹)
                   <input id="p2pAmountInput" type="number" min="1" step="1" required placeholder="e.g. 250" />
                 </label>
-                <label>4-Digit Wallet PIN *
-                  <input id="p2pPinInput" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="••••" />
+                <label>4-Digit Wallet PIN * <small style="color:var(--muted);">(default 0000)</small>
+                  <input id="p2pPinInput" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="0000" />
                 </label>
                 <small id="p2pFeeNote" style="color:var(--sky); display:block; margin-bottom:8px;">Fee: ₹0 up to ₹500 · 1% platform fee above ₹500</small>
                 <button type="submit" class="button primary" style="width:100%; justify-content:center;">Send from ARRAI Wallet ↗</button>
@@ -245,12 +253,12 @@
             <article class="wallet-panel" id="withdraw">
               <div class="wallet-panel-heading">
                 <div>
-                  <p class="eyebrow">Payout Request · Up to 7 Days</p>
+                  <p class="eyebrow">0% Fee · 7-Day Settlement</p>
                   <h2>Withdraw Money</h2>
                 </div>
                 <span aria-hidden="true">🏦</span>
               </div>
-              <p>Withdraw to your <strong>UPI ID</strong> or <strong>Bank Account</strong>. Requests are sent to the ARRAI Admin for payout within 7 days.</p>
+              <p>Withdraw to your <strong>UPI ID</strong> or <strong>Bank Account</strong>. Available: <strong id="wdAvailBadge" style="color:#86efac;">₹0.00</strong> · <a href="/about#wallet-policies" style="color:var(--sky);">Payout &amp; Refund Rules ↗</a></p>
 
               <form id="withdrawForm" class="wallet-form">
                 <label>Withdrawal Amount (₹, Min ₹10)
@@ -263,9 +271,12 @@
                   </select>
                 </label>
                 <div id="wdUpiFields">
-                  <label>Your UPI ID *
-                    <input id="wdUpi" type="text" placeholder="e.g. yourname@okaxis" />
-                  </label>
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <label style="flex:1; margin:0;">Your UPI ID *
+                      <input id="wdUpi" type="text" placeholder="e.g. yourname@okaxis" />
+                    </label>
+                    <button type="button" id="wdUseLinkedUpi" class="button" hidden style="margin-top:20px; padding:7px 10px; font-size:0.74rem;">Use My UPI</button>
+                  </div>
                 </div>
                 <div id="wdBankFields" hidden>
                   <label>Account Holder Name *
@@ -278,8 +289,8 @@
                     <input id="wdIfsc" type="text" maxlength="15" placeholder="e.g. SBIN0001234" />
                   </label>
                 </div>
-                <label>4-Digit Wallet PIN *
-                  <input id="wdPin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="••••" />
+                <label>4-Digit Wallet PIN * <small style="color:var(--muted);">(default 0000)</small>
+                  <input id="wdPin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="0000" />
                 </label>
                 <button type="submit" class="button primary" style="width:100%; justify-content:center;">Request Withdrawal (7 Days) ↗</button>
                 <p id="wdStatus" class="wallet-qr-status" role="status"></p>

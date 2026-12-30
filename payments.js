@@ -44,25 +44,33 @@ function saveLocalWallet() {
   } catch {}
 }
 
-function postWalletEntryToServer(type, amount, category, description) {
-  if (!window.arraiSupabase || !currentUser?.id) return;
-  window.arraiSupabase.auth
-    .getSession()
-    .then(({ data: { session } = {} }) => {
-      if (!session?.access_token) return;
-      fetch("/api/wallet", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({
-          type,
-          amount: Math.round(Number(amount) * 100) / 100,
-          category: String(category || "General").slice(0, 40),
-          description: String(description || "Wallet Entry").slice(0, 100),
-          idempotencyKey: crypto.randomUUID(),
-        }),
-      }).catch(() => {});
-    })
-    .catch(() => {});
+async function postWalletEntryToServer(type, amount, category, description) {
+  if (!window.arraiSupabase || !currentUser?.id) return null;
+  try {
+    const { data: { session } = {} } = await window.arraiSupabase.auth.getSession();
+    if (!session?.access_token) return null;
+    const res = await fetch("/api/wallet", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({
+        type,
+        amount: Math.round(Number(amount) * 100) / 100,
+        category: String(category || "General").slice(0, 40),
+        description: String(description || "Wallet Entry").slice(0, 100),
+        idempotencyKey: crypto.randomUUID(),
+      }),
+    });
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => null);
+    if (data && Array.isArray(data.transactions)) {
+      ledger = { balanceMinor: Number(data.balanceMinor) || 0, transactions: data.transactions };
+      saveLocalWallet();
+      renderLedger();
+    }
+    return data;
+  } catch {
+    return null;
+  }
 }
 
 async function notifyOwnerFinancialDM(text) {
@@ -96,6 +104,7 @@ function renderLedger() {
 
   const balanceEl = document.querySelector("#walletBalance");
   const cardFiat = document.querySelector("#cardFiatBalance");
+  const wdAvail = document.querySelector("#wdAvailBadge");
   const incomeEl = document.querySelector("#walletIncome");
   const spendingEl = document.querySelector("#walletSpending");
   const countEl = document.querySelector("#entryCount");
@@ -103,6 +112,7 @@ function renderLedger() {
   const hide = localStorage.getItem("arrai_wallet_hide") === "1";
   if (balanceEl) balanceEl.textContent = hide ? "₹•••" : money.format(ledger.balanceMinor / 100);
   if (cardFiat) cardFiat.textContent = hide ? "₹•••" : money.format(ledger.balanceMinor / 100);
+  if (wdAvail) wdAvail.textContent = hide ? "₹•••" : money.format(ledger.balanceMinor / 100);
   if (incomeEl) incomeEl.textContent = money.format(income / 100);
   if (spendingEl) spendingEl.textContent = money.format(spending / 100);
   if (countEl) countEl.textContent = `${ledger.transactions.length} ${ledger.transactions.length === 1 ? "entry" : "entries"}`;
@@ -254,14 +264,14 @@ topupForm?.addEventListener("submit", async (e) => {
       contact: savedMeta?.phone || "",
     },
     handler: async function (response) {
-      const desc = `ARRAI Top-up (Ref: ${response.razorpay_payment_id})`;
+      const desc = `ARRAI Restock (Ref: ${response.razorpay_payment_id})`;
       creditWallet(amountVal, desc, "Top-up");
-      postWalletEntryToServer("income", amountVal, "Top-up", desc);
+      await postWalletEntryToServer("income", amountVal, "Top-up", desc);
       await notifyOwnerFinancialDM(
-        `[WALLET ADD MONEY · RAZORPAY]\nUser: ${currentUser?.name || "Member"} (${userArraiWalletId})\nCredited: ₹${amountVal} | Paid: ₹${totalPayable} (5% fee)\nRef: ${response.razorpay_payment_id}`
+        `[ARRAI FINANCIAL SYSTEM · RESTOCK ALERT]\nUser: ${currentUser?.name || "Member"} (${userArraiWalletId})\nCredited: +₹${amountVal} | Paid: ₹${totalPayable} (5% fee)\nNew Balance: ${money.format(ledger.balanceMinor / 100)}\nRef: ${response.razorpay_payment_id}`
       );
       if (topupStatus) {
-        topupStatus.textContent = `₹${amountVal} credited to your ARRAI Wallet! Ref: ${response.razorpay_payment_id}`;
+        topupStatus.textContent = `₹${amountVal} restocked to your ARRAI Wallet! Ref: ${response.razorpay_payment_id}`;
         topupStatus.style.color = "#86efac";
       }
     },
@@ -747,6 +757,15 @@ async function setupWalletFlow(user) {
   const wdMethod = document.querySelector("#wdMethod");
   const wdUpiBox = document.querySelector("#wdUpiFields");
   const wdBankBox = document.querySelector("#wdBankFields");
+  const wdUseLinkedBtn = document.querySelector("#wdUseLinkedUpi");
+  const linkedUpiVal = walletMeta?.upiId || profileUpi || "";
+  if (wdUseLinkedBtn && linkedUpiVal) {
+    wdUseLinkedBtn.hidden = false;
+    wdUseLinkedBtn.addEventListener("click", () => {
+      const upiEl = document.querySelector("#wdUpi");
+      if (upiEl) upiEl.value = linkedUpiVal;
+    });
+  }
   wdMethod?.addEventListener("change", () => {
     const isBank = wdMethod.value === "bank";
     if (wdUpiBox) wdUpiBox.hidden = isBank;
@@ -760,8 +779,9 @@ async function setupWalletFlow(user) {
     const method = wdMethod?.value || "upi";
     const pin = document.querySelector("#wdPin")?.value.trim();
     const wdStatus = document.querySelector("#wdStatus");
-    if (!meta?.active || pin !== meta.pin) {
-      if (wdStatus) { wdStatus.textContent = "Incorrect 4-digit Wallet PIN."; wdStatus.style.color = "#fda4af"; }
+    const effectivePin = meta?.pin || "0000";
+    if (!meta?.active || pin !== effectivePin) {
+      if (wdStatus) { wdStatus.textContent = "Incorrect 4-digit Wallet PIN (default is 0000)."; wdStatus.style.color = "#fda4af"; }
       return;
     }
     if (amt < 10) {
@@ -773,10 +793,10 @@ async function setupWalletFlow(user) {
       : `UPI ID: ${document.querySelector("#wdUpi")?.value.trim()}`;
     const desc = `Withdrawal Request (${payoutDetails})`;
     if (!debitWallet(amt, desc, "Withdrawal")) return;
-    postWalletEntryToServer("expense", amt, "Withdrawal", desc);
+    await postWalletEntryToServer("expense", amt, "Withdrawal", desc);
 
     await notifyOwnerFinancialDM(
-      `[WITHDRAWAL REQUEST · 7-DAY PAYOUT]\nFrom: ${user?.name || username} (@${username})\nWallet: ${walletAddress}\nAmount: ₹${amt}\n${payoutDetails}`
+      `[ARRAI FINANCIAL SYSTEM · WITHDRAWAL REQUEST]\nFrom: ${user?.name || username} (@${username})\nWallet: ${walletAddress}\nAmount: ₹${amt} (7-Day Settlement)\n${payoutDetails}\nUpdated Balance: ${money.format(ledger.balanceMinor / 100)}`
     );
 
     e.currentTarget.reset();
