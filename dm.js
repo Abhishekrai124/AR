@@ -1625,6 +1625,7 @@ function openGroupChatRoom(gcId, gcName = "ARRAI Group Chat") {
         <button type="button" id="gcPinBtn" class="button" style="padding:5px 9px;font-size:0.74rem;" title="Pin Topic">📌 Pin</button>
         <button type="button" id="gcCopyInviteBtn" class="button" style="padding:5px 9px;font-size:0.74rem;">🔗 Invite</button>
         <button type="button" id="gcVoiceCallBtn" class="button" style="padding:5px 9px;font-size:0.74rem;">📞 Call</button>
+        <button type="button" id="gcMuteToneBtn" class="button" style="padding:5px 9px;font-size:0.74rem;" title="Toggle GC sound">🔔</button>
         <button type="button" id="gcClearBtn" class="button" style="padding:5px 9px;font-size:0.74rem;" title="Clear local GC messages">🧹</button>
         <button type="button" id="gcCloseBtn" class="text-button" style="padding:4px 8px;">✕</button>
       </div>
@@ -1632,6 +1633,13 @@ function openGroupChatRoom(gcId, gcName = "ARRAI Group Chat") {
     <div id="gcPinBar" hidden style="padding:6px 10px;margin-top:8px;border-radius:10px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.35);font-size:0.78rem;color:#e0f2fe;"></div>
     <div id="gcMessagesBox" style="flex:1;overflow-y:auto;display:grid;align-content:start;gap:8px;padding:12px 4px;"></div>
     <small id="gcTypingLine" style="min-height:16px;color:#86efac;font-size:0.72rem;padding:0 4px;"></small>
+    <div id="gcQuickEmojis" style="display:flex;gap:6px;flex-wrap:wrap;padding:4px 0 6px;">
+      <button type="button" class="wallet-chip gc-emo-chip" data-emo="🔥" style="padding:3px 9px;font-size:0.78rem;">🔥</button>
+      <button type="button" class="wallet-chip gc-emo-chip" data-emo="❤️" style="padding:3px 9px;font-size:0.78rem;">❤️</button>
+      <button type="button" class="wallet-chip gc-emo-chip" data-emo="😂" style="padding:3px 9px;font-size:0.78rem;">😂</button>
+      <button type="button" class="wallet-chip gc-emo-chip" data-emo="👏" style="padding:3px 9px;font-size:0.78rem;">👏</button>
+      <button type="button" class="wallet-chip gc-emo-chip" data-emo="🎉" style="padding:3px 9px;font-size:0.78rem;">🎉</button>
+    </div>
     <form id="gcComposeForm" style="display:flex;gap:8px;padding-top:6px;border-top:1px solid var(--line);">
       <input id="gcMsgInput" type="text" maxlength="800" required placeholder="Message ${dmEscape(gcName)}… (try /coin, /dice, /roast)" style="flex:1;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#091120;color:#fff;" />
       <button type="submit" class="button primary" style="padding:8px 14px;">Send ↗</button>
@@ -1668,7 +1676,7 @@ function openGroupChatRoom(gcId, gcName = "ARRAI Group Chat") {
   };
   renderGc();
 
-  let gcTypingTimer = null;
+  let gcTypingTimer = null, gcMuted = false;
   const gcCh = dmDb
     .channel(`dm-gc:${gcId}`)
     .on("broadcast", { event: "msg" }, ({ payload }) => {
@@ -1676,7 +1684,7 @@ function openGroupChatRoom(gcId, gcName = "ARRAI Group Chat") {
       gcMsgs = [...gcMsgs.slice(-49), payload];
       localStorage.setItem(GC_KEY, JSON.stringify(gcMsgs));
       renderGc();
-      window.arraiPlayTone?.("message");
+      if (!gcMuted) window.arraiPlayTone?.("message");
     })
     .on("broadcast", { event: "pin" }, ({ payload }) => {
       localStorage.setItem(GC_PIN_KEY, payload?.text || "");
@@ -1732,6 +1740,9 @@ function openGroupChatRoom(gcId, gcName = "ARRAI Group Chat") {
     } else if (text === "/love") {
       const l = ["Tumhare bina notifications bhi adhure lagte hain ❤️✨", "Dark mode mein bhi tumhari smile sabse bright hai 💘", "Ek cup chai aur tumhari baatein — bas itna kaafi hai ☕❤️"];
       text = l[Math.floor(Math.random() * l.length)];
+    } else if (text === "/chai") {
+      const c = ["☕ Garma-garam adrak chai + doston ki bakchodi = best night!", "☕ Tapri ki cutting chai ka alag hi swaad hota hai 🔥", "☕ Ek cup chai aur? Raat abhi baaki hai ✨"];
+      text = c[Math.floor(Math.random() * c.length)];
     }
     const msg = { uid: dmUser.sub, name: dmProfile?.display_name || dmUser.name || "Member", text, ts: Date.now() };
     gcMsgs = [...gcMsgs.slice(-49), msg];
@@ -1747,6 +1758,20 @@ function openGroupChatRoom(gcId, gcName = "ARRAI Group Chat") {
   });
   overlay.querySelector("#gcVoiceCallBtn")?.addEventListener("click", () => {
     joinGroupCall(`gc-call-${gcId}`, "video");
+  });
+  overlay.querySelector("#gcMuteToneBtn")?.addEventListener("click", (e) => {
+    gcMuted = !gcMuted;
+    e.currentTarget.textContent = gcMuted ? "🔕" : "🔔";
+    window.cuteNotice?.(gcMuted ? "Group Chat sound muted" : "Group Chat sound enabled");
+  });
+  overlay.querySelector("#gcQuickEmojis")?.addEventListener("click", (e) => {
+    const btn = e.target.closest(".gc-emo-chip");
+    if (!btn) return;
+    const inp = overlay.querySelector("#gcMsgInput");
+    if (inp) {
+      inp.value = btn.dataset.emo || "🔥";
+      overlay.querySelector("#gcComposeForm")?.dispatchEvent(new Event("submit", { cancelable: true }));
+    }
   });
   overlay.querySelector("#gcClearBtn")?.addEventListener("click", () => {
     gcMsgs = [];
