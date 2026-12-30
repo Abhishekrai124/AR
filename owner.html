@@ -77,6 +77,7 @@
           <button type="button" class="owner-tab" data-owner-tab="eseva" role="tab" aria-selected="false">🏛 E-Sewa Orders</button>
           <button type="button" class="owner-tab" data-owner-tab="members" role="tab" aria-selected="false">👥 Members</button>
           <button type="button" class="owner-tab" data-owner-tab="finance" role="tab" aria-selected="false">💳 Finance &amp; Payouts</button>
+          <button type="button" class="owner-tab" data-owner-tab="radar" role="tab" aria-selected="false">📡 Live Radar</button>
           <button type="button" class="owner-tab" data-owner-tab="cyber" role="tab" aria-selected="false">🛡️ Cyber &amp; Health</button>
           <button type="button" class="owner-tab" data-owner-tab="appearance" role="tab" aria-selected="false">🎨 Site &amp; Home</button>
         </div>
@@ -386,6 +387,27 @@
             <div id="ownerWithdrawQueue" style="display:grid;gap:10px;margin-bottom:18px;"></div>
             <h3 style="margin:10px 0;">📜 Recent Financial System Alerts</h3>
             <div id="ownerFinanceLog" style="display:grid;gap:8px;"></div>
+          </section>
+        </section>
+
+        <!-- Tab 7: Live Visitor & Activity Radar -->
+        <section class="owner-tab-panel" data-owner-panel="radar" hidden>
+          <section class="owner-section owner-panel">
+            <div class="owner-section-heading">
+              <div>
+                <p class="eyebrow">07 · Real-Time Visitor &amp; Event Radar</p>
+                <h2>Who’s Online, Arrivals, Departures &amp; Live Events</h2>
+                <p>See every visitor and member currently on arrai.in, which page they are viewing, and live arrival/departure/error streams.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <span class="owner-metric-card" style="padding:6px 14px;"><strong id="radarOnlineCount" style="color:#86efac;">0</strong> <small>Online Now</small></span>
+                <button id="exportRadarLogBtn" class="button" type="button">⬇ Export Log</button>
+              </div>
+            </div>
+            <h3 style="margin:8px 0;">🟢 Currently Active on Site</h3>
+            <div id="radarOnlineList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:18px;"></div>
+            <h3 style="margin:8px 0;">📡 Live Arrivals, Departures &amp; Errors</h3>
+            <div id="radarActivityFeed" style="display:grid;gap:6px;max-height:360px;overflow-y:auto;"></div>
           </section>
         </section>
 

@@ -162,5 +162,70 @@
     document.querySelector('[data-owner-tab="finance"]')?.addEventListener("click", () => {
       loadFinanceDesk();
     });
+
+    // Live Presence & Activity Radar
+    let radarStarted = false;
+    const radarEvents = [];
+    const startLiveRadar = () => {
+      if (radarStarted || !window.arraiSupabase) return;
+      radarStarted = true;
+      const onlineCountEl = document.querySelector("#radarOnlineCount");
+      const onlineListEl = document.querySelector("#radarOnlineList");
+      const feedEl = document.querySelector("#radarActivityFeed");
+
+      const pushFeed = (badge, text, color = "#e2e8f0") => {
+        const ts = new Date().toLocaleTimeString("en-IN");
+        radarEvents.unshift({ time: ts, badge, text });
+        if (radarEvents.length > 100) radarEvents.pop();
+        if (!feedEl) return;
+        const row = document.createElement("div");
+        row.style.cssText = `padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:rgba(15,23,42,0.65);font-size:0.8rem;color:${color};display:flex;justify-content:space-between;gap:8px;`;
+        row.innerHTML = `<span><strong>${badge}</strong> ${text.replace(/</g, "&lt;")}</span><small style="color:var(--muted);flex-shrink:0;">${ts}</small>`;
+        feedEl.prepend(row);
+        if (feedEl.children.length > 60) feedEl.lastElementChild?.remove();
+      };
+
+      const ch = window.arraiSupabase.channel("arrai-live-presence");
+      const renderPresence = () => {
+        const state = ch.presenceState();
+        const entries = Object.values(state).flat();
+        if (onlineCountEl) onlineCountEl.textContent = String(entries.length);
+        if (onlineListEl) {
+          onlineListEl.innerHTML = entries.length
+            ? entries.map((u) => `
+              <div style="padding:10px 12px;border-radius:12px;border:1px solid rgba(16,185,129,0.4);background:rgba(15,23,42,0.75);">
+                <strong style="color:#86efac;">● ${(u.name || "Guest").replace(/</g, "&lt;")}</strong> <small style="color:var(--sky);">@${(u.username || "guest").replace(/</g, "&lt;")}</small>
+                <div style="font-size:0.76rem;color:#cbd5e1;margin-top:4px;">Page: <code>${(u.page || "/").replace(/</g, "&lt;")}</code> · ${u.nativeApp ? "📱 Native App" : (u.device || "Web")}</div>
+              </div>
+            `).join("")
+            : '<p style="color:var(--muted);font-size:0.84rem;">No active visitors detected yet.</p>';
+        }
+      };
+
+      ch.on("presence", { event: "sync" }, renderPresence)
+        .on("presence", { event: "join" }, ({ newPresences }) => {
+          (newPresences || []).forEach((u) => pushFeed("🟢 Arrived", `${u.name || "Guest"} (@${u.username || "guest"}) on ${u.page || "/"} (${u.nativeApp ? "App" : u.device})`, "#86efac"));
+          renderPresence();
+        })
+        .on("presence", { event: "leave" }, ({ leftPresences }) => {
+          (leftPresences || []).forEach((u) => pushFeed("🔴 Left", `${u.name || "Guest"} (@${u.username || "guest"}) from ${u.page || "/"}`, "#fda4af"));
+          renderPresence();
+        })
+        .on("broadcast", { event: "activity" }, ({ payload }) => {
+          if (!payload) return;
+          const isErr = String(payload.action || "").startsWith("JS Error");
+          pushFeed(isErr ? "⚠️ Error" : "⚡ Activity", `${payload.name || "Guest"} (@${payload.username || "guest"}) · ${payload.action} on ${payload.page || "/"}`, isErr ? "#fda4af" : "#7dd3fc");
+        })
+        .subscribe();
+    };
+
+    document.querySelector('[data-owner-tab="radar"]')?.addEventListener("click", startLiveRadar);
+    document.querySelector("#exportRadarLogBtn")?.addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(radarEvents, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `arrai-live-radar-${Date.now()}.json`;
+      a.click();
+    });
   });
 })();

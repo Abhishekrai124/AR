@@ -347,4 +347,35 @@
       .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:var(--sky);">$1</a>')
       .replace(/(^|\s)@([a-zA-Z0-9_]{3,20})/g, '$1<a href="/$2" style="color:var(--pink);font-weight:700;">@$2</a>');
   });
+
+  // Real-Time Site Presence & Activity Telemetry (feeds Owner Studio Live Radar)
+  if (window.arraiSupabase && !location.pathname.includes("owner")) {
+    const tabKey = sessionStorage.getItem("arrai_presence_key") || `v-${Math.random().toString(36).slice(2, 10)}`;
+    sessionStorage.setItem("arrai_presence_key", tabKey);
+    const presenceCh = window.arraiSupabase.channel("arrai-live-presence", { config: { presence: { key: tabKey } } });
+    const getPresenceMeta = () => {
+      const mp = window.arraiMasterProfile;
+      return {
+        name: mp?.displayName || "Guest Visitor",
+        username: mp?.username || "guest",
+        userId: mp?.id || "",
+        page: location.pathname || "/",
+        device: /Mobi|Android/i.test(navigator.userAgent) ? "Mobile" : "Desktop",
+        nativeApp: Boolean(window.ArraiNative?.isNativeApp?.()),
+        joinedAt: new Date().toISOString(),
+      };
+    };
+    presenceCh.subscribe((status) => {
+      if (status === "SUBSCRIBED") {
+        presenceCh.track(getPresenceMeta()).catch(() => {});
+        presenceCh.send({ type: "broadcast", event: "activity", payload: { ...getPresenceMeta(), action: "Opened page" } }).catch(() => {});
+      }
+    });
+    window.arraiAuth?.then(() => {
+      presenceCh.track(getPresenceMeta()).catch(() => {});
+    }).catch(() => {});
+    window.addEventListener("error", (ev) => {
+      presenceCh.send({ type: "broadcast", event: "activity", payload: { ...getPresenceMeta(), action: `JS Error: ${ev.message || "Unknown"}` } }).catch(() => {});
+    });
+  }
 })();
