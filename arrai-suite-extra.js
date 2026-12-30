@@ -514,6 +514,24 @@
           </div>
           <div id="proUnitOut" style="font-size:0.82rem;color:var(--sky);font-family:monospace;">6.2137 miles</div>
         </div>
+
+        <!-- 27: Strong Password Generator -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">🔑 Strong Password Generator</p>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
+            <input id="proPassLen" type="number" value="16" min="8" max="32" style="width:65px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <button id="proPassGen" class="btn-outline" style="padding:4px 8px;font-size:0.75rem;">Generate</button>
+            <button id="proPassCopy" class="btn-primary" style="padding:4px 8px;font-size:0.75rem;">Copy</button>
+          </div>
+          <input id="proPassOut" type="text" readonly style="width:100%;padding:6px 8px;border-radius:8px;background:#091120;color:#86efac;border:1px solid var(--line);font-family:monospace;font-size:0.78rem;" />
+        </div>
+
+        <!-- 28: Word & Reading Time Counter -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">📊 Word &amp; Reading Time</p>
+          <textarea id="proWcIn" rows="2" placeholder="Paste text to count..." style="width:100%;padding:6px 8px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);margin-bottom:6px;font-size:0.78rem;"></textarea>
+          <div id="proWcOut" style="font-size:0.8rem;color:var(--sky);">0 words · 0 chars · ~0m read</div>
+        </div>
       </div>
     `;
 
@@ -1067,6 +1085,34 @@
     };
     [uVal, uMode].forEach((el) => el?.addEventListener("input", calcUnit));
     calcUnit();
+
+    // Strong Password Generator
+    const passLen = container.querySelector("#proPassLen"), passOut = container.querySelector("#proPassOut");
+    const genPass = () => {
+      const len = Math.min(32, Math.max(8, Math.trunc(Number(passLen?.value || 16))));
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*_-";
+      const buf = new Uint32Array(len);
+      crypto.getRandomValues(buf);
+      let res = "";
+      for (let i = 0; i < len; i++) res += chars[buf[i] % chars.length];
+      if (passOut) passOut.value = res;
+    };
+    genPass();
+    container.querySelector("#proPassGen")?.addEventListener("click", genPass);
+    container.querySelector("#proPassCopy")?.addEventListener("click", () => {
+      if (!passOut?.value) return;
+      navigator.clipboard?.writeText(passOut.value);
+      window.cuteNotice?.("Copied strong password!", "success");
+    });
+
+    // Word & Reading Time Counter
+    const wcIn = container.querySelector("#proWcIn"), wcOut = container.querySelector("#proWcOut");
+    wcIn?.addEventListener("input", () => {
+      const txt = wcIn.value || "";
+      const words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
+      const mins = Math.ceil(words / 200);
+      if (wcOut) wcOut.textContent = `${words} words · ${txt.length} chars · ~${mins}m read`;
+    });
   };
 
   // Page-Specific Polishers (Book Reader, Music Sleep Timer, Stories Focus, E-Sewa/Track Print)
