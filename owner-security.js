@@ -227,5 +227,42 @@
       a.download = `arrai-live-radar-${Date.now()}.json`;
       a.click();
     });
+
+    // Global Site Announcement Banner
+    const saveAnnouncement = async (text) => {
+      const auth = await window.arraiAuth;
+      if (!auth?.isAuthenticated || !window.arraiSupabase) return;
+      const { data: prof } = await window.arraiSupabase.from("profiles").select("social_links").eq("id", auth.user.id).maybeSingle();
+      const sl = { ...(prof?.social_links || {}), site_announcement: text || "" };
+      await window.arraiSupabase.from("profiles").update({ social_links: sl }).eq("id", auth.user.id);
+      window.cuteNotice?.(text ? "Global announcement published 📢" : "Announcement cleared ✓");
+    };
+    document.querySelector("#ownerBroadcastForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const txt = document.querySelector("#ownerBroadcastInput")?.value.trim() || "";
+      if (txt) saveAnnouncement(txt);
+    });
+    document.querySelector("#ownerClearBroadcastBtn")?.addEventListener("click", () => {
+      const inp = document.querySelector("#ownerBroadcastInput");
+      if (inp) inp.value = "";
+      saveAnnouncement("");
+    });
+
+    // Quick Verification & Moderation
+    document.querySelectorAll("[data-mod-act]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const uname = document.querySelector("#ownerModUsername")?.value.trim().replace(/^@/, "").toLowerCase();
+        const st = document.querySelector("#ownerModStatus");
+        if (!uname || !window.arraiSupabase) return;
+        const { data: u } = await window.arraiSupabase.from("profiles").select("id,blue_tick,is_vip,account_status").eq("username", uname).maybeSingle();
+        if (!u) { if (st) st.textContent = `@${uname} not found.`; return; }
+        const act = btn.dataset.modAct;
+        const patch = act === "blue" ? { blue_tick: !u.blue_tick }
+          : act === "vip" ? { is_vip: !u.is_vip }
+          : { account_status: u.account_status === "suspended" ? "active" : "suspended" };
+        await window.arraiSupabase.from("profiles").update(patch).eq("id", u.id);
+        if (st) st.textContent = `Updated @${uname}: ${JSON.stringify(patch)} ✓`;
+      });
+    });
   });
 })();

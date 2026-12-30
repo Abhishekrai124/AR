@@ -426,7 +426,27 @@
               </div>
             </div>
             <div id="cyberHealthGrid" class="owner-metric-grid" style="margin-bottom:16px;"></div>
-            <div id="cyberScanOutput" class="social-card" style="padding:14px;">Click "Scan Glitches" to inspect system posture.</div>
+            <div id="cyberScanOutput" class="social-card" style="padding:14px;margin-bottom:16px;">Click "Scan Glitches" to inspect system posture.</div>
+
+            <div class="social-card" style="padding:14px;margin-bottom:16px;">
+              <p class="eyebrow">📢 Global Site Announcement Banner</p>
+              <form id="ownerBroadcastForm" style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input id="ownerBroadcastInput" type="text" maxlength="160" placeholder="Type a live banner message for all visitors…" style="flex:1;min-width:220px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#0d1b30;color:#fff;" />
+                <button type="submit" class="button primary">📢 Publish Banner</button>
+                <button type="button" id="ownerClearBroadcastBtn" class="button">✕ Clear</button>
+              </form>
+            </div>
+
+            <div class="social-card" style="padding:14px;">
+              <p class="eyebrow">🛡️ Quick Member Verification &amp; Moderation</p>
+              <form id="ownerQuickModForm" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <input id="ownerModUsername" type="text" required placeholder="@username" style="flex:1;min-width:160px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#0d1b30;color:#fff;" />
+                <button type="button" class="button primary" data-mod-act="blue">✓ Blue Tick</button>
+                <button type="button" class="button" data-mod-act="vip">✦ VIP</button>
+                <button type="button" class="button" data-mod-act="suspend" style="border-color:rgba(244,63,94,0.5);color:#fda4af;">🚫 Suspend / Restore</button>
+              </form>
+              <p id="ownerModStatus" style="margin:8px 0 0;font-size:0.82rem;color:var(--sky);"></p>
+            </div>
           </section>
         </section>
       </div>

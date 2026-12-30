@@ -183,6 +183,21 @@
           { label: "⬆️ Scroll to Top", hint: "Top", run: () => { modal.remove(); window.scrollTo({ top: 0, behavior: "smooth" }); } },
           { label: "⬇️ Scroll to Bottom", hint: "Bottom", run: () => { modal.remove(); window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }); } },
           { label: "🔕 Toggle Do Not Disturb", hint: prefs.dnd ? "ON" : "OFF", run: () => { prefs.dnd = !prefs.dnd; applyPrefs(); renderTab("commands"); } },
+          { label: "🐛 Report a Glitch / Feedback", hint: "Send to Owner", run: async () => {
+            const msg = window.prompt("Describe the glitch or feedback:");
+            if (!msg || !msg.trim()) return;
+            if (window.arraiSupabase && window.arraiMasterProfile?.id) {
+              const { data: ow } = await window.arraiSupabase.from("profiles").select("id").eq("community_role", "owner").limit(1).maybeSingle();
+              if (ow?.id) {
+                await window.arraiSupabase.from("direct_messages").insert({
+                  sender_id: window.arraiMasterProfile.id,
+                  recipient_id: ow.id,
+                  body: `[BUG REPORT · ${location.pathname}]\n${msg.trim()}`,
+                });
+              }
+            }
+            window.cuteNotice?.("Report sent to ARRAI Owner! 🐛✓");
+          } },
         ];
         const draw = (q = "") => {
           listEl.replaceChildren();
@@ -377,5 +392,16 @@
     window.addEventListener("error", (ev) => {
       presenceCh.send({ type: "broadcast", event: "activity", payload: { ...getPresenceMeta(), action: `JS Error: ${ev.message || "Unknown"}` } }).catch(() => {});
     });
+
+    // Global Owner Announcement Banner Reader
+    window.arraiSupabase.from("profiles").select("social_links").eq("community_role", "owner").limit(1).maybeSingle().then(({ data }) => {
+      const msg = data?.social_links?.site_announcement;
+      if (!msg || sessionStorage.getItem("arrai_banner_dismissed") === msg) return;
+      const b = document.createElement("div");
+      b.style.cssText = "position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9990;max-width:min(540px,92vw);padding:9px 16px;border-radius:999px;background:rgba(15,23,42,0.95);border:1px solid rgba(56,189,248,0.55);color:#f8fafc;font:600 0.8rem Manrope,sans-serif;display:flex;align-items:center;gap:10px;box-shadow:0 12px 32px rgba(0,0,0,0.5);";
+      b.innerHTML = `<span>📢 ${String(msg).replace(/</g, "&lt;")}</span><button type="button" style="background:none;border:0;color:#94a3b8;cursor:pointer;font-size:1rem;">✕</button>`;
+      b.querySelector("button").addEventListener("click", () => { sessionStorage.setItem("arrai_banner_dismissed", msg); b.remove(); });
+      document.body.append(b);
+    }).catch(() => {});
   }
 })();
