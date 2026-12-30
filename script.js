@@ -1855,6 +1855,7 @@ const applyMasterProfileToForms = (profile) => {
         <a class="anime-bubble-pill" href="/contact">📞 Contact</a>
         <a class="anime-bubble-pill" href="https://github.com/Abhishekrai124/AR/raw/main/downloads/arrai-native-app.apk" target="_blank" rel="noopener" style="border-color:rgba(16,185,129,0.45); color:#6ee7b7;">📱 Get Android App</a>
         <button type="button" class="anime-bubble-pill" id="bubbleEditPageBtn" hidden style="border-color:rgba(56,189,248,0.6); color:#7dd3fc;">✏️ Edit Page</button>
+        <button type="button" class="anime-bubble-pill" id="bubbleStealthToggleBtn" hidden style="border-color:rgba(244,114,182,0.55); color:#fbcfe8;">👁️ My Data: ON</button>
         <a class="anime-bubble-pill" href="/owner" id="bubbleOwnerPill" hidden style="border-color:rgba(253,230,138,0.45); color:#fde68a;">👑 Owner Studio</a>
       </div>
       <div class="anime-bubble-settings">
@@ -2021,6 +2022,7 @@ const applyMasterProfileToForms = (profile) => {
     const trigSub = wrap.querySelector("#arraiTriggerSub");
     const ownerPill = menu.querySelector("#bubbleOwnerPill");
     const editPageBtn = menu.querySelector("#bubbleEditPageBtn");
+    const stealthBtn = menu.querySelector("#bubbleStealthToggleBtn");
 
     if (!profile) {
       if (linkEl) linkEl.href = "/auth?next=profile";
@@ -2032,6 +2034,7 @@ const applyMasterProfileToForms = (profile) => {
       if (trigSub) trigSub.textContent = "Menu";
       if (ownerPill) ownerPill.hidden = true;
       if (editPageBtn) editPageBtn.hidden = true;
+      if (stealthBtn) stealthBtn.hidden = true;
       if (camBtn) camBtn.hidden = true;
       if (bubbleLogoutBtn) bubbleLogoutBtn.hidden = true;
       return;
@@ -2059,7 +2062,64 @@ const applyMasterProfileToForms = (profile) => {
     const isOwner = (profile.email || "").toLowerCase() === ownerEmail;
     if (ownerPill) ownerPill.hidden = !isOwner;
     if (editPageBtn) editPageBtn.hidden = !isOwner;
+    if (stealthBtn) {
+      stealthBtn.hidden = !isOwner;
+      const off = window.arraiIsStealthMode?.();
+      stealthBtn.textContent = off ? "🕵️ My Data: OFF" : "👁️ My Data: ON";
+    }
   };
+
+  // Global Owner Identity Stealth / Pure arrai.in Brand Mode (ON/OFF)
+  const STEALTH_KEY = "arrai_stealth_brand_mode";
+  window.arraiIsStealthMode = () => {
+    try { return localStorage.getItem(STEALTH_KEY) === "1"; } catch { return false; }
+  };
+  window.applyArraiStealthMode = () => {
+    if (!window.arraiIsStealthMode()) return;
+    document.title = document.title.replace(/Abhishek\s*Rai/gi, "arrai.in");
+    document.querySelectorAll(".founder, #founderCards, .owner-tag, [data-owner-only]").forEach((el) => {
+      el.style.display = "none";
+    });
+    const headerOwnerBtn = document.querySelector('a[href="/owner"]:not(#bubbleOwnerPill), #ownerStudioLink');
+    if (headerOwnerBtn) headerOwnerBtn.style.display = "none";
+    const replacements = [
+      [/Abhishek\s*Rai/gi, "arrai.in"],
+      [/abhishekrai6897@gmail\.com/gi, "support@arrai.in"],
+      [/\+91\s*7009446821|7009446821/g, "arrai.in Support"],
+      [/Shaa?n\s*Cyber\s*Cafe/gi, "ARRAI Digital Services"],
+      [/शान\s*ई-सेवा/g, "ई-सेवा"],
+      [/Founder\s*&?\s*CEO/gi, "ARRAI Platform"],
+      [/Platform\s*Owner/gi, "ARRAI Member"],
+      [/♛\s*Owner\s*·\s*all\s*access/gi, "Standard member"],
+      [/arrai\.in\s*·\s*OWNER/gi, ""],
+    ];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      const parent = node.parentElement;
+      if (!parent || parent.closest("script, style, textarea, input, #arraiBubbleMenu")) continue;
+      let txt = node.nodeValue;
+      let changed = false;
+      for (const [re, rep] of replacements) {
+        if (re.test(txt)) { txt = txt.replace(re, rep); changed = true; }
+      }
+      if (changed) node.nodeValue = txt;
+    }
+    document.querySelectorAll('a[href^="mailto:"], a[href^="tel:"]').forEach((a) => {
+      if (/abhishekrai6897/i.test(a.href)) a.href = "mailto:support@arrai.in";
+      if (/7009446821/.test(a.href)) a.href = "/contact";
+    });
+  };
+  if (window.arraiIsStealthMode()) {
+    window.applyArraiStealthMode();
+    new MutationObserver(() => window.applyArraiStealthMode()).observe(document.body, { childList: true, subtree: true });
+  }
+  wrap.querySelector("#bubbleStealthToggleBtn")?.addEventListener("click", async () => {
+    const nextOff = !window.arraiIsStealthMode();
+    try { localStorage.setItem(STEALTH_KEY, nextOff ? "1" : "0"); } catch {}
+    window.cuteNotice?.(nextOff ? "My Data: OFF — Pure arrai.in brand mode active 🕵️" : "My Data: ON — Owner identity restored 👁️", "success");
+    setTimeout(() => location.reload(), 450);
+  });
 
   camBtn?.addEventListener("click", (e) => {
     e.preventDefault();

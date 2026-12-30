@@ -14,7 +14,7 @@ let activeCall;
 let pendingCall;
 let queuedCandidates = [];
 const communityOwnerEmail = "abhishekrai6897@gmail.com";
-const isOwner = () => user?.email?.toLowerCase() === communityOwnerEmail;
+const isOwner = () => !window.arraiIsStealthMode?.() && user?.email?.toLowerCase() === communityOwnerEmail;
 
 function say(message, type = "") {
   status.textContent = message;
@@ -31,7 +31,7 @@ function avatar(profileData) {
   if (profileData.avatar_url) return profileData.avatar_url;
   return `https://ui-avatars.com/api/?name=${encodeURIComponent(profileData.display_name)}&background=38bdf8&color=0f172a&bold=true`;
 }
-const badge = (profileData) => `${profileData?.community_role === "owner" ? '<span class="owner-tag" title="AR owner">arrai.in · OWNER</span>' : ""}${(profileData?.blue_tick || profileData?.gold_tick || profileData?.community_role === "owner") ? '<span class="verified blue" title="Verified">✓</span>' : ""}`;
+const badge = (profileData) => `${(!window.arraiIsStealthMode?.() && profileData?.community_role === "owner") ? '<span class="owner-tag" title="AR owner">arrai.in · OWNER</span>' : ""}${(profileData?.blue_tick || profileData?.gold_tick || (!window.arraiIsStealthMode?.() && profileData?.community_role === "owner")) ? '<span class="verified blue" title="Verified">✓</span>' : ""}`;
 
 async function openProfile(profileId) {
   if (!profileId) return;

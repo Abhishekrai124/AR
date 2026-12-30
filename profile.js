@@ -159,7 +159,7 @@ async function loadProfilePage() {
   const socials = { ...bioSocials, ...metaSocials, ...(person.social_links && typeof person.social_links === "object" ? person.social_links : {}) };
   const showBio = isOwnProfile || person.show_bio_public !== false;
   const showSocials = isOwnProfile || person.show_socials_public !== false;
-  const isOwnerAccount = isOwnProfile && (auth.user?.email || "").toLowerCase() === "abhishekrai6897@gmail.com";
+  const isOwnerAccount = !window.arraiIsStealthMode?.() && isOwnProfile && (auth.user?.email || "").toLowerCase() === "abhishekrai6897@gmail.com";
 
   const socialPills = showSocials
     ? SOCIAL_PLATFORMS.filter((p) => socials[p.key]).map((p) => {
