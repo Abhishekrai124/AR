@@ -366,6 +366,11 @@ function setupCallModal() {
         dmScreenStream = typeof navigator.mediaDevices?.getDisplayMedia === "function"
           ? await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false })
           : await navigator.getDisplayMedia({ video: true });
+        if (!dmPeerConnection) {
+          dmScreenStream?.getTracks().forEach((t) => t.stop());
+          dmScreenStream = null;
+          return;
+        }
         const screenTrack = dmScreenStream.getVideoTracks()[0];
         const sender = dmPeerConnection.getSenders().find((s) => s.track?.kind === "video");
         if (sender) await sender.replaceTrack(screenTrack);
@@ -489,11 +494,17 @@ async function createDmPeer(withVideo) {
     if (turnRes.ok) iceServers = await turnRes.json();
   } catch {}
 
-  dmPeerConnection = new RTCPeerConnection({ iceServers, iceCandidatePoolSize: 10 });
-  dmLocalStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: Boolean(withVideo) });
+  const pc = new RTCPeerConnection({ iceServers, iceCandidatePoolSize: 10 });
+  dmPeerConnection = pc;
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: Boolean(withVideo) });
+  if (dmPeerConnection !== pc || !dmActiveCall) {
+    stream.getTracks().forEach((t) => t.stop());
+    throw new Error("Call was cancelled before media connected.");
+  }
+  dmLocalStream = stream;
   dmLocalStream.getAudioTracks().forEach((t) => { t.enabled = !preMuteAudio; });
   dmLocalStream.getVideoTracks().forEach((t) => { t.enabled = !preDisableVideo; });
-  dmLocalStream.getTracks().forEach((track) => dmPeerConnection.addTrack(track, dmLocalStream));
+  dmLocalStream.getTracks().forEach((track) => pc.addTrack(track, dmLocalStream));
   try {
     dmWakeLock = await navigator.wakeLock?.request?.("screen");
   } catch {}
