@@ -271,6 +271,24 @@
           <textarea id="proMdIn" rows="2" placeholder="# Heading&#10;Write **bold** or *italic*…" style="width:100%;padding:8px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);margin-bottom:6px;"></textarea>
           <div id="proMdOut" style="padding:8px;border-radius:8px;background:rgba(9,17,32,0.6);font-size:0.82rem;min-height:28px;"></div>
         </div>
+
+        <!-- 7: Stopwatch, Night Dimmer, Page Highlighter, Export Text & Cache Refresh -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">⏱️ Stopwatch, 🌙 Night Dimmer &amp; 🔍 Page Tools</p>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+            <strong id="proSwTime" style="color:#38bdf8;font-size:1.05rem;">00:00.0</strong>
+            <button type="button" id="proSwToggle" class="button primary" style="padding:5px 10px;font-size:0.74rem;">▶ Start</button>
+            <button type="button" id="proSwReset" class="button" style="padding:5px 10px;font-size:0.74rem;">↺ Reset</button>
+            <label style="font-size:0.76rem;display:flex;align-items:center;gap:6px;margin-left:auto;">🌙 Dimmer <input id="proDimRange" type="range" min="60" max="100" value="100" style="width:80px;" /></label>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <input id="proFindWord" type="text" placeholder="Highlight word on page…" style="flex:1;min-width:130px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <button type="button" id="proFindBtn" class="button" style="padding:5px 10px;font-size:0.74rem;">🔍 Highlight</button>
+            <button type="button" id="proExportTxtBtn" class="button" style="padding:5px 10px;font-size:0.74rem;">📄 Save .txt</button>
+            <button type="button" id="proCopyMdLinkBtn" class="button" style="padding:5px 10px;font-size:0.74rem;">🔗 Copy MD</button>
+            <button type="button" id="proHardReloadBtn" class="button" style="padding:5px 10px;font-size:0.74rem;">🔄 Clear Cache</button>
+          </div>
+        </div>
       </div>
     `;
 
@@ -401,6 +419,57 @@
         .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
         .replace(/\*(.+?)\*/g, "<em>$1</em>")
         .replace(/\n/g, "<br/>");
+    });
+
+    // Stopwatch
+    let swMs = 0, swTimer = null;
+    const swOut = container.querySelector("#proSwTime");
+    const drawSw = () => {
+      if (!swOut) return;
+      const mins = String(Math.floor(swMs / 60000)).padStart(2, "0");
+      const secs = String(Math.floor((swMs % 60000) / 1000)).padStart(2, "0");
+      const tenths = Math.floor((swMs % 1000) / 100);
+      swOut.textContent = `${mins}:${secs}.${tenths}`;
+    };
+    container.querySelector("#proSwToggle")?.addEventListener("click", (e) => {
+      if (swTimer) { clearInterval(swTimer); swTimer = null; e.currentTarget.textContent = "▶ Start"; return; }
+      e.currentTarget.textContent = "⏸ Pause";
+      const t0 = Date.now() - swMs;
+      swTimer = setInterval(() => { swMs = Date.now() - t0; drawSw(); }, 100);
+    });
+    container.querySelector("#proSwReset")?.addEventListener("click", () => {
+      clearInterval(swTimer); swTimer = null; swMs = 0; drawSw();
+      const b = container.querySelector("#proSwToggle");
+      if (b) b.textContent = "▶ Start";
+    });
+
+    // Night Dimmer
+    container.querySelector("#proDimRange")?.addEventListener("input", (e) => {
+      document.documentElement.style.filter = `brightness(${e.target.value}%)`;
+    });
+
+    // Page Highlighter, Export .txt, Copy MD Link & Hard Cache Clear
+    container.querySelector("#proFindBtn")?.addEventListener("click", () => {
+      const w = container.querySelector("#proFindWord")?.value.trim();
+      if (w && window.find) window.find(w);
+    });
+    container.querySelector("#proExportTxtBtn")?.addEventListener("click", () => {
+      const txt = (document.querySelector("main")?.innerText || document.body.innerText || "").trim();
+      const blob = new Blob([txt], { type: "text/plain" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${(document.title || "arrai-page").replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.txt`;
+      a.click();
+    });
+    container.querySelector("#proCopyMdLinkBtn")?.addEventListener("click", () => {
+      window.arraiCopy?.(`[${document.title}](${location.href})`, "Markdown link copied");
+    });
+    container.querySelector("#proHardReloadBtn")?.addEventListener("click", async () => {
+      try {
+        const keys = await caches?.keys?.();
+        if (keys) await Promise.all(keys.map((k) => caches.delete(k)));
+      } catch {}
+      location.reload(true);
     });
   };
 
