@@ -30,7 +30,7 @@
       "destination": "/api/account?type=staff"
     },
     {
-      "source": "/:username((?!dm$|community$|about$|services$|projects$|contact$|music$|chess$|auth$|owner$|payments$|privacy$|index$|makima-core$|eseva$|esewa$|apply$|resume$|track$|stories$|detective$|detective-members$|client-cases$|story-chapter$|story-character$|netbanking$|profile$|gallery$|book$|404$|api$|assets$|lib$)(?![^/]*\\.(?:html|css|js|svg|png|jpg|jpeg|webp|mp3|webmanifest|json|txt|xml)$)[a-zA-Z0-9_.-]+)",
+      "source": "/:username((?!dm$|community$|about$|services$|projects$|contact$|music$|chess$|auth$|owner$|payments$|privacy$|index$|makima-core$|eseva$|esewa$|apply$|resume$|track$|stories$|detective$|detective-members$|client-cases$|story-chapter$|story-character$|netbanking$|profile$|gallery$|book$|404$|api$|assets$|lib$)[a-zA-Z0-9_-]+)",
       "destination": "/profile.html"
     }
   ]
