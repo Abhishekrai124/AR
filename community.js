@@ -44,31 +44,6 @@ async function openProfile(profileId) {
   } catch {}
   window.location.href = `/profile.html?id=${encodeURIComponent(profileId)}`;
 }
-  const [{ data: person, error }, { count: followerCount }, { count: followingCount }, { data: posts, error: postError }, { data: followers, error: followerError }, { data: following, error: followingError }] = await Promise.all([
-    db.from("profiles").select("id, username, display_name, bio, avatar_url, is_vip, blue_tick, gold_tick, community_role, created_at").eq("id", profileId).single(),
-    db.from("follows").select("*", { count: "exact", head: true }).eq("following_id", profileId),
-    db.from("follows").select("*", { count: "exact", head: true }).eq("follower_id", profileId),
-    db.from("posts").select("id, body, image_url, created_at").eq("author_id", profileId).order("created_at", { ascending: false }).limit(24),
-    db.from("follows").select("profiles!follows_follower_id_fkey(id, username, display_name, avatar_url)").eq("following_id", profileId).limit(24),
-    db.from("follows").select("profiles!follows_following_id_fkey(id, username, display_name, avatar_url)").eq("follower_id", profileId).limit(24),
-  ]);
-  if (error || postError || followerError || followingError) throw error || postError || followerError || followingError;
-  if (person.privacy === "private" && profileId !== user.sub) {
-    const { data: access, error: accessError } = await db.from("follows").select("following_id").eq("follower_id", user.sub).eq("following_id", profileId).maybeSingle();
-    if (accessError) throw accessError;
-    if (!access) {
-      $("#profileDetails").innerHTML = `<section class="instagram-profile"><img class="profile-hero-avatar" src="${avatar(person)}" alt="" /><div><p class="eyebrow">Private account</p><h2>${escapeHtml(person.display_name)} ${badge(person)}</h2><p class="profile-handle">@${escapeHtml(person.username)}</p><p>This profile is visible to approved followers only.</p></div></section>`;
-      return $("#profileDialog").showModal();
-    }
-  }
-  const memberList = (rows) => (rows || []).map((row) => row.profiles).filter(Boolean).map((member) => `<button class="profile-member" type="button" data-profile="${escapeHtml(member.id)}" data-name="${escapeHtml(member.display_name)}"><img src="${avatar(member)}" alt="" />${escapeHtml(member.display_name)} <small>@${escapeHtml(member.username)}</small></button>`).join("") || '<span class="empty-state">None yet</span>';
-  $("#profileDetails").innerHTML = `<section class="instagram-profile"><img class="profile-hero-avatar" src="${avatar(person)}" alt="" /><div><p class="eyebrow">${person.is_vip ? "✦ VIP member" : "AR member"}</p><h2>${escapeHtml(person.display_name)}</h2><p class="profile-handle">@${escapeHtml(person.username)}</p><p>${escapeHtml(person.bio || "No bio yet.")}</p><div class="profile-stats"><span><b>${posts.length}</b> posts</span><span><b>${followerCount || 0}</b> followers</span><span><b>${followingCount || 0}</b> following</span></div></div></section><section class="profile-lists"><div><p class="eyebrow">Followers</p>${memberList(followers, "follower")}</div><div><p class="eyebrow">Following</p>${memberList(following, "following")}</div></section><section class="profile-posts"><p class="eyebrow">Posts</p>${posts.length ? posts.map((post) => `<article class="social-card"><small>${new Date(post.created_at).toLocaleDateString()}</small><p>${escapeHtml(post.body)}</p>${String(post.image_url || "").trim() ? `<img src="${escapeHtml(post.image_url)}" alt="Member post" />` : ""}</article>`).join("") : '<p class="empty-state">No posts yet.</p>'}</section>`;
-  window.hideBrokenImages?.($("#profileDetails"));
-  $("#profileDetails h2").insertAdjacentHTML("beforeend", ` ${badge(person)}`);
-  if (profileId !== user.sub) $("#profileDetails .instagram-profile > div").insertAdjacentHTML("beforeend", `<button class="message-button profile-message" type="button" data-message="${escapeHtml(person.id)}" data-name="${escapeHtml(person.display_name)}">Message</button>`);
-  if (profileId !== user.sub && ["moderator", "admin", "owner"].includes(profile.community_role)) $("#profileDetails .instagram-profile > div").insertAdjacentHTML("beforeend", `<span class="staff-actions"><button class="follow-button" type="button" data-staff-action="suspended" data-staff-id="${escapeHtml(person.id)}">Suspend</button><button class="follow-button" type="button" data-staff-action="active" data-staff-id="${escapeHtml(person.id)}">Restore</button>${["admin", "owner"].includes(profile.community_role) ? `<button class="follow-button" type="button" data-staff-action="banned" data-staff-id="${escapeHtml(person.id)}">Ban</button>` : ""}</span>`);
-  $("#profileDialog").showModal();
-}
 
 async function uploadImage(bucket, file) {
   // Empty file inputs arrive as a zero-byte File in some browsers — that is not an upload.

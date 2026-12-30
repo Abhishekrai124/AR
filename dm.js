@@ -307,8 +307,6 @@ async function openDm(id) {
         }
       });
     }
-      })
-      .subscribe();
   } catch (err) {
     dmSay(err.message || "Failed to open conversation.", "error");
   }
