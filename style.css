@@ -4618,3 +4618,71 @@ main > section {
   outline: 2px solid var(--sky);
   outline-offset: 2px;
 }
+
+/* Universal Typography, Form, Link & Dialog Coverage */
+body, input, textarea, select, button {
+  font-family: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+main a:not(.button):not(.btn-primary):not(.btn-outline):not(.home-bento-card):not(.home-pin-tile):not(.wallet-chip) {
+  color: var(--sky);
+  text-decoration: none;
+  transition: color 0.18s ease, opacity 0.18s ease;
+}
+main a:not(.button):not(.btn-primary):not(.btn-outline):not(.home-bento-card):not(.home-pin-tile):not(.wallet-chip):hover {
+  color: #bae6fd;
+  text-decoration: underline;
+}
+main select,
+main input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]),
+main textarea {
+  color: var(--ink);
+  background-color: #0d1b30;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 10px;
+}
+main select option {
+  background: #0f172a;
+  color: #f8fafc;
+}
+main p, main li, main dd {
+  line-height: 1.6;
+}
+main h1, main h2, main h3, main h4 {
+  letter-spacing: -0.015em;
+  color: #f8fafc;
+}
+main code, main pre {
+  font-family: "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 6px;
+  padding: 2px 6px;
+  color: #7dd3fc;
+}
+main table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+main th, main td {
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  text-align: left;
+}
+.text-button {
+  color: var(--ink);
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-weight: 700;
+  font-size: 0.78rem;
+  cursor: pointer;
+  text-decoration: none;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+.text-button:hover {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(56, 189, 248, 0.14);
+}
