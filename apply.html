@@ -2101,6 +2101,8 @@
           if (directMatch) {
             foundCat = catKey;
             foundSubId = directMatch.id;
+            const catBox = document.getElementById('categorySelect')?.closest('.form-group, .form-row, div');
+            if (catBox && params.get('service')) catBox.style.display = 'none';
             break;
           }
         }

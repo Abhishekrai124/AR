@@ -148,4 +148,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add downloads/arrai-browser-arm64.apk browser.html
-          git diff --staged --quiet || (git commit -m "Build fresh ARRAI Browser APK v1.0.${{ github.run_number }} [skip ci]" && git push)
+          if ! git diff --staged --quiet; then
+            git commit -m "Build fresh ARRAI App APK v1.0.${{ github.run_number }} [skip ci]"
+            for i in 1 2 3; do
+              git pull --rebase origin main && git push && break
+              sleep 3
+            done
+          fi

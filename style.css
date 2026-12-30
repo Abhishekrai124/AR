@@ -3561,6 +3561,30 @@ html.arrai-native-shell body *:not(input):not(textarea):not(code):not(pre) {
   -webkit-user-select: none;
   user-select: none;
 }
+img {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+.anime-companion-avatar {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.arrai-restore-menu-pill {
+  position: fixed;
+  right: 0;
+  bottom: 26px;
+  z-index: 2147483000 !important;
+  padding: 8px 12px 8px 14px;
+  border-radius: 999px 0 0 999px;
+  border: 1px solid rgba(249, 168, 212, 0.55);
+  border-right: 0;
+  background: rgba(15, 23, 42, 0.94);
+  color: #fbcfe8;
+  font: 800 0.74rem Manrope, sans-serif;
+  cursor: pointer;
+  box-shadow: -4px 6px 20px rgba(0, 0, 0, 0.45);
+}
+.arrai-restore-menu-pill[hidden] { display: none !important; }
 .anime-dm-dock-btn {
   display: grid;
   place-items: center;

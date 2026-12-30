@@ -1568,12 +1568,13 @@ const applyMasterProfileToForms = (profile) => {
         <button type="button" class="anime-bubble-setting-btn" id="bubbleSnowToggle">❄️ Snow: ON</button>
         <button type="button" class="anime-bubble-setting-btn" id="bubbleXmasToggle">🎄 Festive: OFF</button>
         <button type="button" class="anime-bubble-setting-btn" id="bubbleResetBg">↺ Reset BG</button>
+        <button type="button" class="anime-bubble-setting-btn" id="bubbleHideMenuBtn">👁️ Hide Menu</button>
         <button type="button" class="anime-bubble-setting-btn" id="bubbleLogoutBtn" hidden style="border-color:rgba(244,63,94,0.45); color:#fda4af;">🚪 Sign Out</button>
       </div>
     </div>
     <button type="button" class="anime-dm-dock-btn" id="arraiDmDockBtn" hidden aria-label="Open DM Messenger" title="DM &amp; Calls">💬</button>
     <button type="button" class="anime-companion-btn" id="arraiBubbleTrigger" aria-expanded="false" aria-label="Open ARRAI Quick Bubble Menu">
-      <img class="anime-companion-avatar" id="arraiTriggerAvatar" src="assets/anime-hoodie-cat.jpg" alt="ARRAI Menu Mascot" />
+      <img class="anime-companion-avatar" id="arraiTriggerAvatar" src="assets/anime-hoodie-cat.jpg" alt="ARRAI Menu Mascot" draggable="false" />
       <div class="anime-companion-meta">
         <b id="arraiTriggerTitle">ARRAI Menu ✦</b>
         <small id="arraiTriggerSub">Tap for Bubbles</small>
@@ -1588,7 +1589,28 @@ const applyMasterProfileToForms = (profile) => {
   const snowBtn = wrap.querySelector("#bubbleSnowToggle");
   const xmasBtn = wrap.querySelector("#bubbleXmasToggle");
   const resetBgBtn = wrap.querySelector("#bubbleResetBg");
+  const hideMenuBtn = wrap.querySelector("#bubbleHideMenuBtn");
   const bubbleLogoutBtn = wrap.querySelector("#bubbleLogoutBtn");
+
+  const restorePill = document.createElement("button");
+  restorePill.type = "button";
+  restorePill.id = "arraiRestoreMenuPill";
+  restorePill.className = "arrai-restore-menu-pill";
+  restorePill.textContent = "✦ Menu";
+  restorePill.hidden = true;
+  document.body.append(restorePill);
+
+  const setMenuHidden = (hide) => {
+    wrap.hidden = hide;
+    menu.hidden = true;
+    restorePill.hidden = !hide;
+    try { localStorage.setItem("arrai_menu_hidden", hide ? "1" : "0"); } catch {}
+  };
+  try {
+    if (localStorage.getItem("arrai_menu_hidden") === "1") setMenuHidden(true);
+  } catch {}
+  hideMenuBtn?.addEventListener("click", () => setMenuHidden(true));
+  restorePill.addEventListener("click", () => setMenuHidden(false));
 
   // Standalone fixed menu + smart viewport-aware placement (never shifts trigger or clips off-screen)
   document.body.append(menu);
