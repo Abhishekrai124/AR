@@ -69,11 +69,35 @@
           </section>
         </aside>
         <section class="community-feed">
+          <!-- Community Pulse & Quick Stats -->
+          <div id="communityPulseBar" class="social-card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 16px;">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <span class="wallet-chip" id="pulseMembers">👥 — Members</span>
+              <span class="wallet-chip" id="pulsePosts">📝 — Posts</span>
+              <span class="wallet-chip" id="pulseFollow">✦ — Following</span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button type="button" id="refreshFeedBtn" class="follow-button">🔄 Refresh</button>
+              <a id="myProfileQuickLink" class="message-button" href="/profile.html">👤 My Profile ↗</a>
+            </div>
+          </div>
+
           <form class="social-card post-composer" id="postForm">
-            <p class="eyebrow">Daily update</p>
-            <textarea name="body" maxlength="500" placeholder="Share a thought, meme, or moment…"></textarea>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <p class="eyebrow" style="margin:0;">Daily update</p>
+              <small id="postCharCount" style="color:var(--muted);font-size:0.74rem;">0 / 500</small>
+            </div>
+            <textarea name="body" id="postBodyInput" maxlength="500" placeholder="Share a thought, meme, or moment…"></textarea>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px;">
+              <button type="button" class="wallet-chip mood-chip" data-mood="🔥 Vibe">🔥 Vibe</button>
+              <button type="button" class="wallet-chip mood-chip" data-mood="💻 Building">💻 Building</button>
+              <button type="button" class="wallet-chip mood-chip" data-mood="🎮 Gaming">🎮 Gaming</button>
+              <button type="button" class="wallet-chip mood-chip" data-mood="🎨 Art">🎨 Art</button>
+              <button type="button" class="wallet-chip mood-chip" data-mood="💡 Idea">💡 Idea</button>
+            </div>
+            <img id="postImagePreview" alt="Upload preview" hidden style="max-height:180px;border-radius:12px;margin-bottom:8px;object-fit:cover;" />
             <div>
-              <label class="upload-label">Add image<input name="image" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+              <label class="upload-label">Add image<input id="postImageInput" name="image" type="file" accept="image/png,image/jpeg,image/webp" /></label>
               <button class="button primary" type="submit">Share update <b>↗</b></button>
             </div>
           </form>
@@ -86,6 +110,17 @@
             </div>
           </form>
           <div id="reelFeed" class="reel-feed"></div>
+          <!-- Feed Filter & Search -->
+          <div class="social-card" style="padding:12px 16px;display:grid;gap:10px;">
+            <input id="feedSearchInput" class="social-input" type="search" placeholder="🔍 Search posts by keyword or @author…" />
+            <div id="feedFilterTabs" style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button type="button" class="wallet-chip active" data-feed-filter="all">All Posts</button>
+              <button type="button" class="wallet-chip" data-feed-filter="photos">📷 Photos</button>
+              <button type="button" class="wallet-chip" data-feed-filter="mine">🙋 My Posts</button>
+              <button type="button" class="wallet-chip" data-feed-filter="saved">🔖 Saved</button>
+            </div>
+            <button type="button" id="newPostToast" hidden class="button primary" style="justify-content:center;">✨ New post just dropped — Tap to load ↻</button>
+          </div>
           <div id="postFeed" class="post-feed"></div>
         </section>
       </section>

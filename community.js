@@ -76,6 +76,8 @@ async function loadProfile() {
   $("#myAvatar").src = avatar(profile);
   $("#myName").textContent = profile.display_name;
   $("#myHandle").textContent = `@${profile.username}`;
+  const quickProf = $("#myProfileQuickLink");
+  if (quickProf && profile.username) quickProf.href = `/${encodeURIComponent(profile.username)}`;
   $("#membershipBadge").textContent = profile.is_vip ? "✦ VIP member" : "Standard member";
   $("#membershipBadge").innerHTML = isOwner() ? "♛ Owner · all access" : profile.is_vip ? `${badge(profile)} VIP member` : "Standard member";
   const { data: siteSettings } = await db.from("site_settings").select("global_theme").eq("id", "global").maybeSingle().catch(() => ({ data: null }));
@@ -90,12 +92,65 @@ async function loadProfile() {
   return true;
 }
 
+let cachedPosts = [];
+let cachedCommentsByPost = {};
+let cachedReactionsByPost = {};
+let activeFeedFilter = "all";
+let activeFeedQuery = "";
+const getSavedPosts = () => {
+  try { return new Set(JSON.parse(localStorage.getItem("arrai_saved_posts") || "[]")); } catch { return new Set(); }
+};
+
+function renderPostsFeed() {
+  const saved = getSavedPosts();
+  const q = activeFeedQuery.toLowerCase();
+  const filtered = cachedPosts.filter((post) => {
+    if (activeFeedFilter === "photos" && !String(post.image_url || "").trim()) return false;
+    if (activeFeedFilter === "mine" && post.author_id !== user.sub) return false;
+    if (activeFeedFilter === "saved" && !saved.has(post.id)) return false;
+    if (q) {
+      const hay = `${post.body || ""} ${post.profiles?.display_name || ""} ${post.profiles?.username || ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  $("#postFeed").innerHTML = filtered.length
+    ? filtered
+        .map(
+          (post) => {
+            const postComments = cachedCommentsByPost[post.id] || [];
+            const postReactions = cachedReactionsByPost[post.id] || [];
+            const liked = postReactions.some((reaction) => reaction.user_id === user.sub);
+            const isSaved = saved.has(post.id);
+            const commentMarkup = postComments.slice(-6).map((comment) => { const canManage = comment.author_id === user.sub || post.author_id === user.sub; const wasEdited = comment.updated_at && new Date(comment.updated_at).getTime() - new Date(comment.created_at).getTime() > 1000; return `<article class="comment"><div><b>${escapeHtml(comment.profiles?.display_name || "Member")}</b><time>${new Date(comment.created_at).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}${wasEdited ? " · edited" : ""}</time></div><p>${escapeHtml(comment.body)}</p>${comment.author_id === user.sub ? `<button type="button" data-edit-comment="${comment.id}" data-comment-body="${encodeURIComponent(comment.body)}">Edit</button>` : ""}${canManage ? `<button type="button" data-delete-comment="${comment.id}">${comment.author_id === user.sub ? "Delete" : "Remove"}</button>` : ""}</article>`; }).join("");
+            return `<article class="social-card post" id="post-${post.id}"><img class="post-avatar" src="${avatar(post.profiles)}" alt="" /><div><button type="button" class="profile-link" data-profile="${post.profiles.id}">${escapeHtml(post.profiles.display_name)} ${badge(post.profiles)}</button><span>@${escapeHtml(post.profiles.username)} · ${new Date(post.created_at).toLocaleDateString()}</span>${post.body ? `<p>${escapeHtml(post.body)}</p>` : ""}${String(post.image_url || "").trim() ? `<img class="post-image" src="${escapeHtml(post.image_url)}" alt="Post image" />` : ""}<div class="post-tools"><button type="button" data-like="${post.id}" class="${liked ? "liked" : ""}">♡ ${postReactions.length || ""}</button><button type="button" data-bookmark="${post.id}" class="${isSaved ? "liked" : ""}">${isSaved ? "🔖 Saved" : "🔖 Save"}</button><button type="button" data-share="${post.id}" data-share-text="${escapeHtml(post.body.slice(0, 160))}">↗ Share</button>${post.author_id === user.sub ? `<button type="button" data-delete-post="${post.id}">Delete</button>` : ""}<span>${postComments.length} comment${postComments.length === 1 ? "" : "s"}</span></div><div class="comment-list">${commentMarkup}</div><form class="comment-form" data-comment-form="${post.id}"><input maxlength="500" required placeholder="Write a kind comment…" /><button type="submit">Send</button></form></div></article>`;
+          },
+        )
+        .join("")
+    : '<p class="empty-state">No matching posts yet.</p>';
+  window.hideBrokenImages?.($("#postFeed"));
+}
+
+async function loadPulseStats() {
+  try {
+    const [{ count: memCount }, { count: postCount }, { count: folCount }] = await Promise.all([
+      db.from("profiles").select("*", { count: "exact", head: true }),
+      db.from("posts").select("*", { count: "exact", head: true }),
+      db.from("follows").select("*", { count: "exact", head: true }).eq("follower_id", user.sub),
+    ]);
+    if ($("#pulseMembers")) $("#pulseMembers").textContent = `👥 ${memCount ?? 0} Members`;
+    if ($("#pulsePosts")) $("#pulsePosts").textContent = `📝 ${postCount ?? 0} Posts`;
+    if ($("#pulseFollow")) $("#pulseFollow").textContent = `✦ ${folCount ?? 0} Following`;
+  } catch {}
+}
+
 async function loadPosts() {
   const { data, error } = await db
     .from("posts")
     .select("id, author_id, body, image_url, created_at, profiles!posts_author_id_fkey(id, username, display_name, avatar_url, blue_tick, gold_tick, community_role)")
     .order("created_at", { ascending: false })
-    .limit(30);
+    .limit(40);
   if (error) throw error;
   const postIds = data.map((post) => post.id);
   const [{ data: comments, error: commentError }, { data: reactions, error: reactionError }] = postIds.length
@@ -105,21 +160,11 @@ async function loadPosts() {
       ])
     : [{ data: [], error: null }, { data: [], error: null }];
   if (commentError || reactionError) throw commentError || reactionError;
-  const commentsByPost = (comments || []).reduce((all, comment) => ((all[comment.post_id] ||= []).push(comment), all), {});
-  const reactionsByPost = (reactions || []).reduce((all, reaction) => ((all[reaction.post_id] ||= []).push(reaction), all), {});
-  $("#postFeed").innerHTML = data.length
-    ? data
-        .map(
-          (post) => {
-            const postComments = commentsByPost[post.id] || [];
-            const postReactions = reactionsByPost[post.id] || [];
-            const liked = postReactions.some((reaction) => reaction.user_id === user.sub);
-            const commentMarkup = postComments.slice(-6).map((comment) => { const canManage = comment.author_id === user.sub || post.author_id === user.sub; const wasEdited = comment.updated_at && new Date(comment.updated_at).getTime() - new Date(comment.created_at).getTime() > 1000; return `<article class="comment"><div><b>${escapeHtml(comment.profiles?.display_name || "Member")}</b><time>${new Date(comment.created_at).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}${wasEdited ? " · edited" : ""}</time></div><p>${escapeHtml(comment.body)}</p>${comment.author_id === user.sub ? `<button type="button" data-edit-comment="${comment.id}" data-comment-body="${encodeURIComponent(comment.body)}">Edit</button>` : ""}${canManage ? `<button type="button" data-delete-comment="${comment.id}">${comment.author_id === user.sub ? "Delete" : "Remove"}</button>` : ""}</article>`; }).join("");
-            return `<article class="social-card post" id="post-${post.id}"><img class="post-avatar" src="${avatar(post.profiles)}" alt="" /><div><button type="button" class="profile-link" data-profile="${post.profiles.id}">${escapeHtml(post.profiles.display_name)} ${badge(post.profiles)}</button><span>@${escapeHtml(post.profiles.username)} · ${new Date(post.created_at).toLocaleDateString()}</span>${post.body ? `<p>${escapeHtml(post.body)}</p>` : ""}${String(post.image_url || "").trim() ? `<img class="post-image" src="${escapeHtml(post.image_url)}" alt="Post image" />` : ""}<div class="post-tools"><button type="button" data-like="${post.id}" class="${liked ? "liked" : ""}">♡ ${postReactions.length || ""}</button><button type="button" data-share="${post.id}" data-share-text="${escapeHtml(post.body.slice(0, 160))}">↗ Share</button>${post.author_id === user.sub ? `<button type="button" data-delete-post="${post.id}">Delete</button>` : ""}<span>${postComments.length} comment${postComments.length === 1 ? "" : "s"}</span></div><div class="comment-list">${commentMarkup}</div><form class="comment-form" data-comment-form="${post.id}"><input maxlength="500" required placeholder="Write a kind comment…" /><button type="submit">Send</button></form></div></article>`;
-          },
-        )
-        .join("")
-    : '<p class="empty-state">No posts yet. Be the first to share something.</p>'; window.hideBrokenImages?.($("#postFeed"));
+  cachedPosts = data || [];
+  cachedCommentsByPost = (comments || []).reduce((all, comment) => ((all[comment.post_id] ||= []).push(comment), all), {});
+  cachedReactionsByPost = (reactions || []).reduce((all, reaction) => ((all[reaction.post_id] ||= []).push(reaction), all), {});
+  renderPostsFeed();
+  loadPulseStats();
 }
 
 async function searchPeople(query = "") {
@@ -524,6 +569,67 @@ document.querySelector(".community-mobile-nav")?.addEventListener("click", (even
     if (await loadProfile()) {
       await Promise.all([loadPosts(), loadReels(), searchPeople()]);
       subscribeToCalls();
+      db.channel("community-live-posts")
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "posts" }, (payload) => {
+          if (payload?.new?.author_id !== user.sub && $("#newPostToast")) $("#newPostToast").hidden = false;
+        })
+        .subscribe();
     }
   } catch (error) { say(error.message || "Could not load the community.", "error"); }
 })();
+
+// Composer enhancements, Feed Search, Filters & Bookmarks
+$("#postBodyInput")?.addEventListener("input", (e) => {
+  if ($("#postCharCount")) $("#postCharCount").textContent = `${e.target.value.length} / 500`;
+});
+document.querySelectorAll(".mood-chip").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const ta = $("#postBodyInput");
+    if (!ta) return;
+    const tag = `[${btn.dataset.mood}] `;
+    if (!ta.value.includes(tag)) ta.value = tag + ta.value;
+    ta.dispatchEvent(new Event("input"));
+    ta.focus();
+  });
+});
+$("#postImageInput")?.addEventListener("change", (e) => {
+  const file = e.target.files?.[0];
+  const prev = $("#postImagePreview");
+  if (!prev) return;
+  if (file) { prev.src = URL.createObjectURL(file); prev.hidden = false; }
+  else { prev.hidden = true; prev.src = ""; }
+});
+$("#postForm")?.addEventListener("reset", () => {
+  if ($("#postImagePreview")) { $("#postImagePreview").hidden = true; $("#postImagePreview").src = ""; }
+  if ($("#postCharCount")) $("#postCharCount").textContent = "0 / 500";
+});
+$("#feedSearchInput")?.addEventListener("input", (e) => {
+  activeFeedQuery = e.target.value.trim();
+  renderPostsFeed();
+});
+document.querySelectorAll("#feedFilterTabs [data-feed-filter]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    activeFeedFilter = btn.dataset.feedFilter || "all";
+    document.querySelectorAll("#feedFilterTabs [data-feed-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+    renderPostsFeed();
+  });
+});
+$("#refreshFeedBtn")?.addEventListener("click", async () => {
+  if ($("#newPostToast")) $("#newPostToast").hidden = true;
+  await Promise.all([loadPosts(), loadReels()]);
+  say("Feed refreshed ✦", "success");
+});
+$("#newPostToast")?.addEventListener("click", async () => {
+  $("#newPostToast").hidden = true;
+  await loadPosts();
+});
+$("#postFeed")?.addEventListener("click", (e) => {
+  const bm = e.target.closest("[data-bookmark]");
+  if (!bm) return;
+  const id = bm.dataset.bookmark;
+  const saved = getSavedPosts();
+  if (saved.has(id)) { saved.delete(id); window.cuteNotice?.("Removed from saved posts"); }
+  else { saved.add(id); window.cuteNotice?.("Saved post! 🔖"); }
+  localStorage.setItem("arrai_saved_posts", JSON.stringify([...saved]));
+  renderPostsFeed();
+});
