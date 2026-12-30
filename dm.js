@@ -364,6 +364,17 @@ async function loadThread() {
                 <time>${new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time>
               </article>`;
             }
+            const gcMatch = String(m.body || "").match(/^\[GROUP_CHAT_INVITE\|([^|\]]+)\|([^\]]*)\]\s*(.*)$/);
+            if (gcMatch) {
+              const gcId = gcMatch[1];
+              const gcName = gcMatch[2] || "ARRAI Group Chat";
+              const isMine = m.sender_id === dmUser.sub;
+              return `${daySep}<article class="dm-bubble ${isMine ? "mine" : "theirs"}">
+                <p><strong>💬 Group Chat: ${dmEscape(gcName)}</strong><br/>Tap below to join the live group conversation!</p>
+                <button type="button" class="button primary dm-join-gc-btn" data-gc-room="${dmEscape(gcId)}" data-gc-name="${dmEscape(gcName)}" style="margin-top:6px;padding:5px 10px;font-size:0.76rem;">💬 Open Group Chat ↗</button>
+                <time>${new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time>
+              </article>`;
+            }
             if (String(m.body || "").startsWith("[CALL_LOG]")) {
               const rawInfo = String(m.body).replace("[CALL_LOG]", "").trim();
               const isMissed = /miss|declin|no answer/i.test(rawInfo);
@@ -1592,3 +1603,153 @@ dm$("#dmThreadSearchInput")?.addEventListener("input", (e) => {
     b.style.display = !q || b.textContent.toLowerCase().includes(q) ? "" : "none";
   });
 });
+
+// Group Chat (GC) Room Engine (Realtime Broadcast + Local History + Invites)
+function openGroupChatRoom(gcId, gcName = "ARRAI Group Chat") {
+  if (!dmDb || !dmUser?.sub) return;
+  document.querySelector("#arraiGcOverlay")?.remove();
+  const GC_KEY = `arrai_gc_msgs_${gcId}`;
+  let gcMsgs = (() => { try { return JSON.parse(localStorage.getItem(GC_KEY) || "[]").slice(-50); } catch { return []; } })();
+
+  const overlay = document.createElement("div");
+  overlay.id = "arraiGcOverlay";
+  overlay.className = "reader-modal-backdrop";
+  overlay.style.display = "grid";
+  overlay.innerHTML = `<div class="reader-modal-card" style="max-width:520px;width:94vw;height:min(82vh,640px);display:flex;flex-direction:column;padding:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--line);">
+      <div>
+        <p class="eyebrow" style="margin:0;">💬 Live Group Chat</p>
+        <h3 style="margin:0;">${dmEscape(gcName)}</h3>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button type="button" id="gcCopyInviteBtn" class="button" style="padding:5px 9px;font-size:0.74rem;">🔗 Invite</button>
+        <button type="button" id="gcVoiceCallBtn" class="button" style="padding:5px 9px;font-size:0.74rem;">📞 Call</button>
+        <button type="button" id="gcCloseBtn" class="text-button" style="padding:4px 8px;">✕</button>
+      </div>
+    </div>
+    <div id="gcMessagesBox" style="flex:1;overflow-y:auto;display:grid;align-content:start;gap:8px;padding:12px 4px;"></div>
+    <form id="gcComposeForm" style="display:flex;gap:8px;padding-top:10px;border-top:1px solid var(--line);">
+      <input id="gcMsgInput" type="text" maxlength="800" required placeholder="Message everyone in ${dmEscape(gcName)}…" style="flex:1;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#091120;color:#fff;" />
+      <button type="submit" class="button primary" style="padding:8px 14px;">Send ↗</button>
+    </form>
+  </div>`;
+  document.body.append(overlay);
+
+  const box = overlay.querySelector("#gcMessagesBox");
+  const renderGc = () => {
+    if (!box) return;
+    box.innerHTML = gcMsgs.length
+      ? gcMsgs
+          .map((m) => {
+            const mine = m.uid === dmUser.sub;
+            return `<article class="dm-bubble ${mine ? "mine" : "theirs"}" style="max-width:85%;">
+              ${!mine ? `<small style="display:block;color:var(--sky);font-weight:700;margin-bottom:2px;">${dmEscape(m.name)}</small>` : ""}
+              <p>${dmLinkify(m.text)}</p>
+              <time>${new Date(m.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time>
+            </article>`;
+          })
+          .join("")
+      : `<p class="dm-first-note">No messages yet — say hi to the group! ✨</p>`;
+    box.scrollTop = box.scrollHeight;
+  };
+  renderGc();
+
+  const gcCh = dmDb
+    .channel(`dm-gc:${gcId}`)
+    .on("broadcast", { event: "msg" }, ({ payload }) => {
+      if (!payload?.text || payload.uid === dmUser.sub) return;
+      gcMsgs = [...gcMsgs.slice(-49), payload];
+      localStorage.setItem(GC_KEY, JSON.stringify(gcMsgs));
+      renderGc();
+      window.arraiPlayTone?.("message");
+    })
+    .subscribe();
+
+  overlay.querySelector("#gcComposeForm")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const inp = overlay.querySelector("#gcMsgInput");
+    const text = (inp?.value || "").trim();
+    if (!text) return;
+    const msg = { uid: dmUser.sub, name: dmProfile?.display_name || dmUser.name || "Member", text, ts: Date.now() };
+    gcMsgs = [...gcMsgs.slice(-49), msg];
+    localStorage.setItem(GC_KEY, JSON.stringify(gcMsgs));
+    renderGc();
+    gcCh.send({ type: "broadcast", event: "msg", payload: msg }).catch(() => {});
+    if (inp) inp.value = "";
+  });
+
+  overlay.querySelector("#gcCopyInviteBtn")?.addEventListener("click", () => {
+    const link = `${location.origin}/dm?gc=${encodeURIComponent(gcId)}&name=${encodeURIComponent(gcName)}`;
+    navigator.clipboard?.writeText(link).then(() => window.cuteNotice?.("Group Chat invite link copied! 🔗", "success"));
+  });
+  overlay.querySelector("#gcVoiceCallBtn")?.addEventListener("click", () => {
+    joinGroupCall(`gc-call-${gcId}`, "video");
+  });
+  const closeGc = async () => {
+    try { await dmDb.removeChannel(gcCh); } catch {}
+    overlay.remove();
+  };
+  overlay.querySelector("#gcCloseBtn")?.addEventListener("click", closeGc);
+}
+
+dm$("#dmMessages")?.addEventListener("click", (e) => {
+  const btn = e.target.closest(".dm-join-gc-btn");
+  if (!btn) return;
+  openGroupChatRoom(btn.dataset.gcRoom, btn.dataset.gcName || "ARRAI Group Chat");
+});
+
+dm$("#dmGroupChatBtn")?.addEventListener("click", async () => {
+  if (!dmDb || !dmUser?.sub) return;
+  const { data: members } = await dmDb
+    .from("profiles")
+    .select("id,username,display_name")
+    .neq("id", dmUser.sub)
+    .order("display_name")
+    .limit(30);
+
+  const modal = document.createElement("div");
+  modal.className = "reader-modal-backdrop";
+  modal.style.display = "grid";
+  modal.innerHTML = `<div class="reader-modal-card" style="max-width:420px;width:92vw;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div><p class="eyebrow">Multi-Member GC</p><h3 style="margin:0;">Create Group Chat</h3></div>
+      <button type="button" class="text-button" id="closeGcSetup">✕</button>
+    </div>
+    <label style="display:block;margin-bottom:10px;">Group Name *
+      <input id="gcSetupName" type="text" maxlength="40" value="ARRAI Squad 🔥" style="width:100%;margin-top:4px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#091120;color:#fff;" />
+    </label>
+    <p class="eyebrow" style="margin-bottom:6px;">Invite Members (sends GC link in DM)</p>
+    <div id="gcMemberList" style="max-height:190px;overflow-y:auto;display:grid;gap:6px;margin-bottom:12px;">
+      ${(members || []).map((m) => `<label style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.6);cursor:pointer;">
+        <input type="checkbox" value="${dmEscape(m.id)}" />
+        <span>${dmEscape(m.display_name || m.username)} <small style="color:var(--sky);">@${dmEscape(m.username)}</small></span>
+      </label>`).join("") || '<p style="color:var(--muted);font-size:0.8rem;">No members found.</p>'}
+    </div>
+    <button type="button" id="gcCreateNowBtn" class="button primary" style="width:100%;justify-content:center;">Create &amp; Open Group Chat 💬</button>
+  </div>`;
+  document.body.append(modal);
+  modal.querySelector("#closeGcSetup")?.addEventListener("click", () => modal.remove());
+  modal.addEventListener("click", (e) => { if (e.target === modal) modal.remove(); });
+  modal.querySelector("#gcCreateNowBtn")?.addEventListener("click", async () => {
+    const gcName = (modal.querySelector("#gcSetupName")?.value || "").trim() || "ARRAI Squad";
+    const gcId = `gc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const invitedIds = [...modal.querySelectorAll("#gcMemberList input:checked")].map((el) => el.value);
+    if (invitedIds.length) {
+      await Promise.all(invitedIds.map((rid) =>
+        dmDb.from("direct_messages").insert({
+          sender_id: dmUser.sub,
+          recipient_id: rid,
+          body: `[GROUP_CHAT_INVITE|${gcId}|${gcName}] Join our group chat!`,
+        })
+      ));
+    }
+    modal.remove();
+    openGroupChatRoom(gcId, gcName);
+  });
+});
+
+const urlGcRoom = new URLSearchParams(location.search).get("gc");
+if (urlGcRoom) {
+  const urlGcName = new URLSearchParams(location.search).get("name") || "ARRAI Group Chat";
+  setTimeout(() => { if (dmUser?.sub) openGroupChatRoom(urlGcRoom, urlGcName); }, 1200);
+}
