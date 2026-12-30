@@ -312,6 +312,22 @@
             <strong id="proWpmOut" style="font-size:0.8rem;color:#fde68a;">0 WPM</strong>
           </div>
         </div>
+
+        <!-- 9: BMI Calculator & CSS Gradient Studio -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">🏥 BMI Calculator &amp; 🌈 CSS Gradient Studio</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+            <input id="proBmiW" type="number" value="65" placeholder="Weight kg" style="width:85px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <input id="proBmiH" type="number" value="172" placeholder="Height cm" style="width:85px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <strong id="proBmiOut" style="color:#86efac;font-size:0.82rem;">BMI: 22.0 (Normal)</strong>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input id="proGrad1" type="color" value="#38bdf8" style="width:36px;height:30px;border:0;background:none;" />
+            <input id="proGrad2" type="color" value="#a855f7" style="width:36px;height:30px;border:0;background:none;" />
+            <input id="proGradDeg" type="range" min="0" max="360" value="135" style="width:80px;" />
+            <div id="proGradPrev" style="flex:1;min-width:100px;height:28px;border-radius:8px;background:linear-gradient(135deg,#38bdf8,#a855f7);cursor:pointer;" title="Click to copy CSS"></div>
+          </div>
+        </div>
       </div>
     `;
 
@@ -570,6 +586,30 @@
       const words = (wpmIn.value.trim().split(/\s+/).filter(Boolean)).length;
       if (wpmOut) wpmOut.textContent = `${Math.round(words / mins)} WPM`;
     });
+
+    // BMI Calculator
+    const bw = container.querySelector("#proBmiW"), bh = container.querySelector("#proBmiH"), bo = container.querySelector("#proBmiOut");
+    const calcBmi = () => {
+      const w = Number(bw?.value || 0), h = Number(bh?.value || 0) / 100;
+      if (!w || !h) return;
+      const bmi = w / (h * h);
+      const cat = bmi < 18.5 ? "Underweight" : bmi < 25 ? "Normal" : bmi < 30 ? "Overweight" : "Obese";
+      if (bo) bo.textContent = `BMI: ${bmi.toFixed(1)} (${cat})`;
+    };
+    [bw, bh].forEach((el) => el?.addEventListener("input", calcBmi));
+    calcBmi();
+
+    // CSS Gradient Studio
+    const g1 = container.querySelector("#proGrad1"), g2 = container.querySelector("#proGrad2"), gd = container.querySelector("#proGradDeg"), gp = container.querySelector("#proGradPrev");
+    const syncGrad = () => {
+      if (!gp) return;
+      const css = `linear-gradient(${gd?.value || 135}deg, ${g1?.value || "#38bdf8"}, ${g2?.value || "#a855f7"})`;
+      gp.style.background = css;
+      gp.dataset.css = `background: ${css};`;
+    };
+    [g1, g2, gd].forEach((el) => el?.addEventListener("input", syncGrad));
+    syncGrad();
+    gp?.addEventListener("click", () => window.arraiCopy?.(gp.dataset.css, "Gradient CSS copied"));
   };
 
   // Page-Specific Polishers (Book Reader, Music Sleep Timer, Stories Focus, E-Sewa/Track Print)
