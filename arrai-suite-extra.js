@@ -288,6 +288,11 @@
             <button type="button" id="proCopyMdLinkBtn" class="button" style="padding:5px 10px;font-size:0.74rem;">🔗 Copy MD</button>
             <button type="button" id="proHardReloadBtn" class="button" style="padding:5px 10px;font-size:0.74rem;">🔄 Clear Cache</button>
           </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <button type="button" id="proRainBtn" class="button" style="padding:5px 10px;font-size:0.74rem;">🌧️ Focus Rain: OFF</button>
+            <label class="button" style="padding:5px 10px;font-size:0.74rem;cursor:pointer;">🖼️ Image → Base64<input id="proImgB64In" type="file" accept="image/*" hidden /></label>
+            <span id="proImgB64Out" style="font-size:0.74rem;color:#86efac;"></span>
+          </div>
         </div>
       </div>
     `;
@@ -470,6 +475,51 @@
         if (keys) await Promise.all(keys.map((k) => caches.delete(k)));
       } catch {}
       location.reload(true);
+    });
+
+    // Focus Rain White Noise
+    let rainCtx = null;
+    container.querySelector("#proRainBtn")?.addEventListener("click", (e) => {
+      if (rainCtx) {
+        try { rainCtx.close(); } catch {}
+        rainCtx = null;
+        e.currentTarget.textContent = "🌧️ Focus Rain: OFF";
+        return;
+      }
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        rainCtx = new Ctx();
+        const buf = rainCtx.createBuffer(1, rainCtx.sampleRate * 2, rainCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.04;
+        const src = rainCtx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        const filt = rainCtx.createBiquadFilter();
+        filt.type = "lowpass";
+        filt.frequency.value = 650;
+        src.connect(filt);
+        filt.connect(rainCtx.destination);
+        src.start();
+        e.currentTarget.textContent = "🌧️ Focus Rain: ON";
+      } catch {}
+    });
+
+    // Image -> Base64 & Dimensions Inspector
+    container.querySelector("#proImgB64In")?.addEventListener("change", (e) => {
+      const f = e.target.files?.[0];
+      const out = container.querySelector("#proImgB64Out");
+      if (!f || !out) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          window.arraiCopy?.(r.result, "Base64 copied");
+          out.textContent = `${img.width}×${img.height} · ${(f.size / 1024).toFixed(1)} KB (Base64 copied ✓)`;
+        };
+        img.src = r.result;
+      };
+      r.readAsDataURL(f);
     });
   };
 
