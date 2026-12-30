@@ -52,11 +52,11 @@ async function initProfileSearch() {
       return;
     }
     results.innerHTML = visible.map((p) => `
-      <a href="/profile.html?id=${encodeURIComponent(p.id)}" class="social-card" style="display:flex; align-items:center; gap:12px; padding:12px; text-decoration:none;">
+      <a href="/${encodeURIComponent(p.username || "")}" class="social-card" style="display:flex; align-items:center; gap:12px; padding:12px; text-decoration:none;">
         <img src="${profileAvatar(p)}" alt="" width="40" height="40" style="border-radius:50%; object-fit:cover;" />
         <div style="min-width:0;">
           <strong style="display:block; color:var(--ink);">${profileEscape(p.display_name)} <small style="color:var(--sky);">@${profileEscape(p.username)}</small></strong>
-          <small style="color:var(--muted); display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${profileEscape(p.bio || "ARRAI member")}</small>
+          <small style="color:var(--muted); display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">arrai.in/${profileEscape(p.username)} · ${profileEscape(p.bio || "ARRAI member")}</small>
         </div>
       </a>
     `).join("");
@@ -95,7 +95,8 @@ async function loadProfilePage() {
 
   let targetId = queryId || auth?.user?.sub || null;
   if (requestedUsername) {
-    const { data: byUser, error: uErr } = await db.from("profiles").select("id").eq("username", requestedUsername).maybeSingle();
+    const cleanHandle = decodeURIComponent(requestedUsername).replace(/^@/, "").trim();
+    const { data: byUser, error: uErr } = await db.from("profiles").select("id").ilike("username", cleanHandle).maybeSingle();
     if (uErr) throw uErr;
     targetId = byUser?.id || null;
   }
@@ -112,6 +113,9 @@ async function loadProfilePage() {
 
   if (error) throw error;
   if (!person) throw new Error("Profile not found.");
+  if (person.username && (location.pathname === "/profile.html" || location.pathname === "/profile")) {
+    try { history.replaceState(null, "", `/${encodeURIComponent(person.username)}`); } catch {}
+  }
   if (person.privacy === "private" && !isOwnProfile && !auth?.isAuthenticated) {
     profilePage$("#profilePageLogin").hidden = false;
     profilePageStatus.hidden = true;
@@ -147,7 +151,7 @@ async function loadProfilePage() {
       <div style="flex:1; min-width:0;">
         <p class="eyebrow">${isOwnerAccount ? "✦ Platform Owner" : person.is_vip ? "✦ VIP Member" : "ARRAI Member"} · ${person.privacy === "private" ? "🔒 Private" : "🌐 Public"}</p>
         <h1>${profileEscape(person.display_name)} ${tick}</h1>
-        <p class="profile-handle">@${profileEscape(person.username)} · <span style="color:#fde68a; font-family:'DM Mono',monospace;">${arraiId}</span></p>
+        <p class="profile-handle">@${profileEscape(person.username)} · <span style="color:#a5b4fc;">arrai.in/${profileEscape(person.username)}</span> · <span style="color:#fde68a; font-family:'DM Mono',monospace;">${arraiId}</span></p>
         ${extraBio ? `<p style="font-size:0.8rem; color:#bae6fd; margin:4px 0 8px;">${profileEscape(extraBio)}</p>` : ""}
         ${showBio ? `<p class="profile-bio">${profileEscape(person.bio || "Building and sharing on arrai.in.")}</p>` : ""}
         <div class="profile-stats">
@@ -358,7 +362,7 @@ async function loadProfilePage() {
         <button type="button" class="button" id="closeFollowListBtn" style="padding:4px 10px;">×</button>
       </div>
       <div style="display:grid;gap:8px;max-height:55vh;overflow-y:auto;">
-        ${people.length ? people.map((u) => `<a href="/profile.html?id=${encodeURIComponent(u.id)}" style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;background:rgba(15,23,42,0.7);text-decoration:none;color:#fff;">
+        ${people.length ? people.map((u) => `<a href="/${encodeURIComponent(u.username || "")}" style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;background:rgba(15,23,42,0.7);text-decoration:none;color:#fff;">
           <img src="${profileAvatar(u)}" width="36" height="36" style="border-radius:50%;object-fit:cover;" alt="" />
           <div><strong style="display:block;font-size:0.84rem;">${profileEscape(u.display_name)}</strong><small style="color:var(--sky);">@${profileEscape(u.username)}</small></div>
         </a>`).join("") : '<small style="color:var(--muted);">No users yet.</small>'}

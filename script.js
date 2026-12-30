@@ -1839,7 +1839,7 @@ const applyMasterProfileToForms = (profile) => {
       return;
     }
 
-    if (linkEl) linkEl.href = "profile.html";
+    if (linkEl) linkEl.href = profile.username ? `/${encodeURIComponent(profile.username)}` : "profile.html";
     if (camBtn) camBtn.hidden = false;
     if (bubbleLogoutBtn) bubbleLogoutBtn.hidden = false;
     if (nameEl) {
@@ -2090,7 +2090,7 @@ const applyMasterProfileToForms = (profile) => {
         const clean = q.replace(/[%_,]/g, "");
         const { data } = await window.arraiSupabase.from("profiles").select("id,username,display_name").or(`username.ilike.%${clean}%,display_name.ilike.%${clean}%`).limit(3);
         if (data?.length && searchInput.value.trim() === q) {
-          const userHtml = data.map((u) => `<a href="profile.html?id=${encodeURIComponent(u.id)}"><span>👤 ${u.display_name || u.username} (@${u.username})</span><small>Profile ↗</small></a>`).join("");
+          const userHtml = data.map((u) => `<a href="/${encodeURIComponent(u.username)}"><span>👤 ${u.display_name || u.username} (@${u.username})</span><small>arrai.in/${u.username} ↗</small></a>`).join("");
           searchResults.innerHTML = userHtml + searchResults.innerHTML;
         }
       } catch {}

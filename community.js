@@ -35,8 +35,15 @@ const badge = (profileData) => `${profileData?.community_role === "owner" ? '<sp
 
 async function openProfile(profileId) {
   if (!profileId) return;
+  try {
+    const { data: p } = await db.from("profiles").select("username").eq("id", profileId).maybeSingle();
+    if (p?.username) {
+      window.location.href = `/${encodeURIComponent(p.username)}`;
+      return;
+    }
+  } catch {}
   window.location.href = `/profile.html?id=${encodeURIComponent(profileId)}`;
-  return;
+}
   const [{ data: person, error }, { count: followerCount }, { count: followingCount }, { data: posts, error: postError }, { data: followers, error: followerError }, { data: following, error: followingError }] = await Promise.all([
     db.from("profiles").select("id, username, display_name, bio, avatar_url, is_vip, blue_tick, gold_tick, community_role, created_at").eq("id", profileId).single(),
     db.from("follows").select("*", { count: "exact", head: true }).eq("following_id", profileId),
