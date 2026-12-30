@@ -959,6 +959,71 @@ $("#claimStreakBtn")?.addEventListener("click", () => {
   $("#mastiPartyBtn")?.click();
   window.cuteNotice?.(`+10 Vibe Points! 🔥 ${st.days}-day streak!`, "success");
 });
+
+// Lucky Roll in Masti & Fun Zone
+$("#mastiDiceBtn")?.addEventListener("click", () => {
+  const n = 1 + Math.floor(Math.random() * 6);
+  const vibes = ["😴 Chill Mode", "☕ Chai Break", "🔥 Beast Mode", "😂 Full Masti", "💻 Coding Flow", "👑 VIP Luck!"];
+  lastMastiLine = `🎲 Rolled a ${n}! Today's vibe: ${vibes[n - 1]}`;
+  if ($("#mastiOutput")) $("#mastiOutput").textContent = lastMastiLine;
+});
+
+// 24h Community Status / Stories Strip
+const STORIES_KEY = "arrai_community_stories_v1";
+const loadStoriesList = () => {
+  try {
+    const now = Date.now();
+    return JSON.parse(localStorage.getItem(STORIES_KEY) || "[]").filter((s) => now - s.ts < 86400000);
+  } catch { return []; }
+};
+let activeStories = loadStoriesList();
+let storiesChannel = null;
+
+function renderStoriesStrip() {
+  const strip = $("#storiesStrip");
+  if (!strip) return;
+  strip.innerHTML = activeStories.length
+    ? activeStories
+        .map(
+          (s, idx) => `<button type="button" data-view-story="${idx}" style="display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid rgba(244,114,182,0.45);background:rgba(131,24,67,0.2);color:#fce7f3;font-size:0.76rem;cursor:pointer;white-space:nowrap;">
+            <span>✨</span><span>${escapeHtml(s.name)}</span>
+          </button>`,
+        )
+        .join("")
+    : `<small style="color:var(--muted);font-size:0.76rem;">No active 24h statuses yet — add yours!</small>`;
+}
+renderStoriesStrip();
+
+setTimeout(() => {
+  if (!db || storiesChannel) return;
+  storiesChannel = db
+    .channel("community-live-stories")
+    .on("broadcast", { event: "story" }, ({ payload }) => {
+      if (!payload?.text) return;
+      activeStories = [payload, ...activeStories.filter((s) => s.name !== payload.name)].slice(0, 15);
+      localStorage.setItem(STORIES_KEY, JSON.stringify(activeStories));
+      renderStoriesStrip();
+    })
+    .subscribe();
+}, 1400);
+
+$("#addStoryBtn")?.addEventListener("click", () => {
+  const text = window.prompt("Post a 24-hour Community status (e.g. 'Coding + Chai ☕'):");
+  if (!text || !text.trim()) return;
+  const item = { name: profile?.display_name || user?.name || "Member", text: text.trim().slice(0, 120), ts: Date.now() };
+  activeStories = [item, ...activeStories.filter((s) => s.name !== item.name)].slice(0, 15);
+  localStorage.setItem(STORIES_KEY, JSON.stringify(activeStories));
+  renderStoriesStrip();
+  storiesChannel?.send({ type: "broadcast", event: "story", payload: item }).catch(() => {});
+  window.cuteNotice?.("24h Status posted! ✨", "success");
+});
+
+$("#storiesStrip")?.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-view-story]");
+  if (!btn) return;
+  const st = activeStories[Number(btn.dataset.viewStory)];
+  if (st) window.cuteNotice?.(`${st.name}: "${st.text}"`, "info");
+});
 $("#postVoiceBtn")?.addEventListener("click", () => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return say("Voice dictation is not supported in this browser.", "error");

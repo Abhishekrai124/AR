@@ -97,6 +97,7 @@
               <button type="button" id="mastiChaiBtn" class="wallet-chip">☕ Chai Topic</button>
               <button type="button" id="mastiBugBtn" class="wallet-chip">🐛 Bug Masti</button>
               <button type="button" id="mastiDareBtn" class="wallet-chip">🎯 Truth / Dare</button>
+              <button type="button" id="mastiDiceBtn" class="wallet-chip">🎲 Lucky Roll</button>
               <button type="button" id="mastiDropLoungeBtn" class="button primary" style="padding:5px 10px;font-size:0.75rem;">⚡ Drop in Lounge</button>
             </div>
           </section>
@@ -131,6 +132,12 @@
               <button type="button" id="refreshFeedBtn" class="follow-button">🔄 Refresh</button>
               <a id="myProfileQuickLink" class="message-button" href="/profile.html">👤 My Profile ↗</a>
             </div>
+          </div>
+
+          <!-- 24h Community Status / Stories Strip -->
+          <div id="communityStoriesCard" class="social-card" style="padding:12px 16px;display:flex;align-items:center;gap:10px;overflow-x:auto;">
+            <button type="button" id="addStoryBtn" class="wallet-chip" style="flex-shrink:0;">➕ My Status</button>
+            <div id="storiesStrip" style="display:flex;gap:10px;align-items:center;"></div>
           </div>
 
           <form class="social-card post-composer" id="postForm">
