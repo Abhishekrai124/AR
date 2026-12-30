@@ -1622,18 +1622,31 @@ function openGroupChatRoom(gcId, gcName = "ARRAI Group Chat") {
         <h3 style="margin:0;">${dmEscape(gcName)}</h3>
       </div>
       <div style="display:flex;gap:6px;align-items:center;">
+        <button type="button" id="gcPinBtn" class="button" style="padding:5px 9px;font-size:0.74rem;" title="Pin Topic">📌 Pin</button>
         <button type="button" id="gcCopyInviteBtn" class="button" style="padding:5px 9px;font-size:0.74rem;">🔗 Invite</button>
         <button type="button" id="gcVoiceCallBtn" class="button" style="padding:5px 9px;font-size:0.74rem;">📞 Call</button>
         <button type="button" id="gcCloseBtn" class="text-button" style="padding:4px 8px;">✕</button>
       </div>
     </div>
+    <div id="gcPinBar" hidden style="padding:6px 10px;margin-top:8px;border-radius:10px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.35);font-size:0.78rem;color:#e0f2fe;"></div>
     <div id="gcMessagesBox" style="flex:1;overflow-y:auto;display:grid;align-content:start;gap:8px;padding:12px 4px;"></div>
-    <form id="gcComposeForm" style="display:flex;gap:8px;padding-top:10px;border-top:1px solid var(--line);">
-      <input id="gcMsgInput" type="text" maxlength="800" required placeholder="Message everyone in ${dmEscape(gcName)}…" style="flex:1;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#091120;color:#fff;" />
+    <small id="gcTypingLine" style="min-height:16px;color:#86efac;font-size:0.72rem;padding:0 4px;"></small>
+    <form id="gcComposeForm" style="display:flex;gap:8px;padding-top:6px;border-top:1px solid var(--line);">
+      <input id="gcMsgInput" type="text" maxlength="800" required placeholder="Message ${dmEscape(gcName)}… (try /coin, /dice, /roast)" style="flex:1;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#091120;color:#fff;" />
       <button type="submit" class="button primary" style="padding:8px 14px;">Send ↗</button>
     </form>
   </div>`;
   document.body.append(overlay);
+
+  const GC_PIN_KEY = `arrai_gc_pin_${gcId}`;
+  const pinBar = overlay.querySelector("#gcPinBar");
+  const renderPin = (txt) => {
+    if (!pinBar) return;
+    if (!txt) { pinBar.hidden = true; return; }
+    pinBar.hidden = false;
+    pinBar.textContent = `📌 Pinned: ${txt}`;
+  };
+  try { renderPin(localStorage.getItem(GC_PIN_KEY) || ""); } catch {}
 
   const box = overlay.querySelector("#gcMessagesBox");
   const renderGc = () => {
@@ -1654,6 +1667,7 @@ function openGroupChatRoom(gcId, gcName = "ARRAI Group Chat") {
   };
   renderGc();
 
+  let gcTypingTimer = null;
   const gcCh = dmDb
     .channel(`dm-gc:${gcId}`)
     .on("broadcast", { event: "msg" }, ({ payload }) => {
@@ -1663,13 +1677,48 @@ function openGroupChatRoom(gcId, gcName = "ARRAI Group Chat") {
       renderGc();
       window.arraiPlayTone?.("message");
     })
+    .on("broadcast", { event: "pin" }, ({ payload }) => {
+      localStorage.setItem(GC_PIN_KEY, payload?.text || "");
+      renderPin(payload?.text || "");
+    })
+    .on("broadcast", { event: "typing" }, ({ payload }) => {
+      if (!payload?.name || payload.uid === dmUser.sub) return;
+      const line = overlay.querySelector("#gcTypingLine");
+      if (line) line.textContent = `${payload.name} is typing…`;
+      clearTimeout(gcTypingTimer);
+      gcTypingTimer = setTimeout(() => { if (line) line.textContent = ""; }, 2000);
+    })
     .subscribe();
+
+  let lastGcTyped = 0;
+  overlay.querySelector("#gcMsgInput")?.addEventListener("input", () => {
+    const now = Date.now();
+    if (now - lastGcTyped > 1200) {
+      lastGcTyped = now;
+      gcCh.send({ type: "broadcast", event: "typing", payload: { uid: dmUser.sub, name: dmProfile?.display_name || "Member" } }).catch(() => {});
+    }
+  });
+
+  overlay.querySelector("#gcPinBtn")?.addEventListener("click", () => {
+    const txt = window.prompt("Enter pinned topic for this Group Chat (leave empty to clear):", localStorage.getItem(GC_PIN_KEY) || "");
+    if (txt === null) return;
+    const clean = txt.trim().slice(0, 140);
+    localStorage.setItem(GC_PIN_KEY, clean);
+    renderPin(clean);
+    gcCh.send({ type: "broadcast", event: "pin", payload: { text: clean } }).catch(() => {});
+  });
 
   overlay.querySelector("#gcComposeForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
     const inp = overlay.querySelector("#gcMsgInput");
-    const text = (inp?.value || "").trim();
+    let text = (inp?.value || "").trim();
     if (!text) return;
+    if (text === "/coin") text = `🪙 Coin Toss: ${Math.random() < 0.5 ? "👑 Heads" : "⚡ Tails"}!`;
+    else if (text === "/dice") text = `🎲 Rolled a ${1 + Math.floor(Math.random() * 6)}!`;
+    else if (text === "/roast") {
+      const r = ["Bhai tera Wi-Fi itna slow hai ki 'typing...' bhi thak gaya 💀", "100% bakchodi, 0% stress ⚡", "Code chal raha hai toh haath mat laga 😂"];
+      text = r[Math.floor(Math.random() * r.length)];
+    }
     const msg = { uid: dmUser.sub, name: dmProfile?.display_name || dmUser.name || "Member", text, ts: Date.now() };
     gcMsgs = [...gcMsgs.slice(-49), msg];
     localStorage.setItem(GC_KEY, JSON.stringify(gcMsgs));
