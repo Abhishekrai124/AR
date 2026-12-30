@@ -1672,6 +1672,26 @@ window.arraiAuth?.then(({ isAuthenticated, user }) => {
   renderSnow(isSnowOn());
 })();
 
+// Native Android Hybrid Bridge Helpers (when running inside ARRAI Android APK)
+window.arraiNativeNotify = (title, body, url = "/") => {
+  if (window.ArraiNative?.showNotification) {
+    try { window.ArraiNative.showNotification(String(title || "ARRAI"), String(body || ""), String(url || "/")); return true; } catch {}
+  }
+  return false;
+};
+window.arraiNativeSetWallpaper = (imageUrl, target = "both") => {
+  if (window.ArraiNative?.setWallpaper) {
+    try { window.ArraiNative.setWallpaper(String(imageUrl), String(target)); return true; } catch {}
+  }
+  return false;
+};
+window.arraiNativeSaveWallpaper = (imageUrl, filename = "") => {
+  if (window.ArraiNative?.saveWallpaper) {
+    try { window.ArraiNative.saveWallpaper(String(imageUrl), String(filename)); return true; } catch {}
+  }
+  return false;
+};
+
 // Universal Master User Profile (Synced across E-Sewa, Contact, Detective, Wallet, Community & Bubble Menu)
 window.arraiMasterProfile = null;
 const applyMasterProfileToForms = (profile) => {
@@ -1735,6 +1755,7 @@ const applyMasterProfileToForms = (profile) => {
         <a class="anime-bubble-pill" href="/projects">💼 Work</a>
         <a class="anime-bubble-pill" href="/about">ℹ About</a>
         <a class="anime-bubble-pill" href="/contact">📞 Contact</a>
+        <a class="anime-bubble-pill" href="https://github.com/Abhishekrai124/AR/raw/main/downloads/arrai-native-app.apk" target="_blank" rel="noopener" style="border-color:rgba(16,185,129,0.45); color:#6ee7b7;">📱 Get Android App</a>
         <a class="anime-bubble-pill" href="/owner" id="bubbleOwnerPill" hidden style="border-color:rgba(253,230,138,0.45); color:#fde68a;">👑 Owner Studio</a>
       </div>
       <div class="anime-bubble-settings">
