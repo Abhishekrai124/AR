@@ -411,6 +411,28 @@
           </div>
           <div id="proRgbOut" style="font-size:0.8rem;color:var(--sky);font-family:monospace;">rgb(56, 189, 248)</div>
         </div>
+
+        <!-- 17: Base64 Encoder & Decoder -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">🔐 Base64 Encoder &amp; Decoder</p>
+          <input id="proB64In" type="text" placeholder="Text or Base64..." style="width:100%;padding:6px 8px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);margin-bottom:8px;font-family:monospace;font-size:0.78rem;" />
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="proB64Enc" class="btn-outline" style="padding:4px 8px;font-size:0.75rem;">Encode</button>
+            <button id="proB64Dec" class="btn-outline" style="padding:4px 8px;font-size:0.75rem;">Decode</button>
+            <button id="proB64Copy" class="btn-primary" style="padding:4px 8px;font-size:0.75rem;">Copy</button>
+          </div>
+        </div>
+
+        <!-- 18: Px to Rem Converter -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">📏 Px ↔ Rem Converter</p>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
+            <input id="proPxIn" type="number" value="24" placeholder="px" style="width:75px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <span style="font-size:0.78rem;color:var(--muted);">base:</span>
+            <input id="proRemBase" type="number" value="16" min="1" style="width:65px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+          </div>
+          <div id="proRemOut" style="font-size:0.82rem;color:#86efac;font-family:monospace;">1.5rem</div>
+        </div>
       </div>
     `;
 
@@ -802,6 +824,33 @@
       navigator.clipboard?.writeText(rOut.textContent);
       window.cuteNotice?.("Copied RGB value!", "success");
     });
+
+    // Base64 Encoder & Decoder
+    const b64In = container.querySelector("#proB64In");
+    container.querySelector("#proB64Enc")?.addEventListener("click", () => {
+      try {
+        if (b64In) b64In.value = btoa(unescape(encodeURIComponent(b64In.value)));
+      } catch { window.cuteNotice?.("Unable to encode text", "error"); }
+    });
+    container.querySelector("#proB64Dec")?.addEventListener("click", () => {
+      try {
+        if (b64In) b64In.value = decodeURIComponent(escape(atob(b64In.value.trim())));
+      } catch { window.cuteNotice?.("Invalid Base64 string", "error"); }
+    });
+    container.querySelector("#proB64Copy")?.addEventListener("click", () => {
+      if (!b64In?.value) return;
+      navigator.clipboard?.writeText(b64In.value);
+      window.cuteNotice?.("Copied Base64 output!", "success");
+    });
+
+    // Px to Rem Converter
+    const pxIn = container.querySelector("#proPxIn"), remBase = container.querySelector("#proRemBase"), remOut = container.querySelector("#proRemOut");
+    const calcRem = () => {
+      const px = Number(pxIn?.value || 0), base = Math.max(1, Number(remBase?.value || 16));
+      if (remOut) remOut.textContent = `${+(px / base).toFixed(4)}rem`;
+    };
+    [pxIn, remBase].forEach((el) => el?.addEventListener("input", calcRem));
+    calcRem();
   };
 
   // Page-Specific Polishers (Book Reader, Music Sleep Timer, Stories Focus, E-Sewa/Track Print)
