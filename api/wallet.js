@@ -13,6 +13,178 @@ async function readJson(response) {
   try { return JSON.parse(raw); } catch { return {}; }
 }
 
+const fmtInr = (minor) => `₹${((Number(minor) || 0) / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+async function updateProfileWalletBalance(userId, balanceMinor) {
+  try {
+    const res = await fetch(`${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=social_links,username`, {
+      headers: adminHeaders(),
+    });
+    const rows = await readJson(res);
+    const prof = Array.isArray(rows) ? rows[0] : null;
+    if (!prof) return null;
+    const sl = prof.social_links && typeof prof.social_links === "object" ? { ...prof.social_links } : {};
+    const existingWallet = sl.wallet && typeof sl.wallet === "object" ? { ...sl.wallet } : { active: true, address: `${prof.username || "member"}@arrai` };
+    existingWallet.active = true;
+    existingWallet.balanceMinor = Number(balanceMinor) || 0;
+    sl.wallet = existingWallet;
+    await fetch(`${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}`, {
+      method: "PATCH",
+      headers: adminHeaders(),
+      body: JSON.stringify({ social_links: sl }),
+    });
+    return { username: prof.username, address: existingWallet.address };
+  } catch {
+    return null;
+  }
+}
+
+async function handleP2PTransfer(user, body) {
+  const amount = Number(body.amount);
+  const rawRecipient = String(body.recipientHandle || "").trim();
+  const recipientIdInput = String(body.recipientId || "").trim();
+  const note = String(body.note || "Wallet Transfer").trim().slice(0, 60);
+
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) {
+    return { status: 400, json: { error: "Enter a valid transfer amount up to ₹1,000,000." } };
+  }
+
+  // Find recipient profile
+  let recipient = null;
+  const cleanHandle = rawRecipient.replace(/@arrai$/i, "").replace(/^@/, "").toLowerCase();
+  if (recipientIdInput) {
+    const r = await fetch(`${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(recipientIdInput)}&select=id,username,display_name,social_links`, { headers: adminHeaders() });
+    const rows = await readJson(r);
+    if (Array.isArray(rows) && rows[0]) recipient = rows[0];
+  }
+  if (!recipient && cleanHandle) {
+    const r = await fetch(`${supabaseUrl}/rest/v1/profiles?username=eq.${encodeURIComponent(cleanHandle)}&select=id,username,display_name,social_links`, { headers: adminHeaders() });
+    const rows = await readJson(r);
+    if (Array.isArray(rows) && rows[0]) recipient = rows[0];
+  }
+  if (!recipient) {
+    return { status: 404, json: { error: "Recipient ARRAI user not found." } };
+  }
+  if (recipient.id === user.id) {
+    return { status: 400, json: { error: "Cannot transfer to your own wallet." } };
+  }
+
+  // Fetch sender profile
+  const sRes = await fetch(`${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=id,username,display_name,social_links`, { headers: adminHeaders() });
+  const sRows = await readJson(sRes);
+  const senderProf = Array.isArray(sRows) ? sRows[0] : {};
+  const senderUsername = senderProf?.username || user.email?.split("@")[0] || "member";
+  const senderAddress = senderProf?.social_links?.wallet?.address || `${senderUsername}@arrai`;
+  const recipientAddress = recipient?.social_links?.wallet?.address || `${recipient.username}@arrai`;
+
+  // Read current balances
+  const senderSnapRes = await fetch(`${supabaseUrl}/rest/v1/rpc/wallet_read_snapshot`, {
+    method: "POST",
+    headers: adminHeaders(),
+    body: JSON.stringify({ p_user_id: user.id }),
+  });
+  const senderSnap = await readJson(senderSnapRes);
+  const senderPrevMinor = Number(senderSnap?.balanceMinor) || 0;
+
+  const recSnapRes = await fetch(`${supabaseUrl}/rest/v1/rpc/wallet_read_snapshot`, {
+    method: "POST",
+    headers: adminHeaders(),
+    body: JSON.stringify({ p_user_id: recipient.id }),
+  });
+  const recSnap = await readJson(recSnapRes);
+  const recPrevMinor = Number(recSnap?.balanceMinor) || 0;
+
+  const fee = amount > 500 ? Math.round(amount * 0.01 * 100) / 100 : 0;
+  const totalDebit = Math.round((amount + fee) * 100) / 100;
+  const totalDebitMinor = Math.round(totalDebit * 100);
+  const creditMinor = Math.round(amount * 100);
+
+  if (senderPrevMinor < totalDebitMinor) {
+    return { status: 409, json: { error: `Insufficient balance. Available: ${fmtInr(senderPrevMinor)}, Required: ${fmtInr(totalDebitMinor)}` } };
+  }
+
+  const refId = `RAI-${Date.now().toString(36).toUpperCase()}`;
+  const senderDesc = `To ${recipientAddress} (${note}) · ${refId}`.slice(0, 100);
+  const recDesc = `From ${senderAddress} (${note}) · ${refId}`.slice(0, 100);
+
+  // 1. Debit Sender
+  const debitRes = await fetch(`${supabaseUrl}/rest/v1/rpc/wallet_post_entry`, {
+    method: "POST",
+    headers: adminHeaders(),
+    body: JSON.stringify({
+      p_user_id: user.id,
+      p_type: "expense",
+      p_amount_minor: totalDebitMinor,
+      p_description: senderDesc,
+      p_category: "Transfer",
+      p_idempotency_key: crypto.randomUUID(),
+    }),
+  });
+  const debitData = await readJson(debitRes);
+  if (!debitRes.ok) {
+    return { status: 409, json: { error: debitData.message || "Could not debit sender wallet." } };
+  }
+
+  // 2. Credit Recipient
+  const creditRes = await fetch(`${supabaseUrl}/rest/v1/rpc/wallet_post_entry`, {
+    method: "POST",
+    headers: adminHeaders(),
+    body: JSON.stringify({
+      p_user_id: recipient.id,
+      p_type: "income",
+      p_amount_minor: creditMinor,
+      p_description: recDesc,
+      p_category: "Transfer",
+      p_idempotency_key: crypto.randomUUID(),
+    }),
+  });
+  const creditData = await readJson(creditRes);
+  const senderNewMinor = Number(debitData?.balanceMinor ?? (senderPrevMinor - totalDebitMinor));
+  const recNewMinor = Number(creditData?.balanceMinor ?? (recPrevMinor + creditMinor));
+
+  await Promise.all([
+    updateProfileWalletBalance(user.id, senderNewMinor),
+    updateProfileWalletBalance(recipient.id, recNewMinor),
+  ]);
+
+  // 3. Send Company-Branded ("ARRAI Financial System") DM receipts
+  const nowStr = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+  const recReceipt = [
+    `[ARRAI FINANCIAL SYSTEM · CREDIT ALERT]`,
+    `Amount Received: +${fmtInr(creditMinor)}`,
+    `From: ${senderProf?.display_name || senderUsername} (${senderAddress})`,
+    `To: ${recipientAddress}`,
+    `Previous Balance: ${fmtInr(recPrevMinor)} → New Balance: ${fmtInr(recNewMinor)}`,
+    `Ref: ${refId} · ${nowStr}`,
+  ].join("\n");
+
+  try {
+    await fetch(`${supabaseUrl}/rest/v1/direct_messages`, {
+      method: "POST",
+      headers: adminHeaders(),
+      body: JSON.stringify({
+        sender_id: user.id,
+        recipient_id: recipient.id,
+        body: recReceipt,
+      }),
+    });
+  } catch {}
+
+  return {
+    status: 200,
+    json: {
+      ok: true,
+      refId,
+      balanceMinor: senderNewMinor,
+      transactions: debitData?.transactions || [],
+      recipientAddress,
+      recipientNewBalanceMinor: recNewMinor,
+      senderPrevMinor,
+      senderNewMinor,
+    },
+  };
+}
+
 export default async function handler(request, response) {
   if (request.query?.type === "assistant" || request.url?.includes("wallet-assistant")) {
     return assistantHandler(request, response);
@@ -31,10 +203,13 @@ export default async function handler(request, response) {
     const user = await readJson(authResponse);
     if (!authResponse.ok || !user.id) return response.status(401).json({ error: "Your session could not be verified." });
 
-    let rpcName = "wallet_read_snapshot";
-    let rpcBody = { p_user_id: user.id };
     if (request.method === "POST") {
       const body = typeof request.body === "string" ? (() => { try { return JSON.parse(request.body); } catch { return {}; } })() : request.body || {};
+      if (body.action === "transfer") {
+        const out = await handleP2PTransfer(user, body);
+        return response.status(out.status).json(out.json);
+      }
+
       const type = String(body.type || "");
       const amount = Number(body.amount);
       const category = String(body.category || "General").trim();
@@ -44,15 +219,29 @@ export default async function handler(request, response) {
       if (!Number.isFinite(amount) || amount <= 0 || amount > 10000000 || Math.round(amount * 100) / 100 !== amount) return response.status(400).json({ error: "Enter an amount up to ₹10,000,000 with no more than two decimals." });
       if (!description || description.length > 100 || !category || category.length > 40) return response.status(400).json({ error: "Add a description and valid category." });
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idempotencyKey)) return response.status(400).json({ error: "A valid transaction request ID is required." });
-      rpcName = "wallet_post_entry";
-      rpcBody = { p_user_id: user.id, p_type: type, p_amount_minor: Math.round(amount * 100), p_description: description, p_category: category, p_idempotency_key: idempotencyKey };
+
+      const result = await fetch(`${supabaseUrl}/rest/v1/rpc/wallet_post_entry`, {
+        method: "POST",
+        headers: adminHeaders(),
+        body: JSON.stringify({ p_user_id: user.id, p_type: type, p_amount_minor: Math.round(amount * 100), p_description: description, p_category: category, p_idempotency_key: idempotencyKey }),
+      });
+      const data = await readJson(result);
+      if (!result.ok) {
+        if (result.status === 409 || data.code === "P0001") return response.status(409).json({ error: data.message || "This expense exceeds the recorded balance." });
+        return response.status(502).json({ error: "Could not load or update your ledger." });
+      }
+      if (data?.balanceMinor !== undefined) await updateProfileWalletBalance(user.id, data.balanceMinor);
+      return response.status(200).json(data);
     }
 
-    const result = await fetch(`${supabaseUrl}/rest/v1/rpc/${rpcName}`, { method: "POST", headers: adminHeaders(), body: JSON.stringify(rpcBody) });
+    const result = await fetch(`${supabaseUrl}/rest/v1/rpc/wallet_read_snapshot`, {
+      method: "POST",
+      headers: adminHeaders(),
+      body: JSON.stringify({ p_user_id: user.id }),
+    });
     const data = await readJson(result);
     if (!result.ok) {
-      if (result.status === 409 || data.code === "P0001") return response.status(409).json({ error: data.message || "This expense exceeds the recorded balance." });
-      return response.status(502).json({ error: "Could not load or update your ledger. Confirm the wallet migration has been applied." });
+      return response.status(502).json({ error: "Could not load your ledger." });
     }
     return response.status(200).json(data);
   } catch (err) {

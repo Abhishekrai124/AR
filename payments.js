@@ -333,7 +333,30 @@ async function setupWalletFlow(user) {
   let walletMeta = remoteWallet || (() => {
     try { return JSON.parse(localStorage.getItem(metaKey) || "null"); } catch { return null; }
   })();
-  if (walletMeta?.active) localStorage.setItem(metaKey, JSON.stringify(walletMeta));
+  // Auto-create wallet by default for signed-in users so they never have to repeat setup
+  if (!walletMeta?.active && user?.id) {
+    walletMeta = {
+      active: true,
+      address: `${username}@arrai`,
+      pin: "0000",
+      phone: profilePhone || "",
+      email: user.email || "",
+      upiId: profileUpi || "",
+      balanceMinor: ledger.balanceMinor || 0,
+      createdAt: new Date().toISOString(),
+    };
+    localStorage.setItem(metaKey, JSON.stringify(walletMeta));
+    if (window.arraiSupabase) {
+      try {
+        const { data: prof } = await window.arraiSupabase.from("profiles").select("social_links").eq("id", user.id).maybeSingle();
+        const sl = { ...(prof?.social_links || {}), wallet: walletMeta };
+        await window.arraiSupabase.from("profiles").update({ social_links: sl }).eq("id", user.id);
+      } catch {}
+    }
+    window.arraiRefreshHeaderWallet?.();
+  } else if (walletMeta?.active) {
+    localStorage.setItem(metaKey, JSON.stringify(walletMeta));
+  }
 
   const createCard = document.querySelector("#walletCreateCard");
   const activeArea = document.querySelector("#walletActiveArea");
@@ -483,13 +506,24 @@ async function setupWalletFlow(user) {
     e.preventDefault();
     const nextHandle = customHandleInput?.value.trim().toLowerCase().replace(/[^a-z0-9_.-]/g, "") || "";
     const nextUpi = customUpiInput?.value.trim() || "";
+    const nextPin = document.querySelector("#customPinInput")?.value.trim() || "";
     if (nextHandle.length < 3) {
       setStatus("Handle must be at least 3 characters.", "error");
       return;
     }
+    if (nextPin && !/^\d{4}$/.test(nextPin)) {
+      setStatus("New PIN must be exactly 4 digits.", "error");
+      return;
+    }
     walletAddress = `${nextHandle}@arrai`;
     userArraiWalletId = walletAddress;
-    walletMeta = { ...(walletMeta || {}), active: true, address: walletAddress, upiId: nextUpi };
+    walletMeta = {
+      ...(walletMeta || {}),
+      active: true,
+      address: walletAddress,
+      upiId: nextUpi,
+      ...(nextPin ? { pin: nextPin } : {}),
+    };
     localStorage.setItem(metaKey, JSON.stringify(walletMeta));
     if (user?.id && window.arraiSupabase) {
       try {
@@ -501,7 +535,7 @@ async function setupWalletFlow(user) {
     syncAddressUI(walletAddress, nextUpi);
     if (customPanel) customPanel.hidden = true;
     window.arraiRefreshHeaderWallet?.();
-    setStatus(`Updated wallet address to ${walletAddress}${nextUpi ? ` · UPI: ${nextUpi}` : ""} ✓`, "success");
+    setStatus(`Updated wallet address to ${walletAddress}${nextUpi ? ` · UPI: ${nextUpi}` : ""}${nextPin ? " · PIN updated" : ""} ✓`, "success");
   });
 
   // Lock / Close Wallet View
@@ -638,7 +672,7 @@ async function setupWalletFlow(user) {
     if (p2pRecipientUpi?.value) updateDirectUpiOption(p2pTo?.value, p2pRecipientUpi.value);
   });
 
-  // P2P Wallet Transfer Submit
+  // P2P Wallet Transfer Submit (Real Server-Side Atomic Transfer + Company Receipt)
   document.querySelector("#p2pTransferForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const meta = JSON.parse(localStorage.getItem(metaKey) || "null");
@@ -646,44 +680,62 @@ async function setupWalletFlow(user) {
     const amt = Number(document.querySelector("#p2pAmountInput")?.value || 0);
     const pin = document.querySelector("#p2pPinInput")?.value.trim() || "";
     const p2pTransferStatus = document.querySelector("#p2pTransferStatus");
-    if (!meta?.active || pin !== meta.pin) {
-      if (p2pTransferStatus) { p2pTransferStatus.textContent = "Incorrect 4-digit Wallet PIN."; p2pTransferStatus.style.color = "#fda4af"; }
+    const effectivePin = meta?.pin || "0000";
+    if (!meta?.active || pin !== effectivePin) {
+      if (p2pTransferStatus) { p2pTransferStatus.textContent = "Incorrect 4-digit Wallet PIN (default is 0000)."; p2pTransferStatus.style.color = "#fda4af"; }
       setStatus("Incorrect 4-digit Wallet PIN.", "error");
       return;
     }
     if (!toVal || amt <= 0) return;
-    const fee = amt > 500 ? Math.round(amt * 0.01 * 100) / 100 : 0;
-    const total = amt + fee;
-    const desc = `Transfer to ${toVal}${fee ? ` (incl. ₹${fee} fee)` : ""}`;
-    if (!debitWallet(total, desc, "Transfer")) return;
-    postWalletEntryToServer("expense", total, "Transfer", desc);
 
     if (user?.id && window.arraiSupabase) {
       try {
-        let targetId = p2pRecipientId?.value.trim() || "";
-        if (!targetId) {
-          const cleanHandle = toVal.replace(/@arrai$/i, "").replace(/^@/, "").toLowerCase();
-          const { data: rec } = await window.arraiSupabase.from("profiles").select("id").eq("username", cleanHandle).maybeSingle();
-          if (rec?.id) targetId = rec.id;
-        }
-        if (targetId && targetId !== user.id) {
-          await window.arraiSupabase.from("direct_messages").insert({
-            sender_id: user.id,
-            recipient_id: targetId,
-            body: `[ARRAI WALLET TRANSFER]\nYou received ₹${amt} from ${user.name || username} (${walletAddress}).`,
+        if (p2pTransferStatus) { p2pTransferStatus.textContent = "Processing transfer…"; p2pTransferStatus.style.color = "var(--sky)"; }
+        const { data: { session } = {} } = await window.arraiSupabase.auth.getSession();
+        if (session?.access_token) {
+          const res = await fetch("/api/wallet", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+            body: JSON.stringify({
+              action: "transfer",
+              recipientId: p2pRecipientId?.value.trim() || "",
+              recipientHandle: toVal,
+              amount: amt,
+              note: "P2P Wallet Transfer",
+            }),
           });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            if (p2pTransferStatus) { p2pTransferStatus.textContent = data.error || "Transfer failed."; p2pTransferStatus.style.color = "#fda4af"; }
+            setStatus(data.error || "Transfer failed.", "error");
+            return;
+          }
+          ledger = {
+            balanceMinor: Number(data.balanceMinor) || 0,
+            transactions: Array.isArray(data.transactions) ? data.transactions : ledger.transactions,
+          };
+          saveLocalWallet();
+          renderLedger();
+          e.currentTarget.reset();
+          if (p2pRecipientId) p2pRecipientId.value = "";
+          if (p2pRecipientUpi) p2pRecipientUpi.value = "";
+          if (directUpiBox) directUpiBox.hidden = true;
+          if (p2pTransferStatus) {
+            p2pTransferStatus.textContent = `Sent ₹${amt} to ${data.recipientAddress || toVal} ✓ (Ref: ${data.refId})`;
+            p2pTransferStatus.style.color = "#86efac";
+          }
+          setStatus(`Sent ₹${amt} to ${data.recipientAddress || toVal} ✓`, "success");
+          window.cuteNotice?.(`Sent ₹${amt} to ${data.recipientAddress || toVal}! 💸`);
+          return;
         }
       } catch {}
     }
 
-    await notifyOwnerFinancialDM(
-      `[WALLET P2P TRANSFER]\nFrom: ${user?.name || username} (${walletAddress})\nTo: ${toVal}\nAmount: ₹${amt} (Fee: ₹${fee})`
-    );
-
+    const fee = amt > 500 ? Math.round(amt * 0.01 * 100) / 100 : 0;
+    const total = amt + fee;
+    const desc = `Transfer to ${toVal}${fee ? ` (incl. ₹${fee} fee)` : ""}`;
+    if (!debitWallet(total, desc, "Transfer")) return;
     e.currentTarget.reset();
-    if (p2pRecipientId) p2pRecipientId.value = "";
-    if (p2pRecipientUpi) p2pRecipientUpi.value = "";
-    if (directUpiBox) directUpiBox.hidden = true;
     if (p2pTransferStatus) {
       p2pTransferStatus.textContent = `Sent ₹${amt} to ${toVal} ✓`;
       p2pTransferStatus.style.color = "#86efac";

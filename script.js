@@ -252,9 +252,25 @@ const makeAccountLink = (user, profile = {}) => {
 };
 const loadNavigationProfile = async (user) => {
   if (!window.arraiSupabase || !user?.id) return {};
-  const { data } = await window.arraiSupabase.from("profiles").select("display_name, avatar_url, blue_tick, gold_tick, community_role, social_links").eq("id", user.id).maybeSingle();
+  const { data } = await window.arraiSupabase.from("profiles").select("username, display_name, avatar_url, blue_tick, gold_tick, community_role, social_links").eq("id", user.id).maybeSingle();
   if (data?.social_links?.wallet?.active) {
     try { localStorage.setItem(`arrai_wallet_meta_${user.id}`, JSON.stringify(data.social_links.wallet)); } catch {}
+    window.arraiRefreshHeaderWallet?.();
+  } else if (data) {
+    const uname = (data.username || user.email?.split("@")[0] || "member").toLowerCase().replace(/[^a-z0-9_]/g, "");
+    const defaultWallet = {
+      active: true,
+      address: `${uname}@arrai`,
+      pin: "0000",
+      email: user.email || "",
+      balanceMinor: 0,
+      createdAt: new Date().toISOString(),
+    };
+    try { localStorage.setItem(`arrai_wallet_meta_${user.id}`, JSON.stringify(defaultWallet)); } catch {}
+    const sl = { ...(data.social_links && typeof data.social_links === "object" ? data.social_links : {}), wallet: defaultWallet };
+    window.arraiSupabase.from("profiles").update({ social_links: sl }).eq("id", user.id).then(() => {
+      window.arraiRefreshHeaderWallet?.();
+    }).catch(() => {});
   }
   return data || {};
 };

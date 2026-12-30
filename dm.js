@@ -89,11 +89,110 @@ async function getChats() {
   }
 }
 
+async function openDmPayModal(defaultAmount = 100) {
+  if (!activePerson?.id || !dmUser?.sub) return;
+  const recipientWallet = activePerson.social_links?.wallet?.address || `${activePerson.username}@arrai`;
+  const recipientUpi = String(activePerson.social_links?.upi_id || activePerson.social_links?.wallet?.upiId || "").trim();
+  const metaKey = `arrai_wallet_meta_${dmUser.sub}`;
+  const myMeta = (() => { try { return JSON.parse(localStorage.getItem(metaKey) || "null"); } catch { return null; } })();
+  const myPin = myMeta?.pin || "0000";
+
+  const modal = document.createElement("div");
+  modal.className = "reader-modal-backdrop";
+  modal.style.display = "grid";
+  modal.innerHTML = `<div class="reader-modal-card" style="max-width:420px; width:92vw;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div><p class="eyebrow">Instant In-DM Payment</p><h3 style="margin:0;">Pay ${dmEscape(activePerson.display_name || activePerson.username)}</h3></div>
+      <button type="button" class="text-button" id="closeDmPayModal">✕</button>
+    </div>
+    <form id="dmPayForm" style="display:grid; gap:10px;">
+      <label>Amount (₹)
+        <input id="dmPayAmount" type="number" min="1" step="1" value="${dmEscape(String(defaultAmount))}" required />
+      </label>
+      <label>Note (Optional)
+        <input id="dmPayNote" maxlength="60" placeholder="e.g. Thanks!" />
+      </label>
+      <div style="padding:10px; border-radius:12px; border:1px solid rgba(56,189,248,0.35); background:rgba(15,23,42,0.75);">
+        <p class="eyebrow" style="margin-bottom:6px;">Option 1 · ARRAI Wallet (${dmEscape(recipientWallet)})</p>
+        <label style="margin-bottom:8px;">4-Digit Wallet PIN (default 0000)
+          <input id="dmPayPin" type="password" inputmode="numeric" pattern="\\d{4}" maxlength="4" value="0000" required />
+        </label>
+        <button type="submit" class="button primary" style="width:100%; justify-content:center;">💸 Send from ARRAI Wallet ↗</button>
+      </div>
+      ${recipientUpi ? `
+        <div style="padding:10px; border-radius:12px; border:1px solid var(--line); background:rgba(15,23,42,0.75); text-align:center;">
+          <p class="eyebrow" style="margin-bottom:6px;">Option 2 · Real Money (UPI / Original QR)</p>
+          <img id="dmPayQrImg" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(`upi://pay?pa=${recipientUpi}&pn=${activePerson.display_name || activePerson.username}&am=${defaultAmount}&cu=INR`)}" alt="UPI QR" style="width:140px;height:140px;border-radius:10px;background:#fff;padding:6px;margin:0 auto 8px;display:block;" />
+          <small style="display:block;color:#86efac;margin-bottom:8px;">UPI: <code>${dmEscape(recipientUpi)}</code></small>
+          <a id="dmPayUpiAppBtn" href="upi://pay?pa=${encodeURIComponent(recipientUpi)}&pn=${encodeURIComponent(activePerson.display_name || activePerson.username)}&am=${encodeURIComponent(String(defaultAmount))}&cu=INR" class="button" style="width:100%; justify-content:center;">📱 Open UPI App ↗</a>
+        </div>
+      ` : `<p style="font-size:0.78rem; color:var(--muted); margin:0;">No UPI ID linked by @${dmEscape(activePerson.username)} — use ARRAI Wallet above.</p>`}
+      <p id="dmPayStatus" style="font-size:0.82rem; margin:4px 0 0;"></p>
+    </form>
+  </div>`;
+  document.body.append(modal);
+  modal.querySelector("#closeDmPayModal")?.addEventListener("click", () => modal.remove());
+  modal.addEventListener("click", (e) => { if (e.target === modal) modal.remove(); });
+
+  const amtEl = modal.querySelector("#dmPayAmount");
+  amtEl?.addEventListener("input", () => {
+    if (!recipientUpi) return;
+    const v = Number(amtEl.value || 0);
+    const uri = `upi://pay?pa=${encodeURIComponent(recipientUpi)}&pn=${encodeURIComponent(activePerson.display_name || activePerson.username)}${v > 0 ? `&am=${v}` : ""}&cu=INR`;
+    const qr = modal.querySelector("#dmPayQrImg");
+    const appBtn = modal.querySelector("#dmPayUpiAppBtn");
+    if (qr) qr.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(uri)}`;
+    if (appBtn) appBtn.href = uri;
+  });
+
+  modal.querySelector("#dmPayForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const st = modal.querySelector("#dmPayStatus");
+    const amt = Number(amtEl?.value || 0);
+    const note = modal.querySelector("#dmPayNote")?.value.trim() || "DM Payment";
+    const pin = modal.querySelector("#dmPayPin")?.value.trim() || "";
+    if (pin !== myPin) {
+      if (st) { st.textContent = "Incorrect 4-digit Wallet PIN."; st.style.color = "#fda4af"; }
+      return;
+    }
+    if (st) { st.textContent = "Sending from ARRAI Wallet…"; st.style.color = "var(--sky)"; }
+    try {
+      const { data: { session } = {} } = await dmDb.auth.getSession();
+      const res = await fetch("/api/wallet", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token}` },
+        body: JSON.stringify({
+          action: "transfer",
+          recipientId: activePerson.id,
+          recipientHandle: recipientWallet,
+          amount: amt,
+          note,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (st) { st.textContent = data.error || "Transfer failed."; st.style.color = "#fda4af"; }
+        return;
+      }
+      if (myMeta) {
+        myMeta.balanceMinor = Number(data.balanceMinor) || 0;
+        localStorage.setItem(metaKey, JSON.stringify(myMeta));
+        window.arraiRefreshHeaderWallet?.();
+      }
+      window.cuteNotice?.(`Sent ₹${amt} to ${recipientWallet}! 💸`);
+      modal.remove();
+      await loadThread();
+    } catch (err) {
+      if (st) { st.textContent = err.message || "Network error."; st.style.color = "#fda4af"; }
+    }
+  });
+}
+
 async function openDm(id) {
   try {
     const { data: person } = await dmDb
       .from("profiles")
-      .select("id,username,display_name,avatar_url,blue_tick,gold_tick,community_role")
+      .select("id,username,display_name,avatar_url,blue_tick,gold_tick,community_role,social_links")
       .eq("id", id)
       .maybeSingle();
 
@@ -110,7 +209,14 @@ async function openDm(id) {
     bindAvatarFallback(dm$("#chatProfile"));
     dm$("#openProfile").href = activePerson.username ? `/${encodeURIComponent(activePerson.username)}` : `/profile?id=${encodeURIComponent(activePerson.id)}`;
     const payBtn = dm$("#dmPayUserBtn");
-    if (payBtn) payBtn.href = `/payment?to=${encodeURIComponent(activePerson.username || activePerson.id)}#send`;
+    if (payBtn) {
+      payBtn.href = "#";
+      payBtn.removeAttribute("target");
+      payBtn.onclick = (e) => {
+        e.preventDefault();
+        openDmPayModal(100);
+      };
+    }
     const reqBtn = dm$("#dmRequestMoneyBtn");
     if (reqBtn) {
       reqBtn.onclick = async () => {
@@ -183,10 +289,16 @@ async function loadThread() {
               const reqAmt = reqMatch[1];
               const reqNote = reqMatch[3] || "Payment Request";
               const isMine = m.sender_id === dmUser.sub;
-              const payHref = `/payment?to=${encodeURIComponent(activePerson?.username || m.sender_id)}#send`;
               return `<article class="dm-bubble ${isMine ? "mine" : "theirs"}">
                 <p><strong>🪙 Payment Request · ₹${dmEscape(reqAmt)}</strong><br/>${dmEscape(reqNote)}</p>
-                ${!isMine ? `<a href="${payHref}" target="_top" class="button primary" style="margin-top:6px;padding:5px 10px;font-size:0.76rem;">💳 Pay ₹${dmEscape(reqAmt)} ↗</a>` : ""}
+                ${!isMine ? `<button type="button" class="button primary dm-req-pay-btn" data-req-amt="${dmEscape(reqAmt)}" style="margin-top:6px;padding:5px 10px;font-size:0.76rem;">💳 Pay ₹${dmEscape(reqAmt)} Now ↗</button>` : ""}
+                <time>${new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time>
+              </article>`;
+            }
+            if (String(m.body || "").startsWith("[ARRAI FINANCIAL SYSTEM")) {
+              const isMine = m.sender_id === dmUser.sub;
+              return `<article class="dm-bubble ${isMine ? "mine" : "theirs"}" style="border:1px solid rgba(16,185,129,0.5); background:rgba(6,78,59,0.35);">
+                <p style="white-space:pre-line; font-size:0.82rem;">${dmEscape(m.body)}</p>
                 <time>${new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time>
               </article>`;
             }
@@ -208,6 +320,11 @@ async function loadThread() {
           .join("")
       : '<div class="dm-first-note">No messages yet. Say hello to start the conversation.</div>';
 
+    box.querySelectorAll(".dm-req-pay-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        openDmPayModal(Number(btn.dataset.reqAmt || 100));
+      });
+    });
     box.scrollTop = box.scrollHeight;
   } catch (err) {
     console.error("Load thread error:", err);

@@ -144,6 +144,9 @@
               <label>Your Receiving UPI ID (Optional — lets others pay you via UPI/QR)
                 <input id="customUpiInput" type="text" placeholder="e.g. yourname@okaxis" />
               </label>
+              <label>Change 4-Digit Transfer PIN (Optional — default PIN is 0000)
+                <input id="customPinInput" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="Leave blank to keep current PIN" />
+              </label>
               <button type="submit" class="button primary">Save Wallet Settings ✓</button>
             </form>
           </section>
