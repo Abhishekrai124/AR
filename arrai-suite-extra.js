@@ -367,6 +367,28 @@
             <button id="proCaseCopy" class="btn-primary" style="padding:4px 8px;font-size:0.75rem;">Copy</button>
           </div>
         </div>
+
+        <!-- 13: Days Between Dates -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">📅 Days Between Dates</p>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+            <input id="proDateA" type="date" style="padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <span>→</span>
+            <input id="proDateB" type="date" style="padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+          </div>
+          <div id="proDateDiffOut" style="font-size:0.82rem;color:#86efac;">Select two dates</div>
+        </div>
+
+        <!-- 14: Split Bill & Tip Calculator -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">⚡ Split Bill &amp; Tip</p>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+            <input id="proBillIn" type="number" value="1200" placeholder="Bill ₹" style="width:85px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <input id="proTipIn" type="number" value="10" placeholder="Tip %" style="width:65px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <input id="proPeopleIn" type="number" value="3" min="1" placeholder="People" style="width:65px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+          </div>
+          <div id="proSplitOut" style="font-size:0.82rem;color:var(--sky);">₹440.00 / person</div>
+        </div>
       </div>
     `;
 
@@ -702,6 +724,29 @@
       navigator.clipboard?.writeText(cIn.value);
       window.cuteNotice?.("Copied transformed text!", "success");
     });
+
+    // Days Between Dates
+    const dA = container.querySelector("#proDateA"), dB = container.querySelector("#proDateB"), dOut = container.querySelector("#proDateDiffOut");
+    const calcDates = () => {
+      if (!dA?.value || !dB?.value) return;
+      const ms = Math.abs(new Date(dB.value) - new Date(dA.value));
+      const days = Math.round(ms / 86400000);
+      const weeks = Math.floor(days / 7), rem = days % 7;
+      if (dOut) dOut.textContent = `${days} days (${weeks}w ${rem}d)`;
+    };
+    [dA, dB].forEach((el) => el?.addEventListener("change", calcDates));
+
+    // Split Bill & Tip Calculator
+    const bIn = container.querySelector("#proBillIn"), tIn = container.querySelector("#proTipIn"), pplIn = container.querySelector("#proPeopleIn"), sOut = container.querySelector("#proSplitOut");
+    const calcSplit = () => {
+      const bill = Math.max(0, Number(bIn?.value || 0));
+      const tip = Math.max(0, Number(tIn?.value || 0));
+      const ppl = Math.max(1, Math.trunc(Number(pplIn?.value || 1)));
+      const total = bill * (1 + tip / 100);
+      if (sOut) sOut.textContent = `₹${(total / ppl).toFixed(2)} / person (Total: ₹${total.toFixed(2)})`;
+    };
+    [bIn, tIn, pplIn].forEach((el) => el?.addEventListener("input", calcSplit));
+    calcSplit();
   };
 
   // Page-Specific Polishers (Book Reader, Music Sleep Timer, Stories Focus, E-Sewa/Track Print)
