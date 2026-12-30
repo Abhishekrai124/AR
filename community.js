@@ -164,7 +164,23 @@ async function loadPosts() {
   cachedCommentsByPost = (comments || []).reduce((all, comment) => ((all[comment.post_id] ||= []).push(comment), all), {});
   cachedReactionsByPost = (reactions || []).reduce((all, reaction) => ((all[reaction.post_id] ||= []).push(reaction), all), {});
   renderPostsFeed();
+  renderTrendingTags();
   loadPulseStats();
+}
+
+function renderTrendingTags() {
+  const bar = $("#trendingTagsBar");
+  if (!bar) return;
+  const counts = new Map();
+  cachedPosts.forEach((p) => {
+    const matches = (p.body || "").match(/(?:#[a-zA-Z0-9_]+|\[[^\]]+\])/g) || [];
+    matches.forEach((t) => counts.set(t, (counts.get(t) || 0) + 1));
+  });
+  const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  bar.innerHTML = top.length
+    ? `<small style="color:var(--muted);font-size:0.74rem;">Trending:</small>` +
+      top.map(([tag]) => `<button type="button" class="wallet-chip trending-tag-btn" data-tag="${escapeHtml(tag)}" style="font-size:0.74rem;padding:3px 9px;">${escapeHtml(tag)}</button>`).join("")
+    : "";
 }
 
 async function searchPeople(query = "") {
@@ -632,4 +648,105 @@ $("#postFeed")?.addEventListener("click", (e) => {
   else { saved.add(id); window.cuteNotice?.("Saved post! 🔖"); }
   localStorage.setItem("arrai_saved_posts", JSON.stringify([...saved]));
   renderPostsFeed();
+});
+
+$("#trendingTagsBar")?.addEventListener("click", (e) => {
+  const btn = e.target.closest(".trending-tag-btn");
+  if (!btn) return;
+  const tag = btn.dataset.tag || "";
+  if ($("#feedSearchInput")) $("#feedSearchInput").value = tag;
+  activeFeedQuery = tag;
+  renderPostsFeed();
+});
+
+// Live Community Poll (Realtime Broadcast + Local Persistence)
+const POLL_KEY = "arrai_community_poll_v1";
+const POLL_VOTED_KEY = "arrai_community_poll_voted";
+let activePoll = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(POLL_KEY) || "null") || {
+      id: "default-poll-1",
+      question: "Which ARRAI feature do you use the most?",
+      options: [
+        { label: "✨ Dreamy Messages & Calls", votes: 4 },
+        { label: "💳 ARRAI Wallet & Recharge", votes: 3 },
+        { label: "♟️ ARRAI Chess & Games", votes: 2 },
+        { label: "🎨 Pinboard & Community", votes: 5 },
+      ],
+    };
+  } catch { return null; }
+})();
+let pollChannel = null;
+
+function renderPoll() {
+  const qEl = $("#pollQuestionText"), listEl = $("#pollOptionsList");
+  if (!qEl || !listEl || !activePoll) return;
+  qEl.textContent = activePoll.question;
+  const total = activePoll.options.reduce((s, o) => s + (o.votes || 0), 0);
+  const votedId = localStorage.getItem(POLL_VOTED_KEY);
+  const hasVoted = votedId === activePoll.id;
+  listEl.innerHTML = activePoll.options
+    .map((opt, idx) => {
+      const pct = total ? Math.round(((opt.votes || 0) / total) * 100) : 0;
+      return `<button type="button" data-poll-opt="${idx}" style="position:relative;overflow:hidden;text-align:left;padding:8px 12px;border-radius:10px;border:1px solid rgba(56,189,248,0.28);background:rgba(15,23,42,0.75);color:#f8fafc;cursor:pointer;display:flex;justify-content:space-between;align-items:center;">
+        <span style="position:absolute;inset:0 auto 0 0;width:${hasVoted ? pct : 0}%;background:rgba(56,189,248,0.18);transition:width 0.35s ease;pointer-events:none;"></span>
+        <span style="position:relative;z-index:1;">${escapeHtml(opt.label)}</span>
+        <small style="position:relative;z-index:1;color:var(--sky);font-weight:700;">${hasVoted ? `${pct}% (${opt.votes || 0})` : "Vote"}</small>
+      </button>`;
+    })
+    .join("");
+}
+renderPoll();
+
+function initPollRealtime() {
+  if (!db || pollChannel) return;
+  pollChannel = db
+    .channel("community-live-poll")
+    .on("broadcast", { event: "poll_sync" }, ({ payload }) => {
+      if (!payload?.poll) return;
+      activePoll = payload.poll;
+      localStorage.setItem(POLL_KEY, JSON.stringify(activePoll));
+      renderPoll();
+    })
+    .subscribe();
+}
+setTimeout(() => { if (db) initPollRealtime(); }, 1200);
+
+$("#pollOptionsList")?.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-poll-opt]");
+  if (!btn || !activePoll) return;
+  if (localStorage.getItem(POLL_VOTED_KEY) === activePoll.id) {
+    return window.cuteNotice?.("You already voted on this poll!");
+  }
+  const idx = Number(btn.dataset.pollOpt);
+  if (!activePoll.options[idx]) return;
+  activePoll.options[idx].votes = (activePoll.options[idx].votes || 0) + 1;
+  localStorage.setItem(POLL_KEY, JSON.stringify(activePoll));
+  localStorage.setItem(POLL_VOTED_KEY, activePoll.id);
+  renderPoll();
+  pollChannel?.send({ type: "broadcast", event: "poll_sync", payload: { poll: activePoll } }).catch(() => {});
+  window.cuteNotice?.("Vote counted! 📊", "success");
+});
+
+$("#toggleCreatePollBtn")?.addEventListener("click", () => {
+  const box = $("#pollCreateBox");
+  if (box) box.hidden = !box.hidden;
+});
+
+$("#publishPollBtn")?.addEventListener("click", () => {
+  const q = ($("#newPollQuestion")?.value || "").trim();
+  const opts = ($("#newPollOptions")?.value || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 5);
+  if (!q || opts.length < 2) return say("Enter a poll question and at least 2 comma-separated options.", "error");
+  activePoll = {
+    id: `poll-${Date.now()}`,
+    question: q,
+    options: opts.map((label) => ({ label, votes: 0 })),
+  };
+  localStorage.setItem(POLL_KEY, JSON.stringify(activePoll));
+  renderPoll();
+  pollChannel?.send({ type: "broadcast", event: "poll_sync", payload: { poll: activePoll } }).catch(() => {});
+  if ($("#pollCreateBox")) $("#pollCreateBox").hidden = true;
+  if ($("#newPollQuestion")) $("#newPollQuestion").value = "";
+  if ($("#newPollOptions")) $("#newPollOptions").value = "";
+  say("Live Community Poll launched! 📊", "success");
 });
