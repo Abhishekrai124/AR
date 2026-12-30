@@ -343,6 +343,30 @@
             <strong id="proArOut" style="font-size:0.8rem;color:var(--sky);">16:9</strong>
           </div>
         </div>
+
+        <!-- 11: Discount & GST Calculator -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">📊 Discount &amp; GST Calculator</p>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+            <input id="proPriceIn" type="number" value="1000" placeholder="Price ₹" style="width:85px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <input id="proDiscIn" type="number" value="15" placeholder="Disc %" style="width:65px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <input id="proGstIn" type="number" value="18" placeholder="GST %" style="width:65px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+          </div>
+          <div id="proPriceOut" style="font-size:0.82rem;color:#86efac;">Final: ₹1003.00</div>
+        </div>
+
+        <!-- 12: Case & URL Slug Studio -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">🔤 Case &amp; URL Slug Studio</p>
+          <input id="proCaseIn" type="text" placeholder="Type text to transform..." style="width:100%;padding:6px 8px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);margin-bottom:8px;" />
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="proCaseUpper" class="btn-outline" style="padding:4px 8px;font-size:0.75rem;">UPPER</button>
+            <button id="proCaseLower" class="btn-outline" style="padding:4px 8px;font-size:0.75rem;">lower</button>
+            <button id="proCaseTitle" class="btn-outline" style="padding:4px 8px;font-size:0.75rem;">Title</button>
+            <button id="proCaseSlug" class="btn-outline" style="padding:4px 8px;font-size:0.75rem;">slug-ify</button>
+            <button id="proCaseCopy" class="btn-primary" style="padding:4px 8px;font-size:0.75rem;">Copy</button>
+          </div>
+        </div>
       </div>
     `;
 
@@ -648,6 +672,36 @@
     };
     [arW, arH].forEach((el) => el?.addEventListener("input", calcAr));
     calcAr();
+
+    // Discount & GST Calculator
+    const pIn = container.querySelector("#proPriceIn"), dIn = container.querySelector("#proDiscIn"), gIn = container.querySelector("#proGstIn"), pOut = container.querySelector("#proPriceOut");
+    const calcPrice = () => {
+      const price = Math.max(0, Number(pIn?.value || 0));
+      const disc = Math.min(100, Math.max(0, Number(dIn?.value || 0)));
+      const gst = Math.max(0, Number(gIn?.value || 0));
+      const discounted = price * (1 - disc / 100);
+      const tax = discounted * (gst / 100);
+      const finalAmt = discounted + tax;
+      if (pOut) pOut.textContent = `Final: ₹${finalAmt.toFixed(2)} (Saved ₹${(price - discounted).toFixed(2)}, GST ₹${tax.toFixed(2)})`;
+    };
+    [pIn, dIn, gIn].forEach((el) => el?.addEventListener("input", calcPrice));
+    calcPrice();
+
+    // Case & URL Slug Studio
+    const cIn = container.querySelector("#proCaseIn");
+    container.querySelector("#proCaseUpper")?.addEventListener("click", () => { if (cIn) cIn.value = cIn.value.toUpperCase(); });
+    container.querySelector("#proCaseLower")?.addEventListener("click", () => { if (cIn) cIn.value = cIn.value.toLowerCase(); });
+    container.querySelector("#proCaseTitle")?.addEventListener("click", () => {
+      if (cIn) cIn.value = cIn.value.toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase());
+    });
+    container.querySelector("#proCaseSlug")?.addEventListener("click", () => {
+      if (cIn) cIn.value = cIn.value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    });
+    container.querySelector("#proCaseCopy")?.addEventListener("click", () => {
+      if (!cIn?.value) return;
+      navigator.clipboard?.writeText(cIn.value);
+      window.cuteNotice?.("Copied transformed text!", "success");
+    });
   };
 
   // Page-Specific Polishers (Book Reader, Music Sleep Timer, Stories Focus, E-Sewa/Track Print)
