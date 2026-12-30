@@ -163,7 +163,6 @@ const syncSiteNavigation = () => {
     { href: "projects.html", label: "Work" },
   ];
   const moreNavItems = [
-    { href: "browser.html", label: "ARRAI Browser" },
     { href: "music.html", label: "Music" },
     { href: "netbanking.html", label: "Net Banking" },
     { href: "chess.html", label: "Chess" },
@@ -2012,7 +2011,7 @@ const applyMasterProfileToForms = (profile) => {
     const pageHits = siteIndex.filter((x) => x.label.toLowerCase().includes(ql) || x.keys.includes(ql)).slice(0, 4);
     searchResults.hidden = false;
     searchResults.innerHTML = pageHits.map((p) => `<a href="${p.url}"><span>${p.label}</span><small>Page ↗</small></a>`).join("")
-      + `<a href="browser.html?q=${encodeURIComponent(q)}"><span>🔍 Search "${q.slice(0, 22)}" on Web</span><small>Browser ↗</small></a>`;
+      + `<a href="https://www.google.com/search?q=${encodeURIComponent(q)}" target="_blank" rel="noreferrer noopener"><span>🔍 Search "${q.slice(0, 22)}" on Google</span><small>Web ↗</small></a>`;
     clearTimeout(searchTimer);
     searchTimer = setTimeout(async () => {
       if (!window.arraiSupabase || q.length < 2) return;
@@ -2030,7 +2029,7 @@ const applyMasterProfileToForms = (profile) => {
     if (e.key === "Enter") {
       e.preventDefault();
       const q = searchInput.value.trim();
-      if (q) location.href = `browser.html?q=${encodeURIComponent(q)}`;
+      if (q) window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, "_blank", "noopener,noreferrer");
     }
   });
 

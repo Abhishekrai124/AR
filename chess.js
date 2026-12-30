@@ -623,6 +623,9 @@ function connectRoom(code, asHost = false) {
     .on("broadcast", { event: "resign" }, () => {
       finishGame("win", "Opponent resigned — You win! ✦");
     })
+    .on("broadcast", { event: "emoji" }, ({ payload }) => {
+      if (payload?.emoji) showChessEmoji(payload.emoji, true);
+    })
     .subscribe();
   initGame(false);
 }
@@ -696,6 +699,26 @@ el("resignBtn")?.addEventListener("click", () => {
   }
   finishGame("loss", "You resigned.");
 });
+function showChessEmoji(emoji, fromOpponent = false) {
+  const stage = document.querySelector(".board-stage");
+  if (!stage) return;
+  const pop = document.createElement("div");
+  pop.className = "chess-emoji-pop";
+  pop.textContent = `${fromOpponent ? "Opponent: " : ""}${emoji}`;
+  stage.append(pop);
+  setTimeout(() => pop.remove(), 1700);
+}
+
+el("chessEmojiBar")?.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-chess-emoji]");
+  if (!btn) return;
+  const emoji = btn.dataset.chessEmoji;
+  showChessEmoji(emoji, false);
+  if (state.mode === "online" && state.roomChannel) {
+    state.roomChannel.send({ type: "broadcast", event: "emoji", payload: { emoji } });
+  }
+});
+
 el("copyPgn")?.addEventListener("click", async () => {
   const pgn = state.moves.map((m, i) => (i % 2 === 0 ? `${Math.floor(i / 2) + 1}. ${m}` : m)).join(" ") || "*";
   try { await navigator.clipboard.writeText(pgn); window.cuteNotice?.("PGN copied!"); } catch {}

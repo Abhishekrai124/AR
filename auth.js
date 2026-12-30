@@ -21,7 +21,7 @@ const nextPage =
   requestedPage === "chess" ? "chess.html" :
   requestedPage === "owner" ? "owner.html" :
   requestedPage === "profile" ? "profile.html" :
-  requestedPage === "browser" ? "browser.html" :
+  requestedPage === "dm" ? "dm.html" :
   "community.html";
 const authReturn = nextPage === "community.html" ? "" : `?next=${requestedPage}`;
 

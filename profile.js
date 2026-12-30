@@ -209,8 +209,15 @@ async function loadProfilePage() {
     </section>` : ""}
 
     <section class="profile-page-posts">
-      <div><p class="eyebrow">Activity</p><h2>Recent posts</h2></div>
-      ${posts?.length ? posts.map((post) => `<article class="social-card"><small>${new Date(post.created_at).toLocaleDateString()}</small><p>${profileEscape(post.body)}</p>${String(post.image_url || "").trim() ? `<img src="${profileEscape(post.image_url)}" alt="Shared post" />` : ""}</article>`).join("") : '<p class="empty-state">No posts shared yet.</p>'}
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div><p class="eyebrow">✦ Showcase &amp; Activity</p><h2>Posts (${posts?.length || 0})</h2></div>
+      </div>
+      <div class="ig-posts-grid">
+        ${posts?.length ? posts.map((post) => `<article class="social-card ig-post-card">
+          ${String(post.image_url || "").trim() ? `<img src="${profileEscape(post.image_url)}" alt="Shared post" loading="lazy" />` : `<div class="ig-text-post"><p>${profileEscape(post.body)}</p></div>`}
+          <div class="ig-post-meta"><small>${new Date(post.created_at).toLocaleDateString()}</small>${String(post.image_url || "").trim() && post.body ? `<p>${profileEscape(post.body)}</p>` : ""}</div>
+        </article>`).join("") : '<p class="empty-state">No posts shared yet.</p>'}
+      </div>
     </section>
   `;
 
@@ -351,7 +358,7 @@ async function loadProfilePage() {
         <button type="button" class="button" id="closeFollowListBtn" style="padding:4px 10px;">×</button>
       </div>
       <div style="display:grid;gap:8px;max-height:55vh;overflow-y:auto;">
-        ${people.length ? people.map((u) => `<a href="/${profileEscape(u.username)}" style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;background:rgba(15,23,42,0.7);text-decoration:none;color:#fff;">
+        ${people.length ? people.map((u) => `<a href="/profile.html?id=${encodeURIComponent(u.id)}" style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;background:rgba(15,23,42,0.7);text-decoration:none;color:#fff;">
           <img src="${profileAvatar(u)}" width="36" height="36" style="border-radius:50%;object-fit:cover;" alt="" />
           <div><strong style="display:block;font-size:0.84rem;">${profileEscape(u.display_name)}</strong><small style="color:var(--sky);">@${profileEscape(u.username)}</small></div>
         </a>`).join("") : '<small style="color:var(--muted);">No users yet.</small>'}
