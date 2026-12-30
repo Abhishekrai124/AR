@@ -1093,6 +1093,35 @@ $("#lofiToggleBtn")?.addEventListener("click", (e) => {
   rainNode.start();
   btn.textContent = "⏸ Stop";
 });
+
+// Quick Brain Teaser in Masti & Fun Zone
+$("#mastiQuizBtn")?.addEventListener("click", () => {
+  const a = 12 + Math.floor(Math.random() * 25), b = 7 + Math.floor(Math.random() * 18);
+  const ans = Number(window.prompt(`🧠 Quick Brain Teaser: What is ${a} + ${b}?`));
+  if (Number.isNaN(ans)) return;
+  lastMastiLine = ans === a + b ? `🧠 Correct! ${a} + ${b} = ${ans} — Sharp mind! ⚡` : `🧠 Close! ${a} + ${b} = ${a + b} (you said ${ans}) 😂`;
+  if ($("#mastiOutput")) $("#mastiOutput").textContent = lastMastiLine;
+});
+
+// Auto-Saving Quick Scratchpad
+const NOTE_KEY = "arrai_community_note_v1";
+const scratch = $("#communityScratchInput");
+if (scratch) {
+  try { scratch.value = localStorage.getItem(NOTE_KEY) || ""; } catch {}
+  scratch.addEventListener("input", () => {
+    try { localStorage.setItem(NOTE_KEY, scratch.value); } catch {}
+  });
+}
+$("#noteToPostBtn")?.addEventListener("click", () => {
+  if (!scratch?.value.trim()) return window.cuteNotice?.("Write a note first!");
+  const ta = $("#postBodyInput");
+  if (ta) {
+    ta.value = scratch.value.trim();
+    ta.dispatchEvent(new Event("input"));
+    ta.scrollIntoView({ behavior: "smooth", block: "center" });
+    ta.focus();
+  }
+});
 $("#postVoiceBtn")?.addEventListener("click", () => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return say("Voice dictation is not supported in this browser.", "error");
