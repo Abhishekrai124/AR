@@ -41,10 +41,26 @@ public class ArraiActionReceiver extends BroadcastReceiver {
                     sendDmAsync(context, recipientId, text, pending);
                     NotificationManager nm = context.getSystemService(NotificationManager.class);
                     if (nm != null && notifId != 0) {
+                        RemoteInput nextInput = new RemoteInput.Builder(KEY_TEXT_REPLY)
+                                .setLabel("Send another reply…")
+                                .build();
+                        Intent nextReplyIntent = new Intent(context, ArraiActionReceiver.class);
+                        nextReplyIntent.setAction(ACTION_INLINE_REPLY);
+                        nextReplyIntent.putExtra("senderId", recipientId);
+                        nextReplyIntent.putExtra("notifId", notifId);
+                        int flags = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+                                ? android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_MUTABLE
+                                : android.app.PendingIntent.FLAG_UPDATE_CURRENT;
+                        android.app.PendingIntent nextPi = android.app.PendingIntent.getBroadcast(context, notifId + 1, nextReplyIntent, flags);
+                        NotificationCompat.Action nextAction = new NotificationCompat.Action.Builder(
+                                android.R.drawable.ic_menu_send, "Reply", nextPi)
+                                .addRemoteInput(nextInput)
+                                .build();
                         NotificationCompat.Builder b = new NotificationCompat.Builder(context, ArraiBackgroundService.MSG_CHANNEL_ID)
                                 .setSmallIcon(android.R.drawable.ic_dialog_email)
-                                .setContentTitle("Replied ✓")
+                                .setContentTitle("ARRAI Chat")
                                 .setContentText("You: " + text)
+                                .addAction(nextAction)
                                 .setAutoCancel(true);
                         nm.notify(notifId, b.build());
                     }

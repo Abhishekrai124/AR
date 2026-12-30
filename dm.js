@@ -79,10 +79,12 @@ async function getChats() {
       .map((id) => {
         const p = lookup.get(id) || chatPeopleCache.get(id) || { id, display_name: "Member", username: id.slice(0, 8) };
         const m = latest.get(id);
+        const seenAt = localStorage.getItem(`arrai_dm_seen_${id}`) || "";
+        const isUnseen = Boolean(m && m.sender_id !== dmUser.sub && (!seenAt || new Date(m.created_at) > new Date(seenAt)) && activePerson?.id !== id);
         const fallback = dmFallbackUrl(p.display_name || p.username);
         return `<button class="chat-row ${activePerson?.id === id ? "active" : ""}" data-person="${dmEscape(id)}">
           <img src="${dmEscape(dmAvatar(p))}" data-fallback="${dmEscape(fallback)}" alt="" />
-          <span><b>${dmEscape(p.display_name || p.username)}</b><small>${dmEscape(m?.body || "Media message")}</small></span>
+          <span><b>${dmEscape(p.display_name || p.username)}${isUnseen ? ' <span style="color:#38bdf8;font-size:0.7rem;" title="Unseen">●</span>' : ""}</b><small>${dmEscape(m?.body || "Media message")}</small></span>
           <time>${dmEscape(formatChatDate(m?.created_at))}</time>
         </button>`;
       })
@@ -225,6 +227,7 @@ async function openDm(id) {
     }
 
     activePerson = person || { id, display_name: "Member", username: String(id).slice(0, 8) };
+    try { localStorage.setItem(`arrai_dm_seen_${activePerson.id}`, new Date().toISOString()); } catch {}
     dm$("#dmEmpty").hidden = true;
     dm$("#dmThread").hidden = false;
     document.body.classList.add("dm-thread-open");
@@ -320,9 +323,11 @@ async function loadThread() {
               </article>`;
             }
             if (String(m.body || "").startsWith("[CALL_LOG]")) {
-              const info = String(m.body).replace("[CALL_LOG]", "").trim();
+              const rawInfo = String(m.body).replace("[CALL_LOG]", "").trim();
+              const isMissed = /miss|declin|no answer/i.test(rawInfo);
+              const dir = isMissed ? "📵 Missed" : (m.sender_id === dmUser.sub ? "📤 Outgoing" : "📞 Incoming");
               const timeStr = new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-              return `<div class="dm-call-log-pill"><span>${dmEscape(info)}</span><time>${timeStr}</time></div>`;
+              return `<div class="dm-call-log-pill"><span>${dir} · ${dmEscape(rawInfo)}</span><time>${timeStr}</time></div>`;
             }
             const reqMatch = String(m.body || "").match(/^\[PAYMENT_REQUEST\|([^|\]]+)\|([^\]]*)\]\s*(.*)$/);
             if (reqMatch) {

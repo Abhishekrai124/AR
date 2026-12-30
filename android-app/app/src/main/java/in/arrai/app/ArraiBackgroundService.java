@@ -57,9 +57,11 @@ public class ArraiBackgroundService extends Service {
 
         Notification fgNotif = new NotificationCompat.Builder(this, FG_CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_email)
-                .setContentTitle("ARRAI Live")
-                .setContentText("Connected for calls & messages")
+                .setContentTitle("ARRAI")
                 .setPriority(NotificationCompat.PRIORITY_MIN)
+                .setVisibility(NotificationCompat.VISIBILITY_SECRET)
+                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_DEFERRED)
+                .setLocalOnly(true)
                 .setSilent(true)
                 .build();
         startForeground(1001, fgNotif);
@@ -335,6 +337,10 @@ public class ArraiBackgroundService extends Service {
                 this, 9004, quickReplyIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         String callLabel = "audio".equalsIgnoreCase(mode) ? "Incoming Voice Call" : "Incoming Video Call";
+        try {
+            startActivity(dialerIntent);
+        } catch (Exception ignored) {}
+
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, CALL_CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.sym_call_incoming)
                 .setLargeIcon(avatarBmp)
