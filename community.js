@@ -100,9 +100,13 @@ let activeFeedQuery = "";
 const getSavedPosts = () => {
   try { return new Set(JSON.parse(localStorage.getItem("arrai_saved_posts") || "[]")); } catch { return new Set(); }
 };
+const getEmojiReacts = () => {
+  try { return JSON.parse(localStorage.getItem("arrai_post_reacts_v1") || "{}"); } catch { return {}; }
+};
 
 function renderPostsFeed() {
   const saved = getSavedPosts();
+  const emojiMap = getEmojiReacts();
   const q = activeFeedQuery.toLowerCase();
   const filtered = cachedPosts.filter((post) => {
     if (activeFeedFilter === "photos" && !String(post.image_url || "").trim()) return false;
@@ -123,8 +127,10 @@ function renderPostsFeed() {
             const postReactions = cachedReactionsByPost[post.id] || [];
             const liked = postReactions.some((reaction) => reaction.user_id === user.sub);
             const isSaved = saved.has(post.id);
+            const rx = emojiMap[post.id] || {};
+            const rxBtns = ["🔥", "😂", "👏"].map((em) => `<button type="button" data-emo-react="${post.id}" data-emo="${em}">${em}${rx[em] ? ` ${rx[em]}` : ""}</button>`).join("");
             const commentMarkup = postComments.slice(-6).map((comment) => { const canManage = comment.author_id === user.sub || post.author_id === user.sub; const wasEdited = comment.updated_at && new Date(comment.updated_at).getTime() - new Date(comment.created_at).getTime() > 1000; return `<article class="comment"><div><b>${escapeHtml(comment.profiles?.display_name || "Member")}</b><time>${new Date(comment.created_at).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}${wasEdited ? " · edited" : ""}</time></div><p>${escapeHtml(comment.body)}</p>${comment.author_id === user.sub ? `<button type="button" data-edit-comment="${comment.id}" data-comment-body="${encodeURIComponent(comment.body)}">Edit</button>` : ""}${canManage ? `<button type="button" data-delete-comment="${comment.id}">${comment.author_id === user.sub ? "Delete" : "Remove"}</button>` : ""}</article>`; }).join("");
-            return `<article class="social-card post" id="post-${post.id}"><img class="post-avatar" src="${avatar(post.profiles)}" alt="" /><div><button type="button" class="profile-link" data-profile="${post.profiles.id}">${escapeHtml(post.profiles.display_name)} ${badge(post.profiles)}</button><span>@${escapeHtml(post.profiles.username)} · ${new Date(post.created_at).toLocaleDateString()}</span>${post.body ? `<p>${escapeHtml(post.body)}</p>` : ""}${String(post.image_url || "").trim() ? `<img class="post-image" src="${escapeHtml(post.image_url)}" alt="Post image" />` : ""}<div class="post-tools"><button type="button" data-like="${post.id}" class="${liked ? "liked" : ""}">♡ ${postReactions.length || ""}</button><button type="button" data-bookmark="${post.id}" class="${isSaved ? "liked" : ""}">${isSaved ? "🔖 Saved" : "🔖 Save"}</button><button type="button" data-share="${post.id}" data-share-text="${escapeHtml(post.body.slice(0, 160))}">↗ Share</button>${post.author_id === user.sub ? `<button type="button" data-delete-post="${post.id}">Delete</button>` : ""}<span>${postComments.length} comment${postComments.length === 1 ? "" : "s"}</span></div><div class="comment-list">${commentMarkup}</div><form class="comment-form" data-comment-form="${post.id}"><input maxlength="500" required placeholder="Write a kind comment…" /><button type="submit">Send</button></form></div></article>`;
+            return `<article class="social-card post" id="post-${post.id}"><img class="post-avatar" src="${avatar(post.profiles)}" alt="" /><div><button type="button" class="profile-link" data-profile="${post.profiles.id}">${escapeHtml(post.profiles.display_name)} ${badge(post.profiles)}</button><span>@${escapeHtml(post.profiles.username)} · ${new Date(post.created_at).toLocaleDateString()}</span>${post.body ? `<p>${escapeHtml(post.body)}</p>` : ""}${String(post.image_url || "").trim() ? `<img class="post-image" src="${escapeHtml(post.image_url)}" alt="Post image" />` : ""}<div class="post-tools"><button type="button" data-like="${post.id}" class="${liked ? "liked" : ""}">♡ ${postReactions.length || ""}</button>${rxBtns}<button type="button" data-bookmark="${post.id}" class="${isSaved ? "liked" : ""}">${isSaved ? "🔖 Saved" : "🔖 Save"}</button><button type="button" data-share="${post.id}" data-share-text="${escapeHtml(post.body.slice(0, 160))}">↗ Share</button>${post.author_id === user.sub ? `<button type="button" data-delete-post="${post.id}">Delete</button>` : ""}<span>${postComments.length} comment${postComments.length === 1 ? "" : "s"}</span></div><div class="comment-list">${commentMarkup}</div><form class="comment-form" data-comment-form="${post.id}"><input maxlength="500" required placeholder="Write a kind comment…" /><button type="submit">Send</button></form></div></article>`;
           },
         )
         .join("")
@@ -912,6 +918,46 @@ $("#shareNetSpeedBtn")?.addEventListener("click", () => {
   if (!lastSpeedText) return;
   if ($("#loungeInput")) $("#loungeInput").value = lastSpeedText;
   $("#loungeForm")?.dispatchEvent(new Event("submit", { cancelable: true }));
+});
+
+// Post Quick Emoji Reactions
+$("#postFeed")?.addEventListener("click", (e) => {
+  const rxBtn = e.target.closest("[data-emo-react]");
+  if (!rxBtn) return;
+  const pid = rxBtn.dataset.emoReact, emo = rxBtn.dataset.emo;
+  const map = getEmojiReacts();
+  map[pid] ||= {};
+  map[pid][emo] = (map[pid][emo] || 0) + 1;
+  localStorage.setItem("arrai_post_reacts_v1", JSON.stringify(map));
+  renderPostsFeed();
+});
+
+// Daily Vibe Streak & Points
+const STREAK_KEY = "arrai_vibe_streak_v1";
+const renderStreak = () => {
+  const st = (() => { try { return JSON.parse(localStorage.getItem(STREAK_KEY) || "null") || { days: 0, pts: 0, lastDay: "" }; } catch { return { days: 0, pts: 0, lastDay: "" }; } })();
+  if ($("#streakDaysBadge")) $("#streakDaysBadge").textContent = `${st.days} Day${st.days === 1 ? "" : "s"}`;
+  if ($("#streakPointsOut")) $("#streakPointsOut").textContent = `Vibe Points: ${st.pts} pts`;
+  const today = new Date().toDateString();
+  const btn = $("#claimStreakBtn");
+  if (btn) {
+    btn.disabled = st.lastDay === today;
+    btn.textContent = st.lastDay === today ? "✅ Claimed Today!" : "✨ Claim Today's +10 Vibe Pts";
+  }
+};
+renderStreak();
+$("#claimStreakBtn")?.addEventListener("click", () => {
+  const st = (() => { try { return JSON.parse(localStorage.getItem(STREAK_KEY) || "null") || { days: 0, pts: 0, lastDay: "" }; } catch { return { days: 0, pts: 0, lastDay: "" }; } })();
+  const today = new Date().toDateString();
+  if (st.lastDay === today) return;
+  const yest = new Date(Date.now() - 86400000).toDateString();
+  st.days = st.lastDay === yest ? st.days + 1 : 1;
+  st.pts += 10;
+  st.lastDay = today;
+  localStorage.setItem(STREAK_KEY, JSON.stringify(st));
+  renderStreak();
+  $("#mastiPartyBtn")?.click();
+  window.cuteNotice?.(`+10 Vibe Points! 🔥 ${st.days}-day streak!`, "success");
 });
 $("#postVoiceBtn")?.addEventListener("click", () => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
