@@ -166,7 +166,7 @@ async function loadProfilePage() {
                <button type="button" class="button" id="profileChangePhotoBtn">📷 Change Photo</button>
                <input type="file" id="profilePhotoFileInput" accept="image/*" hidden />
                <button type="button" class="button" id="copyProfileUrlBtn">🔗 Copy arrai.in/${profileEscape(person.username)}</button>
-               <a class="button" href="payments.html">💳 Wallet</a>
+               <a class="button" href="payment.html">💳 Payment &amp; Wallet</a>
                <button type="button" class="button" id="profileLogoutBtn" style="border-color:rgba(244,63,94,0.45); color:#fda4af;">🚪 Sign Out</button>`
             : `<button type="button" class="button primary" id="profileFollowBtn">Follow +</button>
                <a class="button" href="/dm.html?with=${encodeURIComponent(targetId)}">Message <b>↗</b></a>`}

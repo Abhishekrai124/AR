@@ -155,7 +155,7 @@ const syncSiteNavigation = () => {
     { href: "index.html", label: "Home" },
     { href: "esewa.html", label: "शान ई-सेवा", accent: "eseva" },
     { href: "detective.html", label: "Detective" },
-    { href: "payments.html", label: "Wallet" },
+    { href: "payment.html", label: "Payment" },
     { href: "stories.html", label: "Stories" },
     { href: "gallery.html", label: "Gallery" },
     { href: "community.html", label: "Community" },
@@ -164,7 +164,6 @@ const syncSiteNavigation = () => {
   ];
   const moreNavItems = [
     { href: "music.html", label: "Music" },
-    { href: "netbanking.html", label: "Net Banking" },
     { href: "chess.html", label: "Chess" },
     { href: "track.html", label: "Track E-Seva" },
     { href: "about.html", label: "About" },
@@ -1650,8 +1649,7 @@ const applyMasterProfileToForms = (profile) => {
         <a class="anime-bubble-pill" href="stories.html">📖 Stories</a>
         <a class="anime-bubble-pill" href="book.html">📚 Book Reader</a>
         <a class="anime-bubble-pill" href="music.html">🎵 Music</a>
-        <a class="anime-bubble-pill" href="payments.html">💳 Wallet</a>
-        <a class="anime-bubble-pill" href="netbanking.html">🏦 NetBanking</a>
+        <a class="anime-bubble-pill" href="payment.html">💳 Payment &amp; Wallet</a>
         <a class="anime-bubble-pill" href="detective.html">🔍 Detective</a>
         <a class="anime-bubble-pill" href="chess.html">♟ Chess</a>
         <a class="anime-bubble-pill" href="community.html">💬 Community</a>
@@ -2067,7 +2065,7 @@ const applyMasterProfileToForms = (profile) => {
     { label: "🏛 E-Sewa", url: "esewa.html", keys: "esewa services pan aadhar" },
     { label: "🎴 Pinboard", url: "gallery.html", keys: "gallery wallpapers anime" },
     { label: "✨ Dreamy Messages", url: "dm.html", keys: "dreamy dm messenger chat call video" },
-    { label: "💳 Wallet", url: "payments.html", keys: "wallet upi pay balance" },
+    { label: "💳 Payment & Wallet", url: "payment.html", keys: "payment wallet upi recharge netbanking pay balance" },
     { label: "🎵 Music", url: "music.html", keys: "music audio songs" },
     { label: "📖 Stories", url: "stories.html", keys: "stories lore" },
     { label: "📚 Book Reader", url: "book.html", keys: "book reader pdf" },

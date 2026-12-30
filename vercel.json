@@ -29,8 +29,12 @@
       "dest": "/api/account?type=staff"
     },
     {
-      "src": "^/(dm|community|about|services|projects|contact|music|chess|auth|owner|payments|privacy|index|makima-core|eseva|esewa|apply|resume|track|stories|detective|detective-members|client-cases|story-chapter|story-character|netbanking|profile|gallery|book)$",
+      "src": "^/(dm|community|about|services|projects|contact|music|chess|auth|owner|payment|privacy|index|makima-core|eseva|esewa|apply|resume|track|stories|detective|detective-members|client-cases|story-chapter|story-character|profile|gallery|book)$",
       "dest": "/$1.html"
+    },
+    {
+      "src": "^/(payments|netbanking)(\\.html)?$",
+      "dest": "/payment.html"
     },
     {
       "handle": "filesystem"

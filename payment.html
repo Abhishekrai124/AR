@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Personal multi-gateway wallet and payment balance on arrai.in." />
     <meta name="theme-color" content="#101a20" />
-    <title>Wallet — arrai.in</title>
+    <title>ARRAI Payment — Wallet, UPI, Recharge & Net Banking</title>
     <!-- Favicon / Tab Logo -->
     <link rel="icon" type="image/svg+xml" href="assets/app-icon.svg" />
     <link rel="alternate icon" href="assets/app-icon.svg" type="image/svg+xml" />
@@ -24,8 +24,8 @@
       <nav>
         <a href="index.html">Home</a>
         <a href="detective.html">Detective Agency</a>
-        <a class="active" href="payments.html">Wallet</a>
-        <a href="netbanking.html">Net Banking</a>
+        <a class="active" href="payment.html">Wallet</a>
+        
         <a href="stories.html">Stories &amp; Lore</a>
         <a href="projects.html">Work</a>
         <a href="community.html">Community</a>
@@ -377,14 +377,19 @@
           </article>
         </section>
 
-        <!-- Dedicated Net Banking Portal Shortcut -->
-        <section style="margin: 28px 0; padding: 24px; border-radius: 18px; background: linear-gradient(135deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.95)); border: 1px solid rgba(56, 189, 248, 0.35); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
-          <div>
-            <span class="eyebrow">Enterprise Inter-Bank Gateway</span>
-            <h3 style="margin: 4px 0 2px; color: #fff;">Need Traditional Internet Banking?</h3>
-            <p style="color: var(--muted); font-size: 0.85rem; margin: 0;">Access dedicated Net Banking with SBI, HDFC, ICICI, RTGS/NEFT transfers, and Fixed Deposit Vaults.</p>
+        <!-- Integrated Net Banking & Bank Transfer Panel -->
+        <section id="netbankingSection" style="margin: 28px 0; padding: 24px; border-radius: 18px; background: linear-gradient(135deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.95)); border: 1px solid rgba(56, 189, 248, 0.35);">
+          <span class="eyebrow">All-In-One Payment Hub</span>
+          <h3 style="margin: 4px 0 6px; color: #fff;">🏦 Net Banking (SBI, HDFC, ICICI, Axis &amp; Kotak)</h3>
+          <p style="color: var(--muted); font-size: 0.85rem; margin: 0 0 14px;">Select your bank to pay via Razorpay NetBanking or instant IMPS/NEFT directly inside ARRAI Payment.</p>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+            <button type="button" class="button" onclick="document.querySelector('#addMoneyAmount') && (document.querySelector('#addMoneyAmount').value=500); document.querySelector('#addMoneyForm')?.scrollIntoView({behavior:'smooth'}); window.cuteNotice?.('SBI NetBanking ready in Add Money / Razorpay 🏦');">🏦 SBI</button>
+            <button type="button" class="button" onclick="document.querySelector('#addMoneyAmount') && (document.querySelector('#addMoneyAmount').value=500); document.querySelector('#addMoneyForm')?.scrollIntoView({behavior:'smooth'}); window.cuteNotice?.('HDFC NetBanking ready in Add Money / Razorpay 🏦');">🏛 HDFC</button>
+            <button type="button" class="button" onclick="document.querySelector('#addMoneyAmount') && (document.querySelector('#addMoneyAmount').value=500); document.querySelector('#addMoneyForm')?.scrollIntoView({behavior:'smooth'}); window.cuteNotice?.('ICICI NetBanking ready in Add Money / Razorpay 🏦');">🔷 ICICI</button>
+            <button type="button" class="button" onclick="document.querySelector('#addMoneyAmount') && (document.querySelector('#addMoneyAmount').value=500); document.querySelector('#addMoneyForm')?.scrollIntoView({behavior:'smooth'}); window.cuteNotice?.('Axis Bank NetBanking ready in Add Money / Razorpay 🏦');">🔺 Axis</button>
+            <button type="button" class="button" onclick="document.querySelector('#addMoneyAmount') && (document.querySelector('#addMoneyAmount').value=500); document.querySelector('#addMoneyForm')?.scrollIntoView({behavior:'smooth'}); window.cuteNotice?.('Kotak NetBanking ready in Add Money / Razorpay 🏦');">❤️ Kotak</button>
           </div>
-          <a class="button primary" href="netbanking.html" style="font-weight: 800;">Open Net Banking Portal 🏦 ↗</a>
+          <small style="color:var(--sky);">All UPI (`kuzu@ptyes` / `raizade@fam`), Mobile &amp; DTH Recharges, Wallet, Cards, and Net Banking are unified on this single page.</small>
         </section>
 
         <!-- Spend Wallet Balance Anywhere Panel -->
