@@ -488,6 +488,32 @@
             <button id="proPomoReset" class="btn-outline" style="padding:4px 10px;font-size:0.75rem;">Reset</button>
           </div>
         </div>
+
+        <!-- 25: SIP Wealth Estimator -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">🧮 Monthly SIP Estimator</p>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+            <input id="proSipAmt" type="number" value="5000" placeholder="₹/mo" style="width:85px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <input id="proSipRate" type="number" value="12" placeholder="% p.a." style="width:65px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <input id="proSipYrs" type="number" value="5" min="1" placeholder="Yrs" style="width:60px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+          </div>
+          <div id="proSipOut" style="font-size:0.8rem;color:#86efac;">Est. Value: ₹4,12,432</div>
+        </div>
+
+        <!-- 26: Quick Unit Converter -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">⚖️ Quick Unit Converter</p>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
+            <input id="proUnitVal" type="number" value="10" style="width:75px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <select id="proUnitMode" style="padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);font-size:0.78rem;">
+              <option value="km_mi">km → miles</option>
+              <option value="kg_lb">kg → lbs</option>
+              <option value="c_f">°C → °F</option>
+              <option value="cm_in">cm → inches</option>
+            </select>
+          </div>
+          <div id="proUnitOut" style="font-size:0.82rem;color:var(--sky);font-family:monospace;">6.2137 miles</div>
+        </div>
       </div>
     `;
 
@@ -1013,6 +1039,34 @@
       pomoSec = 1500; renderPomo();
       if (pomoStart) pomoStart.textContent = "Start";
     });
+
+    // SIP Wealth Estimator
+    const sipAmt = container.querySelector("#proSipAmt"), sipRate = container.querySelector("#proSipRate"), sipYrs = container.querySelector("#proSipYrs"), sipOut = container.querySelector("#proSipOut");
+    const calcSip = () => {
+      const P = Math.max(0, Number(sipAmt?.value || 0));
+      const r = Math.max(0, Number(sipRate?.value || 0)) / 1200;
+      const n = Math.max(1, Math.trunc(Number(sipYrs?.value || 1))) * 12;
+      const fv = r === 0 ? P * n : P * (((Math.pow(1 + r, n) - 1) / r) * (1 + r));
+      const inv = P * n;
+      if (sipOut) sipOut.textContent = `Est. Value: ₹${Math.round(fv).toLocaleString("en-IN")} (Gain: ₹${Math.round(fv - inv).toLocaleString("en-IN")})`;
+    };
+    [sipAmt, sipRate, sipYrs].forEach((el) => el?.addEventListener("input", calcSip));
+    calcSip();
+
+    // Quick Unit Converter
+    const uVal = container.querySelector("#proUnitVal"), uMode = container.querySelector("#proUnitMode"), uOut = container.querySelector("#proUnitOut");
+    const calcUnit = () => {
+      const v = Number(uVal?.value || 0), m = uMode?.value;
+      const map = {
+        km_mi: `${(v * 0.621371).toFixed(4)} miles`,
+        kg_lb: `${(v * 2.20462).toFixed(4)} lbs`,
+        c_f: `${((v * 9) / 5 + 32).toFixed(2)} °F`,
+        cm_in: `${(v * 0.393701).toFixed(4)} inches`,
+      };
+      if (uOut) uOut.textContent = map[m] || "";
+    };
+    [uVal, uMode].forEach((el) => el?.addEventListener("input", calcUnit));
+    calcUnit();
   };
 
   // Page-Specific Polishers (Book Reader, Music Sleep Timer, Stories Focus, E-Sewa/Track Print)
