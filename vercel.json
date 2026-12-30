@@ -1,37 +1,43 @@
 {
-  "cleanUrls": true,
-  "rewrites": [
+  "routes": [
     {
-      "source": "/api/detective-admin",
-      "destination": "/api/detective?type=admin"
+      "src": "^/api/detective-admin$",
+      "dest": "/api/detective?type=admin"
     },
     {
-      "source": "/api/detective-cases",
-      "destination": "/api/detective?type=cases"
+      "src": "^/api/detective-cases$",
+      "dest": "/api/detective?type=cases"
     },
     {
-      "source": "/api/detective-client",
-      "destination": "/api/detective?type=client"
+      "src": "^/api/detective-client$",
+      "dest": "/api/detective?type=client"
     },
     {
-      "source": "/api/detective-member",
-      "destination": "/api/detective?type=member"
+      "src": "^/api/detective-member$",
+      "dest": "/api/detective?type=member"
     },
     {
-      "source": "/api/detective-retention",
-      "destination": "/api/detective?type=retention"
+      "src": "^/api/detective-retention$",
+      "dest": "/api/detective?type=retention"
     },
     {
-      "source": "/api/wallet-assistant",
-      "destination": "/api/wallet?type=assistant"
+      "src": "^/api/wallet-assistant$",
+      "dest": "/api/wallet?type=assistant"
     },
     {
-      "source": "/api/staff",
-      "destination": "/api/account?type=staff"
+      "src": "^/api/staff$",
+      "dest": "/api/account?type=staff"
     },
     {
-      "source": "/:username((?!dm$|community$|about$|services$|projects$|contact$|music$|chess$|auth$|owner$|payments$|privacy$|index$|makima-core$|eseva$|esewa$|apply$|resume$|track$|stories$|detective$|detective-members$|client-cases$|story-chapter$|story-character$|netbanking$|profile$|gallery$|book$|404$|api$|assets$|lib$)[a-zA-Z0-9_-]+)",
-      "destination": "/profile.html"
+      "src": "^/(dm|community|about|services|projects|contact|music|chess|auth|owner|payments|privacy|index|makima-core|eseva|esewa|apply|resume|track|stories|detective|detective-members|client-cases|story-chapter|story-character|netbanking|profile|gallery|book)$",
+      "dest": "/$1.html"
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "^/([a-zA-Z0-9_.-]+)$",
+      "dest": "/profile.html"
     }
   ]
 }
