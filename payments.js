@@ -7,6 +7,7 @@ let activeRazorpayKey = null;
 let ledger = { balanceMinor: 0, transactions: [] };
 let userArraiWalletId = "";
 let activeTxFilter = "all";
+let activeTxSearch = "";
 
 function setStatus(message, type = "") {
   if (!statusEl) return;
@@ -121,9 +122,13 @@ function renderLedger() {
   const list = document.querySelector("#walletTransactions");
   if (list) {
     list.replaceChildren();
-    const filtered = activeTxFilter === "all"
+    let filtered = activeTxFilter === "all"
       ? ledger.transactions
       : ledger.transactions.filter((e) => String(e.category || "").toLowerCase() === activeTxFilter.toLowerCase());
+    if (activeTxSearch) {
+      const q = activeTxSearch.toLowerCase();
+      filtered = filtered.filter((e) => String(e.description || "").toLowerCase().includes(q) || String(e.category || "").toLowerCase().includes(q));
+    }
     if (!filtered.length) {
       const empty = document.createElement("p");
       empty.className = "wallet-empty";
@@ -898,7 +903,25 @@ async function setupWalletFlow(user) {
   }
 }
 
-// Transaction Filter & CSV Export
+// Transaction Filter, Search, Quick Chips & CSV Export
+document.querySelectorAll(".p2p-amt-chip").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const inp = document.querySelector("#p2pAmountInput");
+    if (inp) { inp.value = btn.dataset.amt || ""; inp.dispatchEvent(new Event("input")); }
+  });
+});
+document.querySelectorAll(".wd-amt-chip").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const inp = document.querySelector("#wdAmount");
+    if (!inp) return;
+    inp.value = btn.dataset.amt === "max" ? Math.floor(ledger.balanceMinor / 100) : (btn.dataset.amt || "");
+  });
+});
+document.querySelector("#txSearchInput")?.addEventListener("input", (e) => {
+  activeTxSearch = e.target.value.trim();
+  renderLedger();
+});
+
 document.querySelectorAll("#txFilterBar [data-tx-filter]").forEach((btn) => {
   btn.addEventListener("click", () => {
     activeTxFilter = btn.dataset.txFilter || "all";

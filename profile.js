@@ -191,7 +191,8 @@ async function loadProfilePage() {
                <button type="button" class="button" id="profileChangePhotoBtn">📷 Change Photo</button>
                <input type="file" id="profilePhotoFileInput" accept="image/*" hidden />
                <button type="button" class="button" id="copyProfileUrlBtn">🔗 Copy arrai.in/${profileEscape(person.username)}</button>
-               <a class="button" href="payment.html">💳 Payment &amp; Wallet</a>
+               <button type="button" class="button" id="profileQrBtn">📱 QR</button>
+               <a class="button" href="/payment">💳 Payment &amp; Wallet</a>
                <button type="button" class="button" id="profileLogoutBtn" style="border-color:rgba(244,63,94,0.45); color:#fda4af;">🚪 Sign Out</button>`
             : `<button type="button" class="button primary" id="profileFollowBtn">Follow +</button>
                <button type="button" class="button" id="profilePayBtn" style="border-color:rgba(16,185,129,0.5); color:#6ee7b7;">💳 Pay</button>
@@ -370,6 +371,35 @@ async function loadProfilePage() {
   card.querySelector("#copyProfileUrlBtn")?.addEventListener("click", async () => {
     const shareUrl = `${location.origin}/${person.username}`;
     try { await navigator.clipboard.writeText(shareUrl); window.cuteNotice?.(`Copied ${shareUrl}`); } catch {}
+  });
+
+  card.querySelector("#profileQrBtn")?.addEventListener("click", () => {
+    const shareUrl = `${location.origin}/${person.username}`;
+    const m = document.createElement("div");
+    m.className = "reader-modal-backdrop";
+    m.style.display = "grid";
+    m.innerHTML = `<div class="reader-modal-card" style="max-width:360px;width:90vw;text-align:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong>@${profileEscape(person.username)} QR</strong>
+        <button type="button" class="text-button" id="closeProfQr">✕</button>
+      </div>
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(shareUrl)}" alt="Profile QR" style="width:180px;height:180px;border-radius:12px;background:#fff;padding:8px;margin:0 auto 10px;display:block;" />
+      <small style="color:var(--sky);display:block;margin-bottom:10px;">${profileEscape(shareUrl)}</small>
+    </div>`;
+    document.body.append(m);
+    m.querySelector("#closeProfQr")?.addEventListener("click", () => m.remove());
+    m.addEventListener("click", (e) => { if (e.target === m) m.remove(); });
+  });
+
+  card.querySelector("#profileAvatarImg")?.addEventListener("click", () => {
+    const src = card.querySelector("#profileAvatarImg")?.src;
+    if (!src) return;
+    const m = document.createElement("div");
+    m.className = "reader-modal-backdrop";
+    m.style.display = "grid";
+    m.innerHTML = `<div style="position:relative;max-width:90vw;max-height:85vh;"><img src="${src}" alt="Avatar" style="max-width:100%;max-height:80vh;border-radius:20px;border:2px solid var(--sky);" /></div>`;
+    document.body.append(m);
+    m.addEventListener("click", () => m.remove());
   });
 
   card.querySelector("#profilePayBtn")?.addEventListener("click", () => {

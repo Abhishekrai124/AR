@@ -253,9 +253,16 @@
                 <label>Recipient (@username or handle@arrai)
                   <input id="p2pToInput" type="text" required placeholder="e.g. username@arrai" />
                 </label>
+                <div id="p2pRecentRecipients" class="wallet-quick-chips" style="margin:-4px 0 8px;"></div>
                 <label>Amount (₹)
                   <input id="p2pAmountInput" type="number" min="1" step="1" required placeholder="e.g. 250" />
                 </label>
+                <div class="wallet-quick-chips" style="margin:-4px 0 8px;">
+                  <button type="button" class="wallet-chip p2p-amt-chip" data-amt="50">₹50</button>
+                  <button type="button" class="wallet-chip p2p-amt-chip" data-amt="100">₹100</button>
+                  <button type="button" class="wallet-chip p2p-amt-chip" data-amt="500">₹500</button>
+                  <button type="button" class="wallet-chip p2p-amt-chip" data-amt="1000">₹1,000</button>
+                </div>
                 <label>Wallet PIN * <small style="color:var(--muted);">(default 00)</small>
                   <input id="p2pPinInput" type="password" inputmode="numeric" pattern="\d{2,4}" minlength="2" maxlength="4" required placeholder="00" />
                 </label>
@@ -284,6 +291,12 @@
                 <label>Withdrawal Amount (₹, Min ₹10)
                   <input id="wdAmount" type="number" min="10" step="1" required placeholder="e.g. 500" />
                 </label>
+                <div class="wallet-quick-chips" style="margin:-4px 0 8px;">
+                  <button type="button" class="wallet-chip wd-amt-chip" data-amt="100">₹100</button>
+                  <button type="button" class="wallet-chip wd-amt-chip" data-amt="500">₹500</button>
+                  <button type="button" class="wallet-chip wd-amt-chip" data-amt="1000">₹1,000</button>
+                  <button type="button" class="wallet-chip wd-amt-chip" data-amt="max">Max</button>
+                </div>
                 <label>Payout Method
                   <select id="wdMethod">
                     <option value="upi">UPI ID</option>
@@ -328,8 +341,10 @@
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                 <span id="entryCount">0 entries</span>
                 <button type="button" id="exportWalletCsvBtn" class="button" style="padding:5px 10px;font-size:0.74rem;">⬇ Export CSV</button>
+                <button type="button" onclick="window.print()" class="button" style="padding:5px 10px;font-size:0.74rem;">🖨️ Print</button>
               </div>
             </div>
+            <input id="txSearchInput" type="search" placeholder="Search transactions by name, ref ID, or note…" style="width:100%;margin-bottom:10px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#0d1b30;color:var(--ink);" />
             <div class="wallet-quick-chips" id="txFilterBar" style="margin-bottom:12px;">
               <button type="button" class="wallet-chip active" data-tx-filter="all">All</button>
               <button type="button" class="wallet-chip" data-tx-filter="Top-up">Added</button>

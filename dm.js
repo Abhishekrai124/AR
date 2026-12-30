@@ -390,7 +390,10 @@ async function loadThread() {
               ${mediaHtml}
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;">
                 <time style="margin:0;">${new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time>
-                ${m.sender_id === dmUser.sub && m.id ? `<button type="button" class="dm-del-msg-btn" data-del-id="${dmEscape(m.id)}" title="Delete message" style="background:none;border:0;color:rgba(255,255,255,0.55);font-size:0.65rem;cursor:pointer;padding:0;">🗑️</button>` : ""}
+                <div style="display:flex;align-items:center;gap:6px;">
+                  ${m.body ? `<button type="button" class="dm-copy-msg-btn" data-copy-text="${dmEscape(m.body)}" title="Copy message" style="background:none;border:0;color:rgba(255,255,255,0.55);font-size:0.65rem;cursor:pointer;padding:0;">📋</button>` : ""}
+                  ${m.sender_id === dmUser.sub && m.id ? `<button type="button" class="dm-del-msg-btn" data-del-id="${dmEscape(m.id)}" title="Delete message" style="background:none;border:0;color:rgba(255,255,255,0.55);font-size:0.65rem;cursor:pointer;padding:0;">🗑️</button>` : ""}
+                </div>
               </div>
             </article>`;
           })
@@ -405,6 +408,11 @@ async function loadThread() {
     box.querySelectorAll(".dm-join-group-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         joinGroupCall(btn.dataset.groupRoom, btn.dataset.groupMode || "video");
+      });
+    });
+    box.querySelectorAll(".dm-copy-msg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        navigator.clipboard?.writeText(btn.dataset.copyText || "").then(() => window.cuteNotice?.("Message copied 📋"));
       });
     });
     box.querySelectorAll(".dm-del-msg-btn").forEach((btn) => {

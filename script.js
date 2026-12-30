@@ -2373,3 +2373,74 @@ const applyMasterProfileToForms = (profile) => {
     });
   }
 })();
+
+// Global UX Suite: Scroll Progress, Back-to-Top, Keyboard Shortcuts, Offline/Online Banner & Helpers
+(() => {
+  window.arraiFormatTimeAgo = (iso) => {
+    const diff = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+    if (diff < 60) return "just now";
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+    return `${Math.floor(diff / 86400)}d ago`;
+  };
+  window.arraiCopy = async (text, label = "Copied") => {
+    try {
+      await navigator.clipboard.writeText(String(text || ""));
+      window.cuteNotice?.(`${label} ✓`);
+      return true;
+    } catch { return false; }
+  };
+
+  // Top Scroll Progress Bar
+  const bar = document.createElement("div");
+  bar.id = "arraiScrollProgress";
+  bar.style.cssText = "position:fixed;top:0;left:0;height:2.5px;width:0%;z-index:10060;background:linear-gradient(90deg,#38bdf8,#f472b6,#a78bfa);pointer-events:none;transition:width 80ms linear;";
+  document.body.append(bar);
+
+  // Back-to-Top Pill
+  const topBtn = document.createElement("button");
+  topBtn.type = "button";
+  topBtn.id = "arraiBackToTop";
+  topBtn.textContent = "↑ Top";
+  topBtn.hidden = true;
+  topBtn.style.cssText = "position:fixed;bottom:20px;left:18px;z-index:9980;padding:8px 13px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.9);color:#e2e8f0;font:700 0.75rem Manrope,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.45);";
+  document.body.append(topBtn);
+  topBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+
+  window.addEventListener("scroll", () => {
+    const doc = document.documentElement;
+    const max = doc.scrollHeight - window.innerHeight;
+    bar.style.width = max > 0 ? `${Math.min(100, (window.scrollY / max) * 100)}%` : "0%";
+    topBtn.hidden = window.scrollY < 400;
+  }, { passive: true });
+
+  // Ctrl+K to open Bubble Menu search, Escape to close modals/menus
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      const menu = document.querySelector("#arraiBubbleMenu");
+      if (menu) {
+        menu.hidden = false;
+        document.querySelector("#bubbleSearchInput")?.focus();
+      }
+    } else if (e.key === "Escape") {
+      const menu = document.querySelector("#arraiBubbleMenu");
+      if (menu && !menu.hidden) menu.hidden = true;
+      document.querySelectorAll(".reader-modal-backdrop").forEach((m) => { if (m.style.display !== "none") m.remove(); });
+    }
+  });
+
+  // Offline / Online Live Feedback
+  window.addEventListener("offline", () => window.cuteNotice?.("You are offline — cached mode active", "warning"));
+  window.addEventListener("online", () => window.cuteNotice?.("Back online ✦"));
+
+  // Highlight active page inside Bubble Menu
+  const path = location.pathname.replace(/\.html$/, "") || "/";
+  document.querySelectorAll("#arraiBubbleMenu .anime-bubble-pill").forEach((a) => {
+    const href = (a.getAttribute("href") || "").replace(/\.html$/, "");
+    if (href && (href === path || (path === "/" && href === "/"))) {
+      a.style.borderColor = "rgba(56,189,248,0.8)";
+      a.style.background = "rgba(56,189,248,0.18)";
+    }
+  });
+})();

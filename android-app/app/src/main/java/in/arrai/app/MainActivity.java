@@ -131,6 +131,12 @@ public class MainActivity extends AppCompatActivity {
                 super.onPageFinished(view, url);
                 String syncJs = "(function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('sb-')===0&&k.indexOf('-auth-token')>0){var d=JSON.parse(localStorage.getItem(k)||'null');var s=d&&d.access_token?d:(d&&d.currentSession?d.currentSession:null);if(s&&s.access_token&&s.user&&s.user.id){window.ArraiNative&&window.ArraiNative.setSession(s.user.id,s.access_token,'https://atphyjukjgnnbfbnizyx.supabase.co','sb_publishable_1mRpCP5-rupEHnhOV3aK1w_lhFwAo6l');return;}}}}catch(e){}})();";
                 view.evaluateJavascript(syncJs, null);
+                if (url != null && url.contains("/dm")) {
+                    try {
+                        NotificationManager nm = getSystemService(NotificationManager.class);
+                        if (nm != null) nm.cancelAll();
+                    } catch (Exception ignored) {}
+                }
             }
         });
 
@@ -182,10 +188,11 @@ public class MainActivity extends AppCompatActivity {
                 {"💳 Wallet", BASE_URL + "/payment"},
                 {"👤 Profile", BASE_URL + "/profile"}
         };
+        final List<Button> navButtons = new ArrayList<>();
         for (String[] tab : tabs) {
             Button btn = new Button(this);
             btn.setText(tab[0]);
-            btn.setTextColor(Color.parseColor("#e2e8f0"));
+            btn.setTextColor(Color.parseColor("#94a3b8"));
             btn.setTextSize(11f);
             btn.setAllCaps(false);
             btn.setBackgroundColor(Color.TRANSPARENT);
@@ -193,7 +200,14 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
             btn.setLayoutParams(lp);
             final String targetUrl = tab[1];
-            btn.setOnClickListener(v -> webView.loadUrl(targetUrl));
+            btn.setOnClickListener(v -> {
+                if (webView.getUrl() != null && webView.getUrl().startsWith(targetUrl) && !targetUrl.equals(BASE_URL + "/")) {
+                    webView.reload();
+                } else {
+                    webView.loadUrl(targetUrl);
+                }
+            });
+            navButtons.add(btn);
             bottomBar.addView(btn);
         }
 
@@ -303,6 +317,11 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface
         public boolean isNativeApp() {
             return true;
+        }
+
+        @JavascriptInterface
+        public String getAppVersion() {
+            return "2.1.0";
         }
 
         @JavascriptInterface
