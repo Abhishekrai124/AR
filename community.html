@@ -67,6 +67,23 @@
             <input id="peopleSearch" class="social-input" type="search" placeholder="Search username or name" />
             <div id="peopleResults" class="people-results"></div>
           </section>
+
+          <section id="communityLeaderboard" class="social-card">
+            <p class="eyebrow">🏆 Top Contributors</p>
+            <div id="leaderboardList" class="people-results"><p class="empty-state">Calculating ranks…</p></div>
+          </section>
+
+          <section id="communityLoungeCard" class="social-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <p class="eyebrow" style="margin:0;">⚡ Live Lounge</p>
+              <small style="color:#86efac;font-size:0.72rem;">● Live</small>
+            </div>
+            <div id="loungeFeed" style="max-height:190px;overflow-y:auto;display:grid;gap:6px;margin-bottom:8px;font-size:0.8rem;"></div>
+            <form id="loungeForm" style="display:flex;gap:6px;">
+              <input id="loungeInput" class="social-input" type="text" maxlength="160" placeholder="Say hi to everyone…" style="flex:1;margin:0;" />
+              <button class="button primary" type="submit" style="padding:6px 12px;font-size:0.78rem;">Send</button>
+            </form>
+          </section>
         </aside>
         <section class="community-feed">
           <!-- Community Pulse & Quick Stats -->

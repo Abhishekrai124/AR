@@ -165,7 +165,32 @@ async function loadPosts() {
   cachedReactionsByPost = (reactions || []).reduce((all, reaction) => ((all[reaction.post_id] ||= []).push(reaction), all), {});
   renderPostsFeed();
   renderTrendingTags();
+  renderLeaderboard();
   loadPulseStats();
+}
+
+function renderLeaderboard() {
+  const box = $("#leaderboardList");
+  if (!box) return;
+  const scores = new Map();
+  cachedPosts.forEach((p) => {
+    const prof = p.profiles;
+    if (!prof?.id) return;
+    const prev = scores.get(prof.id) || { prof, score: 0, posts: 0 };
+    const likes = (cachedReactionsByPost[p.id] || []).length;
+    prev.posts += 1;
+    prev.score += 10 + likes * 3;
+    scores.set(prof.id, prev);
+  });
+  const top = [...scores.values()].sort((a, b) => b.score - a.score).slice(0, 5);
+  const medals = ["🥇", "🥈", "🥉", "✦", "✦"];
+  box.innerHTML = top.length
+    ? top
+        .map(
+          (item, i) => `<div class="person-row"><img src="${avatar(item.prof)}" alt="" /><div><b>${medals[i]} ${escapeHtml(item.prof.display_name)} ${badge(item.prof)}</b><small>@${escapeHtml(item.prof.username)} · ${item.posts} post${item.posts === 1 ? "" : "s"} · ${item.score} pts</small></div><a class="follow-button" href="/${encodeURIComponent(item.prof.username)}">View</a></div>`,
+        )
+        .join("")
+    : '<p class="empty-state">No activity yet.</p>';
 }
 
 function renderTrendingTags() {
@@ -749,4 +774,60 @@ $("#publishPollBtn")?.addEventListener("click", () => {
   if ($("#newPollQuestion")) $("#newPollQuestion").value = "";
   if ($("#newPollOptions")) $("#newPollOptions").value = "";
   say("Live Community Poll launched! 📊", "success");
+});
+
+// Live Community Lounge (Realtime Shoutbox)
+const LOUNGE_KEY = "arrai_community_lounge_v1";
+let loungeMessages = (() => {
+  try { return JSON.parse(localStorage.getItem(LOUNGE_KEY) || "[]").slice(-20); } catch { return []; }
+})();
+let loungeChannel = null;
+
+function renderLounge() {
+  const feed = $("#loungeFeed");
+  if (!feed) return;
+  feed.innerHTML = loungeMessages.length
+    ? loungeMessages
+        .map(
+          (m) => `<div style="padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.14);">
+            <strong style="color:var(--sky);">${escapeHtml(m.name)}</strong>
+            <small style="color:var(--muted);margin-left:4px;">${new Date(m.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</small>
+            <div style="color:#e2e8f0;margin-top:2px;">${escapeHtml(m.text)}</div>
+          </div>`,
+        )
+        .join("")
+    : '<p class="empty-state" style="margin:0;">Say hi in the live lounge!</p>';
+  feed.scrollTop = feed.scrollHeight;
+}
+renderLounge();
+
+function initLoungeRealtime() {
+  if (!db || loungeChannel) return;
+  loungeChannel = db
+    .channel("community-live-lounge")
+    .on("broadcast", { event: "shout" }, ({ payload }) => {
+      if (!payload?.text) return;
+      loungeMessages = [...loungeMessages.slice(-19), payload];
+      localStorage.setItem(LOUNGE_KEY, JSON.stringify(loungeMessages));
+      renderLounge();
+    })
+    .subscribe();
+}
+setTimeout(() => { if (db) initLoungeRealtime(); }, 1300);
+
+$("#loungeForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const inp = $("#loungeInput");
+  const text = (inp?.value || "").trim();
+  if (!text) return;
+  const msg = {
+    name: profile?.display_name || user?.name || "Member",
+    text,
+    ts: Date.now(),
+  };
+  loungeMessages = [...loungeMessages.slice(-19), msg];
+  localStorage.setItem(LOUNGE_KEY, JSON.stringify(loungeMessages));
+  renderLounge();
+  loungeChannel?.send({ type: "broadcast", event: "shout", payload: msg }).catch(() => {});
+  if (inp) inp.value = "";
 });
