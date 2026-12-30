@@ -267,6 +267,7 @@ async function openDm(id) {
     await getChats();
 
     if (dmRealtime) dmDb.removeChannel(dmRealtime);
+    let typingHideTimer = null;
     dmRealtime = dmDb
       .channel(`dm-thread:${[dmUser.sub, id].sort().join(":")}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages" }, (payload) => {
@@ -278,6 +279,34 @@ async function openDm(id) {
           loadThread();
         }
         getChats();
+      })
+      .on("broadcast", { event: "typing" }, ({ payload }) => {
+        if (!payload || payload.from !== id) return;
+        const h = dm$("#chatHandle");
+        if (h) {
+          h.textContent = "typing…";
+          h.style.color = "#86efac";
+          clearTimeout(typingHideTimer);
+          typingHideTimer = setTimeout(() => {
+            h.textContent = `@${activePerson?.username || "online"}`;
+            h.style.color = "";
+          }, 2200);
+        }
+      })
+      .subscribe();
+
+    const composerTa = dm$("#dmForm textarea");
+    if (composerTa && !composerTa.dataset.typingBound) {
+      composerTa.dataset.typingBound = "1";
+      let lastTyped = 0;
+      composerTa.addEventListener("input", () => {
+        const now = Date.now();
+        if (now - lastTyped > 1200 && dmRealtime) {
+          lastTyped = now;
+          dmRealtime.send({ type: "broadcast", event: "typing", payload: { from: dmUser.sub } }).catch(() => {});
+        }
+      });
+    }
       })
       .subscribe();
   } catch (err) {
@@ -359,7 +388,10 @@ async function loadThread() {
             return `<article class="dm-bubble ${m.sender_id === dmUser.sub ? "mine" : "theirs"}">
               ${m.body ? `<p>${dmEscape(m.body)}</p>` : ""}
               ${mediaHtml}
-              <time>${new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;">
+                <time style="margin:0;">${new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time>
+                ${m.sender_id === dmUser.sub && m.id ? `<button type="button" class="dm-del-msg-btn" data-del-id="${dmEscape(m.id)}" title="Delete message" style="background:none;border:0;color:rgba(255,255,255,0.55);font-size:0.65rem;cursor:pointer;padding:0;">🗑️</button>` : ""}
+              </div>
             </article>`;
           })
           .join("")
@@ -373,6 +405,14 @@ async function loadThread() {
     box.querySelectorAll(".dm-join-group-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         joinGroupCall(btn.dataset.groupRoom, btn.dataset.groupMode || "video");
+      });
+    });
+    box.querySelectorAll(".dm-del-msg-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const msgId = btn.dataset.delId;
+        if (!msgId) return;
+        await dmDb.from("direct_messages").delete().eq("id", msgId).eq("sender_id", dmUser.sub);
+        await loadThread();
       });
     });
     box.scrollTop = box.scrollHeight;

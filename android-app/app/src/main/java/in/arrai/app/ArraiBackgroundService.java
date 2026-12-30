@@ -33,6 +33,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 import java.util.TimeZone;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -45,6 +46,7 @@ public class ArraiBackgroundService extends Service {
     private ScheduledExecutorService scheduler;
     private String lastMsgIso;
     private String lastCallIso;
+    private final ConcurrentHashMap<String, String[]> senderCache = new ConcurrentHashMap<>();
 
     @Override
     public void onCreate() {
@@ -195,6 +197,8 @@ public class ArraiBackgroundService extends Service {
         String name = "ARRAI Member";
         String avatarUrl = "";
         if (senderId == null || senderId.isEmpty()) return new String[]{name, avatarUrl};
+        String[] cached = senderCache.get(senderId);
+        if (cached != null) return cached;
         try {
             String u = baseUrl + "/rest/v1/profiles?id=eq." + URLEncoder.encode(senderId, "UTF-8") + "&select=display_name,username,avatar_url&limit=1";
             JSONArray arr = fetchJsonArray(u, anonKey, token);
@@ -205,6 +209,9 @@ public class ArraiBackgroundService extends Service {
                 avatarUrl = p.optString("avatar_url", "");
                 if (!dn.isEmpty()) name = dn + (!un.isEmpty() ? " (@" + un + ")" : "");
                 else if (!un.isEmpty()) name = "@" + un;
+                String[] res = new String[]{name, avatarUrl};
+                senderCache.put(senderId, res);
+                return res;
             }
         } catch (Exception ignored) {}
         return new String[]{name, avatarUrl};

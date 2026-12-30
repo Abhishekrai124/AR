@@ -6,6 +6,7 @@ let currentUser = null;
 let activeRazorpayKey = null;
 let ledger = { balanceMinor: 0, transactions: [] };
 let userArraiWalletId = "";
+let activeTxFilter = "all";
 
 function setStatus(message, type = "") {
   if (!statusEl) return;
@@ -120,14 +121,17 @@ function renderLedger() {
   const list = document.querySelector("#walletTransactions");
   if (list) {
     list.replaceChildren();
-    if (!ledger.transactions.length) {
+    const filtered = activeTxFilter === "all"
+      ? ledger.transactions
+      : ledger.transactions.filter((e) => String(e.category || "").toLowerCase() === activeTxFilter.toLowerCase());
+    if (!filtered.length) {
       const empty = document.createElement("p");
       empty.className = "wallet-empty";
-      empty.textContent = "No entries yet. Add money via Razorpay to get started.";
+      empty.textContent = activeTxFilter === "all" ? "No entries yet. Add money via Razorpay to get started." : `No ${activeTxFilter} transactions yet.`;
       list.append(empty);
     } else {
-      const sorted = [...ledger.transactions].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-      sorted.slice(0, 20).forEach((entry) => {
+      const sorted = [...filtered].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      sorted.slice(0, 30).forEach((entry) => {
         const li = document.createElement("div");
         li.className = `wallet-tx wallet-tx-${entry.type}`;
         const details = document.createElement("div");
@@ -893,6 +897,36 @@ async function setupWalletFlow(user) {
     );
   }
 }
+
+// Transaction Filter & CSV Export
+document.querySelectorAll("#txFilterBar [data-tx-filter]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    activeTxFilter = btn.dataset.txFilter || "all";
+    document.querySelectorAll("#txFilterBar [data-tx-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+    renderLedger();
+  });
+});
+
+document.querySelector("#exportWalletCsvBtn")?.addEventListener("click", () => {
+  if (!ledger.transactions.length) return setStatus("No transactions to export yet.", "info");
+  const rows = [["Date", "Type", "Category", "Amount (INR)", "Description"]];
+  ledger.transactions.forEach((t) => {
+    rows.push([
+      new Date(t.created_at).toISOString(),
+      t.type,
+      t.category,
+      (t.amount_minor / 100).toFixed(2),
+      `"${String(t.description || "").replace(/"/g, '""')}"`,
+    ]);
+  });
+  const csv = rows.map((r) => r.join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `arrai-wallet-statement-${Date.now()}.csv`;
+  a.click();
+  setStatus("Exported wallet statement CSV ✓", "success");
+});
 
 if (window.arraiAuth) {
   window.arraiAuth

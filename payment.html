@@ -325,7 +325,16 @@
                 <p class="eyebrow">Ledger Records</p>
                 <h2>Recent Wallet Activity</h2>
               </div>
-              <span id="entryCount">0 entries</span>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <span id="entryCount">0 entries</span>
+                <button type="button" id="exportWalletCsvBtn" class="button" style="padding:5px 10px;font-size:0.74rem;">⬇ Export CSV</button>
+              </div>
+            </div>
+            <div class="wallet-quick-chips" id="txFilterBar" style="margin-bottom:12px;">
+              <button type="button" class="wallet-chip active" data-tx-filter="all">All</button>
+              <button type="button" class="wallet-chip" data-tx-filter="Top-up">Added</button>
+              <button type="button" class="wallet-chip" data-tx-filter="Transfer">Transfers</button>
+              <button type="button" class="wallet-chip" data-tx-filter="Withdrawal">Withdrawals</button>
             </div>
             <div id="walletTransactions" class="wallet-transactions">
               <p class="wallet-empty">No entries yet. Add money via Razorpay to get started.</p>
