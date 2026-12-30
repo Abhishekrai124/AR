@@ -855,6 +855,20 @@ const MASTI_LOVES = [
   "Pyar wahi hai jo bina 'typing...' dekhe bhi samajh jaaye 😍✨",
   "Duniya bhar ki bheed mein ek hi notification chahiye — tumhara naam 💫💖",
 ];
+const MASTI_CHAI = [
+  "☕ Chai Topic: Tapri ki cutting chai vs ghar ki adrak wali chai — asli winner kaun?",
+  "☕ Late Night Gupshup: Raat ke 1 baje chai + dost + random baatein = pure therapy ✨",
+  "☕ Chai Debate: Chai ke saath Parle-G, Samosa, ya sirf overthinking? 😂",
+  "☕ Chai Poll: Subah ki pehli chai ke bina dimaag boot hota hai kya? 🔌",
+  "☕ Chai Vibe: Barish ho ya coding, ek cup garma-garam chai sab fix kar deti hai ❤️",
+];
+const MASTI_BUGS = [
+  "🐛 Bug nahi hai bhai, yeh ARRAI ka undocumented VIP feature hai 💀",
+  "🐛 Code chal raha hai toh haath mat laga — warna chalti gaadi puncture ho jayegi 😂",
+  "🐛 Developer rule #1: Local pe chal raha tha, server pe jaake attitude dikha raha hai 😭",
+  "🐛 Error 404: Neend not found, sirf bugs aur chai found! ☕🔥",
+  "🐛 Jab kuch samajh na aaye toh Ctrl+S dabao aur Bhagwan ka naam lo 🙏🚀",
+];
 let lastMastiLine = "";
 
 $("#mastiRoastBtn")?.addEventListener("click", () => {
@@ -864,6 +878,40 @@ $("#mastiRoastBtn")?.addEventListener("click", () => {
 $("#mastiLoveBtn")?.addEventListener("click", () => {
   lastMastiLine = MASTI_LOVES[Math.floor(Math.random() * MASTI_LOVES.length)];
   if ($("#mastiOutput")) $("#mastiOutput").textContent = lastMastiLine;
+});
+$("#mastiChaiBtn")?.addEventListener("click", () => {
+  lastMastiLine = MASTI_CHAI[Math.floor(Math.random() * MASTI_CHAI.length)];
+  if ($("#mastiOutput")) $("#mastiOutput").textContent = lastMastiLine;
+});
+$("#mastiBugBtn")?.addEventListener("click", () => {
+  lastMastiLine = MASTI_BUGS[Math.floor(Math.random() * MASTI_BUGS.length)];
+  if ($("#mastiOutput")) $("#mastiOutput").textContent = lastMastiLine;
+});
+
+// Live Net Speed & Ping Tester
+let lastSpeedText = "";
+$("#runNetSpeedBtn")?.addEventListener("click", async () => {
+  const out = $("#netSpeedOut"), flexBtn = $("#shareNetSpeedBtn");
+  if (out) out.textContent = "Testing ping & download speed… ⏳";
+  try {
+    const t0 = performance.now();
+    const res = await fetch(`/manifest.webmanifest?t=${Date.now()}`, { cache: "no-store" });
+    const blob = await res.blob();
+    const ms = Math.max(1, Math.round(performance.now() - t0));
+    const connDown = navigator.connection?.downlink;
+    const estMbps = connDown ? connDown.toFixed(1) : Math.max(0.5, ((blob.size * 8) / (ms * 1000))).toFixed(1);
+    const verdict = ms < 120 ? "🚀 Rocket Speed!" : ms < 350 ? "⚡ Mast Chal Raha Hai!" : "🐢 Chai peene jitna time hai!";
+    lastSpeedText = `📶 Ping: ${ms}ms · ~${estMbps} Mbps — ${verdict}`;
+    if (out) out.textContent = lastSpeedText;
+    if (flexBtn) flexBtn.hidden = false;
+  } catch {
+    if (out) out.textContent = "📶 Offline or network blocked — check your Wi-Fi! 💀";
+  }
+});
+$("#shareNetSpeedBtn")?.addEventListener("click", () => {
+  if (!lastSpeedText) return;
+  if ($("#loungeInput")) $("#loungeInput").value = lastSpeedText;
+  $("#loungeForm")?.dispatchEvent(new Event("submit", { cancelable: true }));
 });
 $("#postVoiceBtn")?.addEventListener("click", () => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
