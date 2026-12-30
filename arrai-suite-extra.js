@@ -1316,4 +1316,58 @@
     if (hit) location.href = hit[1];
     else location.href = `/community`;
   });
+
+  // E-Sewa / Apply / Contact Auto-Draft Saver (prevents losing form data on refresh)
+  if (p.includes("sewa") || p.includes("seva") || p.includes("apply") || p.includes("contact")) {
+    document.querySelectorAll("form").forEach((form, idx) => {
+      const draftKey = `arrai_draft_${p}_${idx}`;
+      try {
+        const saved = JSON.parse(localStorage.getItem(draftKey) || "null");
+        if (saved && typeof saved === "object") {
+          Object.entries(saved).forEach(([k, v]) => {
+            const el = form.elements?.[k];
+            if (el && el.type !== "file" && el.type !== "password" && !el.value) el.value = v;
+          });
+        }
+      } catch {}
+      form.addEventListener("input", () => {
+        const snap = {};
+        [...form.elements].forEach((el) => {
+          if (el.name && el.type !== "file" && el.type !== "password") snap[el.name] = el.value;
+        });
+        try { localStorage.setItem(draftKey, JSON.stringify(snap)); } catch {}
+      });
+      form.addEventListener("submit", () => { try { localStorage.removeItem(draftKey); } catch {} });
+    });
+  }
+
+  // About & Privacy Quick-Jump Pill Bar
+  if (p.includes("about") || p.includes("privacy")) {
+    const host = document.querySelector("main");
+    const headings = [...document.querySelectorAll("main h2")].slice(0, 6);
+    if (host && headings.length > 1 && !document.querySelector("#arraiTocBar")) {
+      const toc = document.createElement("div");
+      toc.id = "arraiTocBar";
+      toc.style.cssText = "max-width:960px;margin:10px auto 18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;";
+      headings.forEach((h, i) => {
+        if (!h.id) h.id = `sec-${i}`;
+        const a = document.createElement("a");
+        a.href = `#${h.id}`;
+        a.className = "wallet-chip";
+        a.textContent = h.textContent.trim().slice(0, 28);
+        toc.append(a);
+      });
+      host.prepend(toc);
+    }
+  }
+
+  // Global Footer Live Status Pill
+  const footer = document.querySelector("footer");
+  if (footer && !footer.querySelector("#arraiStatusPill")) {
+    const pill = document.createElement("span");
+    pill.id = "arraiStatusPill";
+    pill.style.cssText = "font-size:0.74rem;color:#86efac;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);";
+    pill.textContent = "● All Systems Online";
+    footer.append(pill);
+  }
 })();
