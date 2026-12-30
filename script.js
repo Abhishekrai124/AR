@@ -2069,14 +2069,17 @@ const applyMasterProfileToForms = (profile) => {
     }
   };
 
-  // Global Owner Identity Stealth / Pure arrai.in Brand Mode (ON/OFF)
+  // Global Owner Identity Stealth / Pure arrai.in Brand Mode (Default ON for all visitors; Owner can toggle ON/OFF)
   const STEALTH_KEY = "arrai_stealth_brand_mode";
   window.arraiIsStealthMode = () => {
-    try { return localStorage.getItem(STEALTH_KEY) === "1"; } catch { return false; }
+    try { return localStorage.getItem(STEALTH_KEY) !== "0"; } catch { return true; }
   };
   window.applyArraiStealthMode = () => {
     if (!window.arraiIsStealthMode()) return;
     document.title = document.title.replace(/Abhishek\s*Rai/gi, "arrai.in");
+    document.querySelectorAll('meta[name="description"], meta[name="author"]').forEach((m) => {
+      if (m.content) m.content = m.content.replace(/Abhishek\s*Rai/gi, "arrai.in");
+    });
     document.querySelectorAll(".founder, #founderCards, .owner-tag, [data-owner-only]").forEach((el) => {
       el.style.display = "none";
     });
@@ -2087,7 +2090,10 @@ const applyMasterProfileToForms = (profile) => {
       [/abhishekrai6897@gmail\.com/gi, "support@arrai.in"],
       [/\+91\s*7009446821|7009446821/g, "arrai.in Support"],
       [/Shaa?n\s*Cyber\s*Cafe/gi, "ARRAI Digital Services"],
+      [/शान\s*साइबर\s*कैफे/g, "ARRAI डिजिटल सेवा"],
       [/शान\s*ई-सेवा/g, "ई-सेवा"],
+      [/RaiGenZ\s*Foundation/gi, "ARRAI"],
+      [/AR\s*Tech\s*Solutions/gi, "ARRAI"],
       [/Founder\s*&?\s*CEO/gi, "ARRAI Platform"],
       [/Platform\s*Owner/gi, "ARRAI Member"],
       [/♛\s*Owner\s*·\s*all\s*access/gi, "Standard member"],
@@ -2105,9 +2111,15 @@ const applyMasterProfileToForms = (profile) => {
       }
       if (changed) node.nodeValue = txt;
     }
-    document.querySelectorAll('a[href^="mailto:"], a[href^="tel:"]').forEach((a) => {
+    document.querySelectorAll('a[href^="mailto:"], a[href^="tel:"], a[href*="wa.me/917009446821"]').forEach((a) => {
       if (/abhishekrai6897/i.test(a.href)) a.href = "mailto:support@arrai.in";
-      if (/7009446821/.test(a.href)) a.href = "/contact";
+      if (/7009446821/.test(a.href)) { a.href = "/contact"; a.removeAttribute("target"); }
+    });
+    document.querySelectorAll('a[href*="upi://pay"]').forEach((a) => {
+      if (/ABHISHEK/i.test(a.href)) a.href = a.href.replace(/ABHISHEK(%20|\s)+RAI/gi, "ARRAI");
+    });
+    document.querySelectorAll("img[alt]").forEach((img) => {
+      if (/Abhishek/i.test(img.alt)) img.alt = img.alt.replace(/Abhishek\s*Rai/gi, "arrai.in");
     });
   };
   if (window.arraiIsStealthMode()) {
