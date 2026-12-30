@@ -152,6 +152,50 @@
 
         <!-- Wallet Operations Grid -->
         <section class="wallet-grid">
+          <!-- Withdraw Money (7-Day Request to Owner) -->
+          <article class="wallet-panel">
+            <div class="wallet-panel-heading">
+              <div>
+                <p class="eyebrow">Payout Request · Up to 7 Days</p>
+                <h2>Withdraw Money</h2>
+              </div>
+              <span aria-hidden="true">🏦</span>
+            </div>
+            <p>Request a payout to your <strong>UPI ID</strong> or <strong>Bank Account</strong>. Your request is routed securely to the ARRAI Owner for payout within 7 days.</p>
+            <form id="withdrawForm" class="wallet-form">
+              <label>Withdrawal Amount (₹)
+                <input id="wdAmount" type="number" min="10" step="1" required placeholder="e.g. 500" />
+              </label>
+              <label>Payout Method
+                <select id="wdMethod">
+                  <option value="upi">UPI ID</option>
+                  <option value="bank">Bank Account (IMPS / NEFT)</option>
+                </select>
+              </label>
+              <div id="wdUpiFields">
+                <label>Your UPI ID *
+                  <input id="wdUpi" type="text" placeholder="e.g. yourname@okaxis" />
+                </label>
+              </div>
+              <div id="wdBankFields" hidden>
+                <label>Account Holder Name *
+                  <input id="wdHolder" type="text" placeholder="Name as per bank" />
+                </label>
+                <label>Bank Account Number *
+                  <input id="wdAcc" type="text" placeholder="Account number" />
+                </label>
+                <label>IFSC Code *
+                  <input id="wdIfsc" type="text" maxlength="15" placeholder="e.g. SBIN0001234" />
+                </label>
+              </div>
+              <label>4-Digit Wallet PIN *
+                <input id="wdPin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="••••" />
+              </label>
+              <button type="submit" class="button primary">Request Withdrawal (7 Days) ↗</button>
+              <p id="wdStatus" class="wallet-qr-status" role="status"></p>
+            </form>
+          </article>
+
           <!-- User-to-User Transfer (4-Digit PIN Protected) -->
           <article class="wallet-panel">
             <div class="wallet-panel-heading">
@@ -186,7 +230,7 @@
               </div>
               <span aria-hidden="true">💳</span>
             </div>
-            <p>Add funds instantly via <strong>UPI (Google Pay, PhonePe, Paytm), Net Banking, or Cards</strong>.</p>
+            <p>Add funds securely via <strong>ARRAI Secure Pay</strong> (UPI, Net Banking, or Cards). A <strong>5% adding fee</strong> applies on top-ups.</p>
             
             <div class="wallet-quick-chips">
               <button type="button" class="wallet-chip" data-quick-amount="100">+ ₹100</button>
@@ -197,15 +241,13 @@
             </div>
 
             <form id="topupForm" class="wallet-form">
-              <label>Amount to Add (₹)
+              <label>Wallet Credit Amount (₹)
                 <input id="topupAmount" name="amount" type="number" min="1" max="500000" step="1" value="500" required placeholder="500" />
               </label>
+              <small id="topupFeeNote" style="color:var(--sky); display:block; margin-bottom:8px;">Wallet Credit: ₹500 + 5% Adding Fee (₹25) = Total Payable: ₹525</small>
               <div style="display: flex; gap: 10px; margin-top: 6px;">
                 <button class="button primary" id="rzpTopupBtn" type="submit" style="flex: 1; justify-content: center;">
-                  <span aria-hidden="true">⚡</span> Add Funds Online <b>↗</b>
-                </button>
-                <button class="button" id="instantTopupBtn" type="button" title="Direct wallet balance credit">
-                  Direct Credit ＋
+                  <span aria-hidden="true">⚡</span> Add Money via ARRAI Pay <b>↗</b>
                 </button>
               </div>
             </form>

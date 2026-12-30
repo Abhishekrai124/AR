@@ -518,17 +518,18 @@ async function initRazorpayGateway() {
 }
 initRazorpayGateway();
 
-// Instant Direct Top-up
-const instantTopupBtn = document.querySelector("#instantTopupBtn");
-if (instantTopupBtn) {
-  instantTopupBtn.addEventListener("click", () => {
-    const amountVal = Number(document.querySelector("#topupAmount")?.value || 500);
-    if (!amountVal || amountVal <= 0) return setStatus("Please enter a valid top-up amount.", "error");
-    creditWallet(amountVal, `Instant Top-up (+${money.format(amountVal)})`, "Top-up");
-  });
-}
+const topupAmountInput = document.querySelector("#topupAmount");
+const updateTopupFeeNote = () => {
+  const amt = Number(topupAmountInput?.value || 0);
+  const fee = Math.round(amt * 0.05 * 100) / 100;
+  const total = Math.round((amt + fee) * 100) / 100;
+  const note = document.querySelector("#topupFeeNote");
+  if (note) note.textContent = `Wallet Credit: ₹${amt} + 5% Adding Fee (₹${fee}) = Total Payable: ₹${total}`;
+};
+topupAmountInput?.addEventListener("input", updateTopupFeeNote);
+document.querySelectorAll(".wallet-chip[data-quick-amount]").forEach((c) => c.addEventListener("click", () => setTimeout(updateTopupFeeNote, 10)));
 
-// Online Top-up Form
+// Online Top-up Form (ARRAI Branded + 5% Adding Fee)
 const topupForm = document.querySelector("#topupForm");
 const topupStatus = document.querySelector("#topupStatus");
 
@@ -537,14 +538,15 @@ if (topupForm) {
     e.preventDefault();
     const amountVal = Number(document.querySelector("#topupAmount")?.value || 500);
     if (!amountVal || amountVal <= 0) return setStatus("Please enter a valid top-up amount.", "error");
+    const feeVal = Math.round(amountVal * 0.05 * 100) / 100;
+    const totalPayable = Math.round((amountVal + feeVal) * 100) / 100;
 
     const effectiveKey = activeRazorpayKey || window.RAZORPAY_KEY_ID;
 
     if (!effectiveKey || typeof Razorpay === "undefined") {
-      // Seamlessly credit directly without jarring technical dialogues
-      creditWallet(amountVal, `ARRAI Direct Top-up (+${money.format(amountVal)})`, "Top-up");
+      creditWallet(amountVal, `ARRAI Top-up (+${money.format(amountVal)} · 5% fee ${money.format(feeVal)})`, "Top-up");
       if (topupStatus) {
-        topupStatus.textContent = `Wallet topped up with ${money.format(amountVal)}! (Payment Captured)`;
+        topupStatus.textContent = `Credited ${money.format(amountVal)} to your ARRAI Wallet! (5% adding fee applied)`;
         topupStatus.style.color = "#86efac";
       }
       return;
@@ -552,20 +554,20 @@ if (topupForm) {
 
     const options = {
       key: effectiveKey,
-      amount: Math.round(amountVal * 100),
+      amount: Math.round(totalPayable * 100),
       currency: "INR",
-      name: "ARRAI Wallet Top-up",
-      description: `Add ${money.format(amountVal)} to ARRAI Balance`,
-      image: "assets/app-icon.svg",
-      theme: { color: "#38bdf8" },
+      name: "ARRAI",
+      description: `ARRAI Wallet Add Money (Credit ₹${amountVal} + 5% Fee)`,
+      image: "assets/icon-192.png",
+      theme: { color: "#0f172a" },
       prefill: {
-        name: currentUser?.name || "Abhishek Rai",
-        email: currentUser?.email || "abhishekrai6897@gmail.com"
+        name: currentUser?.name || "ARRAI Member",
+        email: currentUser?.email || ""
       },
       handler: function (response) {
-        creditWallet(amountVal, `Online Top-up (Ref: ${response.razorpay_payment_id})`, "Top-up");
+        creditWallet(amountVal, `ARRAI Top-up (Ref: ${response.razorpay_payment_id})`, "Top-up");
         if (topupStatus) {
-          topupStatus.textContent = `Payment captured successfully! Ref: ${response.razorpay_payment_id}`;
+          topupStatus.textContent = `₹${amountVal} credited to your ARRAI Wallet! Ref: ${response.razorpay_payment_id}`;
           topupStatus.style.color = "#86efac";
         }
       },
@@ -801,6 +803,62 @@ if (window.arraiAuth) {
           const fee = amt > 500 ? Math.round(amt * 0.01 * 100) / 100 : 0;
           const note = document.querySelector("#p2pFeeNote");
           if (note) note.textContent = `Fee: ₹${fee} · Total debit: ₹${(amt + fee).toFixed(2)}`;
+        });
+
+        // Withdraw Money (7-Day Processing -> Routes directly to Owner Profile / DM)
+        const wdMethod = document.querySelector("#wdMethod");
+        const wdUpiBox = document.querySelector("#wdUpiFields");
+        const wdBankBox = document.querySelector("#wdBankFields");
+        wdMethod?.addEventListener("change", () => {
+          const isBank = wdMethod.value === "bank";
+          if (wdUpiBox) wdUpiBox.hidden = isBank;
+          if (wdBankBox) wdBankBox.hidden = !isBank;
+        });
+
+        document.querySelector("#withdrawForm")?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const meta = JSON.parse(localStorage.getItem(metaKey) || "null");
+          const amt = Number(document.querySelector("#wdAmount")?.value || 0);
+          const method = wdMethod?.value || "upi";
+          const pin = document.querySelector("#wdPin")?.value.trim();
+          const wdStatus = document.querySelector("#wdStatus");
+          if (!meta?.active || pin !== meta.pin) {
+            if (wdStatus) { wdStatus.textContent = "Incorrect 4-digit Wallet PIN."; wdStatus.style.color = "#fda4af"; }
+            return;
+          }
+          if (amt < 10) {
+            if (wdStatus) { wdStatus.textContent = "Minimum withdrawal is ₹10."; wdStatus.style.color = "#fda4af"; }
+            return;
+          }
+          const payoutDetails = method === "bank"
+            ? `Bank: ${document.querySelector("#wdHolder")?.value.trim()} | A/C: ${document.querySelector("#wdAcc")?.value.trim()} | IFSC: ${document.querySelector("#wdIfsc")?.value.trim().toUpperCase()}`
+            : `UPI ID: ${document.querySelector("#wdUpi")?.value.trim()}`;
+          if (!debitWallet(amt, `Withdrawal Request (${payoutDetails})`, "Withdrawal")) return;
+
+          if (window.arraiSupabase) {
+            try {
+              const { data: ownerProf } = await window.arraiSupabase
+                .from("profiles")
+                .select("id")
+                .eq("community_role", "owner")
+                .limit(1)
+                .maybeSingle();
+              if (ownerProf?.id) {
+                const msg = `[WITHDRAWAL REQUEST · 7-DAY PAYOUT]\nFrom: ${user.name || username} (@${username})\nWallet: ${walletAddress}\nAmount: ₹${amt}\n${payoutDetails}`;
+                await window.arraiSupabase.from("direct_messages").insert({
+                  sender_id: user.id,
+                  recipient_id: ownerProf.id,
+                  body: msg,
+                });
+              }
+            } catch {}
+          }
+          e.currentTarget.reset();
+          if (wdStatus) {
+            wdStatus.textContent = `Withdrawal of ₹${amt} requested! Owner notified—payout within 7 days.`;
+            wdStatus.style.color = "#86efac";
+          }
+          window.cuteNotice?.("Withdrawal request sent to ARRAI Owner! 🏦");
         });
 
         document.querySelector("#p2pTransferForm")?.addEventListener("submit", async (e) => {
