@@ -396,7 +396,7 @@ async function openAccountSettings() {
   $("#accountDialog").showModal();
 }
 
-$("#profileForm").addEventListener("submit", async (event) => {
+$("#profileForm")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const data = new FormData(event.currentTarget);
   const { error } = await db.from("profiles").insert({ id: user.sub, username: data.get("username").trim().toLowerCase(), display_name: data.get("displayName").trim(), phone_number: data.get("phoneNumber").trim(), date_of_birth: data.get("dateOfBirth"), gender: data.get("gender"), privacy: data.get("privacy"), bio: data.get("bio").trim() });
@@ -407,9 +407,9 @@ $("#profileForm").addEventListener("submit", async (event) => {
   }
 });
 
-$("#accountSettings").addEventListener("click", () => openAccountSettings().catch((error) => say(error.message, "error")));
-$("#closeAccount").addEventListener("click", () => $("#accountDialog").close());
-$("#accountForm").addEventListener("submit", async (event) => {
+$("#accountSettings")?.addEventListener("click", () => openAccountSettings().catch((error) => say(error.message, "error")));
+$("#closeAccount")?.addEventListener("click", () => $("#accountDialog").close());
+$("#accountForm")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const data = new FormData(event.currentTarget);
   const theme = data.get("theme");
@@ -422,7 +422,7 @@ $("#accountForm").addEventListener("submit", async (event) => {
   $("#accountDialog").close();
   say("Account settings saved. ✦", "success");
 });
-$("#deleteMyAccount").addEventListener("click", async () => {
+$("#deleteMyAccount")?.addEventListener("click", async () => {
   if (!(await window.cuteConfirm("Permanently delete your account and all community content? This cannot be undone.", { title: "Delete your account?", danger: true }))) return;
   if (!(await window.cuteConfirm("This is the last check. Your profile, posts and messages will be removed.", { title: "Final confirmation", danger: true }))) return;
   try {
@@ -435,7 +435,7 @@ $("#deleteMyAccount").addEventListener("click", async () => {
   } catch (error) { say(error.message, "error"); }
 });
 
-$("#avatarInput").addEventListener("change", async (event) => {
+$("#avatarInput")?.addEventListener("change", async (event) => {
   try {
     const avatarUrl = await uploadImage("avatars", event.target.files[0]);
     const { error } = await db.from("profiles").update({ avatar_url: avatarUrl }).eq("id", user.sub);
@@ -446,7 +446,7 @@ $("#avatarInput").addEventListener("change", async (event) => {
   } catch (error) { say(error.message, "error"); }
 });
 
-$("#themeSelect").addEventListener("change", async (event) => {
+$("#themeSelect")?.addEventListener("change", async (event) => {
   const theme = event.target.value;
   if (theme !== "midnight" && !profile.is_vip && !isOwner()) { event.target.value = profile.theme || "midnight"; return say("Exclusive themes are available with VIP membership.", "error"); }
   const { error } = await db.from("profiles").update({ theme }).eq("id", user.sub);
@@ -454,7 +454,7 @@ $("#themeSelect").addEventListener("change", async (event) => {
   profile.theme = theme; document.body.dataset.theme = theme; say("Your theme has been updated. ✦", "success");
 });
 
-$("#postForm").addEventListener("submit", async (event) => {
+$("#postForm")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   try {
     const form = event.currentTarget;
@@ -475,7 +475,7 @@ async function loadReels() {
   if (error) throw error;
   $("#reelFeed").innerHTML = data.map((reel) => `<article class="social-card reel"><video src="${reel.video_url}" controls playsinline preload="metadata"></video><p><button type="button" class="profile-link" data-profile="${reel.profiles.id}">${escapeHtml(reel.profiles.display_name)} ${badge(reel.profiles)}</button> @${escapeHtml(reel.profiles.username)}</p><p>${escapeHtml(reel.caption)}</p>${reel.author_id === user.sub ? `<button class="follow-button" type="button" data-delete-reel="${reel.id}">Delete reel</button>` : ""}</article>`).join("");
 }
-$("#reelForm").addEventListener("submit", async (event) => {
+$("#reelForm")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   try {
     const form = event.currentTarget;
@@ -487,7 +487,7 @@ $("#reelForm").addEventListener("submit", async (event) => {
     form.reset(); await loadReels(); say("Reel published. ✦", "success");
   } catch (error) { say(error.message, "error"); }
 });
-$("#reelFeed").addEventListener("click", async (event) => {
+$("#reelFeed")?.addEventListener("click", async (event) => {
   const profileButton = event.target.closest("[data-profile]"), remove = event.target.closest("[data-delete-reel]");
   try {
     if (profileButton) return openProfile(profileButton.dataset.profile);
@@ -495,7 +495,7 @@ $("#reelFeed").addEventListener("click", async (event) => {
   } catch (error) { say(error.message, "error"); }
 });
 
-$("#postFeed").addEventListener("click", async (event) => {
+$("#postFeed")?.addEventListener("click", async (event) => {
   const like = event.target.closest("[data-like]");
   const share = event.target.closest("[data-share]");
   const profileButton = event.target.closest("[data-profile]");
@@ -525,7 +525,7 @@ $("#postFeed").addEventListener("click", async (event) => {
   } catch (error) { if (error.name !== "AbortError") say(error.message, "error"); }
 });
 
-$("#postFeed").addEventListener("submit", async (event) => {
+$("#postFeed")?.addEventListener("submit", async (event) => {
   const form = event.target.closest("[data-comment-form]");
   if (!form) return;
   event.preventDefault();
@@ -538,8 +538,8 @@ $("#postFeed").addEventListener("submit", async (event) => {
   await loadPosts();
 });
 
-$("#peopleSearch").addEventListener("input", () => searchPeople($("#peopleSearch").value).catch((error) => say(error.message, "error")));
-$("#peopleResults").addEventListener("click", (event) => {
+$("#peopleSearch")?.addEventListener("input", () => searchPeople($("#peopleSearch").value).catch((error) => say(error.message, "error")));
+$("#peopleResults")?.addEventListener("click", (event) => {
   const follow = event.target.closest("[data-follow]");
   const message = event.target.closest("[data-message]");
   const profileButton = event.target.closest("[data-profile]");
@@ -548,7 +548,7 @@ $("#peopleResults").addEventListener("click", (event) => {
   if (profileButton) openProfile(profileButton.dataset.profile).catch((error) => say(error.message, "error"));
 });
 
-$("#messageForm").addEventListener("submit", async (event) => {
+$("#messageForm")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
   const input = form.elements.body;
@@ -576,21 +576,21 @@ voiceNoteButton.addEventListener("click", async () => {
     voiceRecorder.start(); voiceNoteButton.textContent = "■ Stop recording"; voiceNoteButton.classList.add("is-recording");
   } catch (error) { say(error.message || "Microphone permission is required.", "error"); }
 });
-$("#messageShortcuts").addEventListener("click", (event) => {
+$("#messageShortcuts")?.addEventListener("click", (event) => {
   if (event.target.matches("button")) {
     $("#messageForm").elements.body.value = event.target.textContent;
     $("#messageForm").elements.body.focus();
   }
 });
 
-$("#callButton").addEventListener("click", () => startCall(true));
+$("#callButton")?.addEventListener("click", () => startCall(true));
 $("#voiceCallButton")?.addEventListener("click", () => startCall(false));
-$("#acceptCall").addEventListener("click", acceptCall);
-$("#endCall").addEventListener("click", () => endCall());
-$("#closeCall").addEventListener("click", () => endCall());
-$("#logoutButton").addEventListener("click", () => window.logout());
-$("#closeProfile").addEventListener("click", () => $("#profileDialog").close());
-$("#profileDetails").addEventListener("click", (event) => {
+$("#acceptCall")?.addEventListener("click", acceptCall);
+$("#endCall")?.addEventListener("click", () => endCall());
+$("#closeCall")?.addEventListener("click", () => endCall());
+$("#logoutButton")?.addEventListener("click", () => window.logout());
+$("#closeProfile")?.addEventListener("click", () => $("#profileDialog").close());
+$("#profileDetails")?.addEventListener("click", (event) => {
   const message = event.target.closest("[data-message]");
   const person = event.target.closest("[data-profile]");
   if (message) { $("#profileDialog").close(); return openChat(message.dataset.message, message.dataset.name).catch((error) => say(error.message, "error")); }
