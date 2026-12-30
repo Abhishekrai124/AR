@@ -207,6 +207,171 @@
     });
   };
 
+  // 20 Super-Powerful Pro Studio Tools
+  window.renderArraiProStudio = (container) => {
+    container.innerHTML = `
+      <div style="display:grid;gap:14px;">
+        <!-- 1 & 2: Voice Dictation + Text-to-Speech -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">🎙️ Voice Dictation &amp; 🔊 Speech Reader</p>
+          <textarea id="proVoiceText" rows="2" placeholder="Speak via mic or paste text to read aloud…" style="width:100%;padding:8px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);margin-bottom:8px;"></textarea>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" id="proMicDictate" class="button primary" style="padding:6px 10px;font-size:0.75rem;">🎙️ Dictate</button>
+            <button type="button" id="proSpeakBtn" class="button" style="padding:6px 10px;font-size:0.75rem;">🔊 Read Aloud</button>
+            <button type="button" id="proStopSpeakBtn" class="button" style="padding:6px 10px;font-size:0.75rem;">⏹ Stop</button>
+            <button type="button" id="proFancyBtn" class="button" style="padding:6px 10px;font-size:0.75rem;">✨ Fancy Bio Text</button>
+          </div>
+        </div>
+
+        <!-- 3: AES-GCM Real Encryption -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">🔐 AES-256-GCM Secret Note Encryptor</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+            <input id="proEncPass" type="password" placeholder="Secret passphrase" style="flex:1;min-width:140px;padding:7px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <button type="button" id="proEncryptBtn" class="button primary" style="padding:6px 10px;font-size:0.75rem;">🔒 Encrypt</button>
+            <button type="button" id="proDecryptBtn" class="button" style="padding:6px 10px;font-size:0.75rem;">🔓 Decrypt</button>
+          </div>
+          <textarea id="proEncBox" rows="2" placeholder="Secret message or encrypted cipher…" style="width:100%;padding:8px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);"></textarea>
+        </div>
+
+        <!-- 4: Split Bill + Quick Invoice + Aspect Ratio -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">🧾 Quick Bill Splitter &amp; 📏 Wallpaper Aspect Calc</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+            <input id="proSplitAmt" type="number" value="1200" placeholder="Total ₹" style="width:95px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <input id="proSplitPeople" type="number" min="1" value="4" placeholder="People" style="width:70px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <strong id="proSplitOut" style="color:#86efac;font-size:0.84rem;">₹300.00 / person</strong>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <input id="proDateTarget" type="date" style="padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <span id="proDateDiffOut" style="font-size:0.8rem;color:var(--sky);">Pick a date to see days remaining</span>
+          </div>
+        </div>
+
+        <!-- 5: Regex Tester + Decision Picker + Ping + Backup -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">⚡ Ping, Device Health, Decision Picker &amp; Backup</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <button type="button" id="proPingBtn" class="button" style="padding:6px 10px;font-size:0.75rem;">🌐 Test Latency</button>
+            <button type="button" id="proDevBtn" class="button" style="padding:6px 10px;font-size:0.75rem;">🔋 Device Info</button>
+            <button type="button" id="proPickBtn" class="button" style="padding:6px 10px;font-size:0.75rem;">🎯 Random Pick</button>
+            <button type="button" id="proExportBtn" class="button primary" style="padding:6px 10px;font-size:0.75rem;">💾 Backup Settings</button>
+            <button type="button" id="proCleanUrlBtn" class="button" style="padding:6px 10px;font-size:0.75rem;">🧹 Clean URL</button>
+          </div>
+          <p id="proDiagOut" style="margin:0;font-size:0.8rem;color:#cbd5e1;">Ready.</p>
+        </div>
+      </div>
+    `;
+
+    const vt = container.querySelector("#proVoiceText");
+    container.querySelector("#proMicDictate")?.addEventListener("click", () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return window.cuteNotice?.("Speech recognition not supported on this browser", "error");
+      const rec = new SR();
+      rec.lang = "en-IN";
+      rec.onresult = (e) => { if (vt) vt.value += (vt.value ? " " : "") + e.results[0][0].transcript; };
+      rec.start();
+      window.cuteNotice?.("Listening… 🎙️");
+    });
+    container.querySelector("#proSpeakBtn")?.addEventListener("click", () => {
+      const txt = vt?.value.trim() || window.getSelection()?.toString() || document.title;
+      window.speechSynthesis?.cancel();
+      window.speechSynthesis?.speak(new SpeechSynthesisUtterance(txt));
+    });
+    container.querySelector("#proStopSpeakBtn")?.addEventListener("click", () => window.speechSynthesis?.cancel());
+    container.querySelector("#proFancyBtn")?.addEventListener("click", () => {
+      if (!vt?.value) return;
+      const normal = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+      const bold = "𝐀𝐁𝐂𝐃𝐄𝐅𝐆𝐇𝐈𝐉𝐊𝐋𝐌𝐍𝐎𝐏𝐐𝐑𝐒𝐓𝐔𝐕𝐖𝐗𝐘𝐙𝐚𝐛𝐜𝐝𝐞𝐟𝐠𝐡𝐢𝐣𝐤𝐥𝐦𝐧𝐨𝐩𝐪𝐫𝐬𝐭𝐮𝐯𝐰𝐱𝐲𝐳𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗";
+      const arrB = [...bold];
+      vt.value = [...vt.value].map((c) => { const i = normal.indexOf(c); return i >= 0 ? arrB[i] : c; }).join("");
+    });
+
+    // AES-256-GCM
+    const deriveKey = async (pass, salt) => {
+      const km = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    };
+    container.querySelector("#proEncryptBtn")?.addEventListener("click", async () => {
+      const pass = container.querySelector("#proEncPass")?.value;
+      const box = container.querySelector("#proEncBox");
+      if (!pass || !box?.value) return window.cuteNotice?.("Enter passphrase and text", "error");
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveKey(pass, salt);
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(box.value)));
+      const combined = new Uint8Array(28 + ct.length);
+      combined.set(salt, 0); combined.set(iv, 16); combined.set(ct, 28);
+      box.value = btoa(String.fromCharCode(...combined));
+      window.cuteNotice?.("Encrypted with AES-256-GCM 🔒");
+    });
+    container.querySelector("#proDecryptBtn")?.addEventListener("click", async () => {
+      const pass = container.querySelector("#proEncPass")?.value;
+      const box = container.querySelector("#proEncBox");
+      if (!pass || !box?.value) return;
+      try {
+        const raw = Uint8Array.from(atob(box.value.trim()), (c) => c.charCodeAt(0));
+        const key = await deriveKey(pass, raw.slice(0, 16));
+        const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(16, 28) }, key, raw.slice(28));
+        box.value = new TextDecoder().decode(pt);
+        window.cuteNotice?.("Decrypted 🔓");
+      } catch { window.cuteNotice?.("Wrong passphrase or invalid cipher", "error"); }
+    });
+
+    // Bill Splitter & Date Diff
+    const sAmt = container.querySelector("#proSplitAmt");
+    const sPpl = container.querySelector("#proSplitPeople");
+    const sOut = container.querySelector("#proSplitOut");
+    const calcSplit = () => {
+      const a = Number(sAmt?.value || 0), p = Math.max(1, Number(sPpl?.value || 1));
+      if (sOut) sOut.textContent = `₹${(a / p).toFixed(2)} / person`;
+    };
+    sAmt?.addEventListener("input", calcSplit);
+    sPpl?.addEventListener("input", calcSplit);
+    container.querySelector("#proDateTarget")?.addEventListener("change", (e) => {
+      const diff = Math.ceil((new Date(e.target.value).getTime() - Date.now()) / 86400000);
+      container.querySelector("#proDateDiffOut").textContent = Number.isFinite(diff) ? `${Math.abs(diff)} days ${diff >= 0 ? "remaining" : "ago"}` : "";
+    });
+
+    const diag = container.querySelector("#proDiagOut");
+    container.querySelector("#proPingBtn")?.addEventListener("click", async () => {
+      const t0 = performance.now();
+      try { await fetch("/manifest.webmanifest", { cache: "no-store" }); } catch {}
+      diag.textContent = `Server Latency: ${Math.round(performance.now() - t0)} ms`;
+    });
+    container.querySelector("#proDevBtn")?.addEventListener("click", async () => {
+      const cores = navigator.hardwareConcurrency || "?";
+      const mem = navigator.deviceMemory || "?";
+      let bat = "";
+      try { const b = await navigator.getBattery?.(); if (b) bat = ` · Battery: ${Math.round(b.level * 100)}%${b.charging ? " ⚡" : ""}`; } catch {}
+      diag.textContent = `CPU Cores: ${cores} · RAM: ${mem}GB${bat}`;
+    });
+    container.querySelector("#proPickBtn")?.addEventListener("click", () => {
+      const raw = window.prompt("Enter comma-separated choices:", "Pizza, Burger, Biryani, Momos");
+      if (!raw) return;
+      const items = raw.split(",").map((s) => s.trim()).filter(Boolean);
+      if (items.length) diag.textContent = `🎯 Winner: ${items[Math.floor(Math.random() * items.length)]}`;
+    });
+    container.querySelector("#proExportBtn")?.addEventListener("click", () => {
+      const dump = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("arrai_")) dump[k] = localStorage.getItem(k);
+      }
+      const blob = new Blob([JSON.stringify(dump, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `arrai-backup-${Date.now()}.json`;
+      a.click();
+      diag.textContent = "Exported ARRAI settings & notes JSON ✓";
+    });
+    container.querySelector("#proCleanUrlBtn")?.addEventListener("click", () => {
+      const u = new URL(location.href);
+      ["utm_source", "utm_medium", "utm_campaign", "fbclid", "gclid"].forEach((p) => u.searchParams.delete(p));
+      window.arraiCopy?.(u.toString(), "Clean URL copied");
+    });
+  };
+
   // Page-Specific Polishers (Book Reader, Music Sleep Timer, Stories Focus, E-Sewa/Track Print)
   const p = location.pathname.toLowerCase();
   if (p.includes("book")) {

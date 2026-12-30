@@ -156,6 +156,7 @@
           <button type="button" class="arrai-suite-tab" data-stab="appearance">🎨 Appearance &amp; A11y</button>
           <button type="button" class="arrai-suite-tab" data-stab="tools">🧮 Tools &amp; Notes</button>
           <button type="button" class="arrai-suite-tab" data-stab="mega">🚀 Mega Lab</button>
+          <button type="button" class="arrai-suite-tab" data-stab="pro">🔥 Pro Studio</button>
           <button type="button" class="arrai-suite-tab" data-stab="history">🕒 History &amp; System</button>
         </div>
         <div id="suiteTabBody"></div>
@@ -260,6 +261,9 @@
       } else if (tab === "mega") {
         if (window.renderArraiMegaTools) window.renderArraiMegaTools(body);
         else body.innerHTML = '<p style="color:var(--sky);">Loading Mega Lab tools…</p>';
+      } else if (tab === "pro") {
+        if (window.renderArraiProStudio) window.renderArraiProStudio(body);
+        else body.innerHTML = '<p style="color:var(--sky);">Loading Pro Studio…</p>';
       } else {
         const items = loadJson(HIST_KEY, []);
         const conn = navigator.connection?.effectiveType || "online";
