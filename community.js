@@ -1054,6 +1054,45 @@ if (moodBtn) {
     localStorage.setItem(MY_VIBE_KEY, next);
   });
 }
+
+// Quick Guess 1-10 Mini Game
+$("#mastiGuessBtn")?.addEventListener("click", () => {
+  const guess = Number(window.prompt("Guess a lucky number between 1 and 10:"));
+  if (!guess || guess < 1 || guess > 10) return;
+  const secret = 1 + Math.floor(Math.random() * 10);
+  lastMastiLine = guess === secret ? `🎯 Spot on! Both picked ${secret} — Legend! 👑` : `🎲 You guessed ${guess}, bot picked ${secret}!`;
+  if ($("#mastiOutput")) $("#mastiOutput").textContent = lastMastiLine;
+});
+
+// Late-Night Rain Ambient Synth (Web Audio API)
+let rainCtx = null, rainNode = null;
+$("#lofiToggleBtn")?.addEventListener("click", (e) => {
+  const btn = e.currentTarget;
+  if (rainNode) {
+    try { rainNode.stop(); rainCtx?.close(); } catch {}
+    rainNode = null; rainCtx = null;
+    btn.textContent = "▶ Play";
+    return;
+  }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return say("Audio synth not supported.", "error");
+  rainCtx = new AC();
+  const buf = rainCtx.createBuffer(1, rainCtx.sampleRate * 2, rainCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < data.length; i++) {
+    const w = Math.random() * 2 - 1;
+    data[i] = (last + 0.02 * w) / 1.02;
+    last = data[i];
+    data[i] *= 0.25;
+  }
+  rainNode = rainCtx.createBufferSource();
+  rainNode.buffer = buf;
+  rainNode.loop = true;
+  rainNode.connect(rainCtx.destination);
+  rainNode.start();
+  btn.textContent = "⏸ Stop";
+});
 $("#postVoiceBtn")?.addEventListener("click", () => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return say("Voice dictation is not supported in this browser.", "error");
