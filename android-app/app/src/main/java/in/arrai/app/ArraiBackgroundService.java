@@ -1,0 +1,255 @@
+package in.arrai.app;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.IBinder;
+
+import androidx.core.app.NotificationCompat;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.TimeZone;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+
+public class ArraiBackgroundService extends Service {
+    public static final String FG_CHANNEL_ID = "arrai_bg_service_v1";
+    public static final String MSG_CHANNEL_ID = "arrai_messages_v2";
+    public static final String CALL_CHANNEL_ID = "arrai_calls_v2";
+
+    private ScheduledExecutorService scheduler;
+    private String lastMsgIso;
+    private String lastCallIso;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        createChannels();
+        String nowIso = currentIsoUtc();
+        SharedPreferences prefs = getSharedPreferences("arrai_native_prefs", MODE_PRIVATE);
+        lastMsgIso = prefs.getString("lastMsgIso", nowIso);
+        lastCallIso = prefs.getString("lastCallIso", nowIso);
+
+        Notification fgNotif = new NotificationCompat.Builder(this, FG_CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_dialog_email)
+                .setContentTitle("ARRAI Connected")
+                .setContentText("Listening for real-time messages & calls")
+                .setPriority(NotificationCompat.PRIORITY_MIN)
+                .setSilent(true)
+                .build();
+        startForeground(1001, fgNotif);
+
+        scheduler = Executors.newSingleThreadScheduledExecutor();
+        scheduler.scheduleWithFixedDelay(this::pollSupabase, 3, 4, TimeUnit.SECONDS);
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        return START_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        if (scheduler != null) scheduler.shutdownNow();
+        super.onDestroy();
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    private String currentIsoUtc() {
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
+        sdf.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return sdf.format(new Date());
+    }
+
+    private void createChannels() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            if (nm == null) return;
+
+            NotificationChannel fg = new NotificationChannel(
+                    FG_CHANNEL_ID, "ARRAI Background Connection", NotificationManager.IMPORTANCE_MIN);
+            fg.setShowBadge(false);
+            nm.createNotificationChannel(fg);
+
+            NotificationChannel msg = new NotificationChannel(
+                    MSG_CHANNEL_ID, "ARRAI Messages & Alerts", NotificationManager.IMPORTANCE_HIGH);
+            msg.setDescription("WhatsApp-style message & wallet alerts on lock screen");
+            msg.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            msg.enableVibration(true);
+            msg.setVibrationPattern(new long[]{0, 250, 120, 250});
+            nm.createNotificationChannel(msg);
+
+            Uri ringUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+            NotificationChannel call = new NotificationChannel(
+                    CALL_CHANNEL_ID, "ARRAI Incoming Calls", NotificationManager.IMPORTANCE_HIGH);
+            call.setDescription("Full-screen incoming voice & video call alerts");
+            call.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            call.enableVibration(true);
+            call.setVibrationPattern(new long[]{0, 500, 300, 500, 300, 500});
+            call.setSound(ringUri, new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build());
+            nm.createNotificationChannel(call);
+        }
+    }
+
+    private void pollSupabase() {
+        try {
+            SharedPreferences prefs = getSharedPreferences("arrai_native_prefs", MODE_PRIVATE);
+            String userId = prefs.getString("userId", "");
+            String token = prefs.getString("accessToken", "");
+            String baseUrl = prefs.getString("supabaseUrl", "https://atphyjukjgnnbfbnizyx.supabase.co");
+            String anonKey = prefs.getString("anonKey", "sb_publishable_1mRpCP5-rupEHnhOV3aK1w_lhFwAo6l");
+            if (userId.isEmpty() || token.isEmpty()) return;
+
+            // 1. Check incoming Direct Messages
+            String msgUrl = baseUrl + "/rest/v1/direct_messages?recipient_id=eq." + URLEncoder.encode(userId, "UTF-8")
+                    + "&created_at=gt." + URLEncoder.encode(lastMsgIso, "UTF-8")
+                    + "&order=created_at.asc&limit=5";
+            JSONArray msgs = fetchJsonArray(msgUrl, anonKey, token);
+            if (msgs != null && msgs.length() > 0) {
+                for (int i = 0; i < msgs.length(); i++) {
+                    JSONObject m = msgs.getJSONObject(i);
+                    String createdAt = m.optString("created_at", "");
+                    if (!createdAt.isEmpty()) lastMsgIso = createdAt;
+                    String senderId = m.optString("sender_id", "");
+                    String body = m.optString("body", "New message");
+                    if (body.startsWith("[CALL_LOG]")) continue;
+                    String senderName = lookupSenderName(baseUrl, anonKey, token, senderId);
+                    fireMessageNotification(senderName, body, "https://arrai.in/dm?with=" + senderId, senderId.hashCode());
+                }
+                prefs.edit().putString("lastMsgIso", lastMsgIso).apply();
+            }
+
+            // 2. Check incoming Call Signals
+            String callUrl = baseUrl + "/rest/v1/call_signals?recipient_id=eq." + URLEncoder.encode(userId, "UTF-8")
+                    + "&type=eq.offer&created_at=gt." + URLEncoder.encode(lastCallIso, "UTF-8")
+                    + "&order=created_at.asc&limit=3";
+            JSONArray calls = fetchJsonArray(callUrl, anonKey, token);
+            if (calls != null && calls.length() > 0) {
+                for (int i = 0; i < calls.length(); i++) {
+                    JSONObject c = calls.getJSONObject(i);
+                    String createdAt = c.optString("created_at", "");
+                    if (!createdAt.isEmpty()) lastCallIso = createdAt;
+                    String senderId = c.optString("sender_id", "");
+                    String mode = c.optString("mode", "video");
+                    String senderName = lookupSenderName(baseUrl, anonKey, token, senderId);
+                    fireCallNotification(senderName, mode, "https://arrai.in/dm?with=" + senderId);
+                }
+                prefs.edit().putString("lastCallIso", lastCallIso).apply();
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private String lookupSenderName(String baseUrl, String anonKey, String token, String senderId) {
+        if (senderId == null || senderId.isEmpty()) return "ARRAI Member";
+        try {
+            String u = baseUrl + "/rest/v1/profiles?id=eq." + URLEncoder.encode(senderId, "UTF-8") + "&select=display_name,username&limit=1";
+            JSONArray arr = fetchJsonArray(u, anonKey, token);
+            if (arr != null && arr.length() > 0) {
+                JSONObject p = arr.getJSONObject(0);
+                String dn = p.optString("display_name", "");
+                String un = p.optString("username", "");
+                if (!dn.isEmpty()) return dn + (!un.isEmpty() ? " (@" + un + ")" : "");
+                if (!un.isEmpty()) return "@" + un;
+            }
+        } catch (Exception ignored) {}
+        return "ARRAI Member";
+    }
+
+    private JSONArray fetchJsonArray(String urlStr, String anonKey, String token) {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(urlStr).openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(8000);
+            conn.setRequestProperty("apikey", anonKey);
+            conn.setRequestProperty("Authorization", "Bearer " + token);
+            if (conn.getResponseCode() != 200) return null;
+            BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = br.readLine()) != null) sb.append(line);
+            br.close();
+            return new JSONArray(sb.toString());
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    private void fireMessageNotification(String title, String body, String targetUrl, int notifId) {
+        Intent openIntent = new Intent(this, MainActivity.class);
+        openIntent.putExtra("targetUrl", targetUrl);
+        openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+        PendingIntent pi = PendingIntent.getActivity(
+                this, notifId, openIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        NotificationCompat.Builder b = new NotificationCompat.Builder(this, MSG_CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_dialog_email)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setDefaults(NotificationCompat.DEFAULT_ALL)
+                .setAutoCancel(true)
+                .setContentIntent(pi);
+
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm != null) nm.notify(notifId, b.build());
+    }
+
+    private void fireCallNotification(String callerName, String mode, String targetUrl) {
+        Intent openIntent = new Intent(this, MainActivity.class);
+        openIntent.putExtra("targetUrl", targetUrl);
+        openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+        PendingIntent pi = PendingIntent.getActivity(
+                this, 9001, openIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        String callLabel = "audio".equalsIgnoreCase(mode) ? "Incoming Voice Call" : "Incoming Video Call";
+        NotificationCompat.Builder b = new NotificationCompat.Builder(this, CALL_CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.sym_call_incoming)
+                .setContentTitle(callerName)
+                .setContentText(callLabel + " · Tap to Answer")
+                .setCategory(NotificationCompat.CATEGORY_CALL)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setOngoing(true)
+                .setAutoCancel(true)
+                .setFullScreenIntent(pi, true)
+                .setContentIntent(pi)
+                .addAction(android.R.drawable.sym_action_call, "Answer", pi);
+
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm != null) nm.notify(9001, b.build());
+    }
+}

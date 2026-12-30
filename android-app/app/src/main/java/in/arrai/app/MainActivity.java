@@ -8,6 +8,7 @@ import android.app.PendingIntent;
 import android.app.WallpaperManager;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -75,6 +76,7 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         createNotificationChannel();
         requestRuntimePermissions();
+        startArraiService();
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -117,6 +119,13 @@ public class MainActivity extends AppCompatActivity {
                     }
                 }
                 return false;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                String syncJs = "(function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('sb-')===0&&k.indexOf('-auth-token')>0){var d=JSON.parse(localStorage.getItem(k)||'null');var s=d&&d.access_token?d:(d&&d.currentSession?d.currentSession:null);if(s&&s.access_token&&s.user&&s.user.id){window.ArraiNative&&window.ArraiNative.setSession(s.user.id,s.access_token,'https://atphyjukjgnnbfbnizyx.supabase.co','sb_publishable_1mRpCP5-rupEHnhOV3aK1w_lhFwAo6l');return;}}}}catch(e){}})();";
+                view.evaluateJavascript(syncJs, null);
             }
         });
 
@@ -207,6 +216,17 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void startArraiService() {
+        try {
+            Intent svc = new Intent(this, ArraiBackgroundService.class);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(svc);
+            } else {
+                startService(svc);
+            }
+        } catch (Exception ignored) {}
+    }
+
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
@@ -256,6 +276,26 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface
         public boolean isNativeApp() {
             return true;
+        }
+
+        @JavascriptInterface
+        public void setSession(String userId, String accessToken, String supabaseUrl, String anonKey) {
+            SharedPreferences prefs = getSharedPreferences("arrai_native_prefs", MODE_PRIVATE);
+            prefs.edit()
+                    .putString("userId", userId != null ? userId : "")
+                    .putString("accessToken", accessToken != null ? accessToken : "")
+                    .putString("supabaseUrl", (supabaseUrl != null && !supabaseUrl.isEmpty()) ? supabaseUrl : "https://atphyjukjgnnbfbnizyx.supabase.co")
+                    .putString("anonKey", (anonKey != null && !anonKey.isEmpty()) ? anonKey : "sb_publishable_1mRpCP5-rupEHnhOV3aK1w_lhFwAo6l")
+                    .apply();
+            startArraiService();
+        }
+
+        @JavascriptInterface
+        public void clearSession() {
+            getSharedPreferences("arrai_native_prefs", MODE_PRIVATE).edit()
+                    .remove("userId")
+                    .remove("accessToken")
+                    .apply();
         }
 
         @JavascriptInterface
@@ -320,12 +360,15 @@ public class MainActivity extends AppCompatActivity {
                     openIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-            NotificationCompat.Builder builder = new NotificationCompat.Builder(MainActivity.this, CHANNEL_ID)
-                    .setSmallIcon(android.R.drawable.ic_dialog_info)
+            NotificationCompat.Builder builder = new NotificationCompat.Builder(MainActivity.this, ArraiBackgroundService.MSG_CHANNEL_ID)
+                    .setSmallIcon(android.R.drawable.ic_dialog_email)
                     .setContentTitle(title != null ? title : "ARRAI")
                     .setContentText(body != null ? body : "")
+                    .setStyle(new NotificationCompat.BigTextStyle().bigText(body != null ? body : ""))
+                    .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                     .setPriority(NotificationCompat.PRIORITY_MAX)
                     .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                    .setDefaults(NotificationCompat.DEFAULT_ALL)
                     .setAutoCancel(true)
                     .setContentIntent(pi);
 

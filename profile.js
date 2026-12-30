@@ -74,8 +74,33 @@ async function fetchUserWalletPreview(card) {
     });
     if (!res.ok) return;
     const data = await res.json();
-    const balance = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format((Number(data.balanceMinor) || 0) / 100);
-    walletBox.innerHTML = `<strong>${balance}</strong> <small style="color:var(--muted);">Universal ARRAI Balance</small>`;
+    const balMinor = Number(data.balanceMinor) || 0;
+    const balance = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(balMinor / 100);
+    const hide = localStorage.getItem("arrai_wallet_hide") === "1";
+    const meta = (() => { try { return JSON.parse(localStorage.getItem(`arrai_wallet_meta_${session.user.id}`) || "null"); } catch { return null; } })();
+    const addr = meta?.address || `${session.user.email?.split("@")[0] || "member"}@arrai`;
+    walletBox.style.cssText = "margin-top:12px; padding:12px 14px; border-radius:14px; border:1px solid rgba(56,189,248,0.35); background:rgba(15,23,42,0.7); display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;";
+    walletBox.innerHTML = `
+      <div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <strong id="profWalletBal" style="font-size:1.1rem;color:#86efac;">${hide ? "₹•••" : balance}</strong>
+          <button type="button" id="profWalletEye" class="header-wallet-eye" title="Hide / Show Balance">👁️</button>
+        </div>
+        <small style="color:var(--sky);">${profileEscape(addr)}</small>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <a href="/payment#add" class="button primary" style="padding:5px 10px;font-size:0.74rem;">💳 Restock</a>
+        <a href="/payment#send" class="button" style="padding:5px 10px;font-size:0.74rem;">💸 Send</a>
+        <a href="/payment#withdraw" class="button" style="padding:5px 10px;font-size:0.74rem;">🏦 Withdraw</a>
+      </div>
+    `;
+    walletBox.querySelector("#profWalletEye")?.addEventListener("click", () => {
+      const next = localStorage.getItem("arrai_wallet_hide") !== "1";
+      localStorage.setItem("arrai_wallet_hide", next ? "1" : "0");
+      const el = walletBox.querySelector("#profWalletBal");
+      if (el) el.textContent = next ? "₹•••" : balance;
+      window.arraiRefreshHeaderWallet?.();
+    });
   } catch {}
 }
 
