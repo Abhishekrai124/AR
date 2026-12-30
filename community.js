@@ -1024,6 +1024,36 @@ $("#storiesStrip")?.addEventListener("click", (e) => {
   const st = activeStories[Number(btn.dataset.viewStory)];
   if (st) window.cuteNotice?.(`${st.name}: "${st.text}"`, "info");
 });
+
+// Coin Toss & RPS vs ARRAI Bot
+$("#mastiCoinBtn")?.addEventListener("click", () => {
+  const side = Math.random() < 0.5 ? "👑 Heads (Chit)" : "⚡ Tails (Pat)";
+  lastMastiLine = `🪙 Coin Toss: ${side}!`;
+  if ($("#mastiOutput")) $("#mastiOutput").textContent = lastMastiLine;
+});
+$("#mastiRpsBtn")?.addEventListener("click", () => {
+  const moves = ["✊ Rock", "✋ Paper", "✌️ Scissors"];
+  const you = Math.floor(Math.random() * 3), bot = Math.floor(Math.random() * 3);
+  const res = you === bot ? "🤝 Draw!" : (you - bot + 3) % 3 === 1 ? "🏆 You Win!" : "🤖 ARRAI Bot Wins!";
+  lastMastiLine = `${moves[you]} vs ${moves[bot]} — ${res}`;
+  if ($("#mastiOutput")) $("#mastiOutput").textContent = lastMastiLine;
+});
+
+// Personal Profile Vibe Badge Switcher
+const MY_VIBE_KEY = "arrai_my_vibe_v1";
+const VIBES_LIST = ["✨ Vibing", "💻 Coding", "☕ Chai Time", "🎮 Gaming", "🎧 Music Mode", "🔥 Hustling"];
+const moodBtn = $("#myMoodStatusBtn");
+if (moodBtn) {
+  const savedVibe = localStorage.getItem(MY_VIBE_KEY);
+  if (savedVibe) moodBtn.textContent = savedVibe;
+  moodBtn.addEventListener("click", () => {
+    const cur = moodBtn.textContent;
+    const idx = VIBES_LIST.indexOf(cur);
+    const next = VIBES_LIST[(idx + 1) % VIBES_LIST.length];
+    moodBtn.textContent = next;
+    localStorage.setItem(MY_VIBE_KEY, next);
+  });
+}
 $("#postVoiceBtn")?.addEventListener("click", () => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return say("Voice dictation is not supported in this browser.", "error");
