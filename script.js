@@ -1154,24 +1154,26 @@ const showSiteNotification = async (title, body, url, tag) => {
   } catch {}
 };
 
-window.arraiShowLiveAlert = ({ title, body, actionText = "Open ↗", url = "", isCall = false }) => {
+window.arraiShowLiveAlert = ({ title, username = "", avatarUrl = "/assets/icon-192.png", body, actionText = "Open ↗", url = "", isCall = false, senderId = "", onDecline = null }) => {
   const existing = document.querySelector(".arrai-live-alert");
   if (existing) existing.remove();
+  const esc = (s) => { const d = document.createElement("div"); d.textContent = s || ""; return d.innerHTML; };
   const box = document.createElement("aside");
   box.className = `notif-popup show arrai-live-alert${isCall ? " is-call" : ""}`;
   box.setAttribute("role", "status");
   box.innerHTML = `
     <button type="button" class="install-popup-close" aria-label="Dismiss">×</button>
     <div class="install-popup-head">
-      <img src="/assets/icon-192.png" alt="" width="36" height="36" />
-      <div>
-        <strong>${title}</strong>
-        <p>${body}</p>
+      <img src="${esc(avatarUrl || "/assets/icon-192.png")}" alt="" width="40" height="40" style="border-radius:50%; object-fit:cover; border:1.5px solid var(--sky);" />
+      <div style="min-width:0;">
+        <strong>${esc(title)} ${username ? `<small style="color:var(--sky);font-weight:600;">@${esc(username)}</small>` : ""}</strong>
+        <p style="margin:3px 0 0; word-break:break-word;">${esc(body)}</p>
       </div>
     </div>
+    ${!isCall && senderId ? `<form class="arrai-live-alert-reply"><input type="text" maxlength="500" placeholder="Reply instantly…" /><button type="submit" class="button primary">Send ↗</button></form>` : ""}
     <div class="install-popup-actions">
-      <button type="button" class="button arrai-alert-dismiss">Dismiss</button>
-      ${url ? `<a class="button primary" href="${url}">${actionText}</a>` : ""}
+      <button type="button" class="button arrai-alert-dismiss">${isCall ? "✕ Decline" : "Dismiss"}</button>
+      ${url ? `<a class="button primary" href="${url}">${isCall ? "📞 Answer ↗" : actionText}</a>` : ""}
     </div>`;
   document.body.append(box);
   const close = () => {
@@ -1180,8 +1182,36 @@ window.arraiShowLiveAlert = ({ title, body, actionText = "Open ↗", url = "", i
     setTimeout(() => box.remove(), 220);
   };
   box.querySelector(".install-popup-close")?.addEventListener("click", close);
-  box.querySelector(".arrai-alert-dismiss")?.addEventListener("click", close);
-  setTimeout(close, isCall ? 25000 : 7500);
+  box.querySelector(".arrai-alert-dismiss")?.addEventListener("click", () => {
+    if (isCall && onDecline) onDecline();
+    close();
+  });
+  const replyForm = box.querySelector(".arrai-live-alert-reply");
+  replyForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const inp = replyForm.querySelector("input");
+    const txt = inp?.value.trim();
+    if (!txt || !senderId || !window.arraiSupabase) return;
+    const btn = replyForm.querySelector("button");
+    btn.disabled = true;
+    btn.textContent = "…";
+    try {
+      const auth = await window.arraiAuth;
+      if (auth?.user?.id) {
+        await window.arraiSupabase.from("direct_messages").insert({
+          sender_id: auth.user.id,
+          recipient_id: senderId,
+          body: txt,
+        });
+        window.cuteNotice?.("Reply sent ✨");
+        close();
+      }
+    } catch {
+      btn.disabled = false;
+      btn.textContent = "Send ↗";
+    }
+  });
+  setTimeout(close, isCall ? 30000 : 12000);
 };
 
 const closeNotifPopup = (popup, persistDismiss = true) => {
@@ -1316,45 +1346,80 @@ if (["dm", "browser", "community", "track", "client-cases", "esewa"].includes(pa
 }
 window.arraiAuth?.then(({ isAuthenticated, user }) => {
   if (!isAuthenticated || !user?.id || !window.arraiSupabase) return;
+  const seenGlobalSignals = new Set();
+  const handleGlobalCallSignal = async (sig) => {
+    if (!sig || pageSlug === "dm" || sig.recipient_id !== user.id) return;
+    const key = `${sig.call_id}:${sig.kind}`;
+    if (sig.kind === "offer") {
+      if (seenGlobalSignals.has(key)) return;
+      seenGlobalSignals.add(key);
+      let caller = sig.payload?.callerName || "Dreamer";
+      let username = "";
+      let avatarUrl = "";
+      try {
+        const { data: p } = await window.arraiSupabase.from("profiles").select("display_name,username,avatar_url").eq("id", sig.sender_id).maybeSingle();
+        if (p) {
+          caller = p.display_name || caller;
+          username = p.username || "";
+          avatarUrl = p.avatar_url || "";
+        }
+      } catch {}
+      const callType = sig.payload?.withVideo ? "Video" : "Voice";
+      const callUrl = `/dm.html?with=${encodeURIComponent(sig.sender_id)}&answer=${encodeURIComponent(sig.call_id)}`;
+      window.arraiPlayTone?.("call");
+      window.arraiShowLiveAlert?.({
+        title: `${caller}`,
+        username,
+        avatarUrl,
+        body: `Incoming ${callType} Call · Tap Answer to pick up`,
+        url: callUrl,
+        isCall: true,
+        onDecline: () => {
+          window.arraiSupabase.from("call_signals").insert({ call_id: sig.call_id, sender_id: user.id, recipient_id: sig.sender_id, kind: "hangup", payload: {} }).catch(() => {});
+        },
+      });
+      showSiteNotification(`Incoming ${callType} Call`, `${caller} is calling you on ARRAI.in`, callUrl, `call-${sig.call_id}`).catch(() => {});
+    } else if (sig.kind === "hangup") {
+      window.arraiStopTone?.();
+      document.querySelector(".arrai-live-alert.is-call")?.remove();
+    }
+  };
+
   const subscribeGlobalRealtime = () => {
     const channel = window.arraiSupabase.channel(`site-notifications:${user.id}:${crypto.randomUUID()}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages", filter: `recipient_id=eq.${user.id}` }, (event) => {
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages", filter: `recipient_id=eq.${user.id}` }, async (event) => {
         const message = event.new;
-        if (!message || message.sender_id === user.id) return;
+        if (!message || message.sender_id === user.id || String(message.body || "").startsWith("[CALL_LOG]")) return;
         const dmUrl = `/dm.html?with=${encodeURIComponent(message.sender_id)}`;
         const activeWith = new URLSearchParams(location.search).get("with");
         const inActiveThread = pageSlug === "dm" && activeWith === message.sender_id && !document.hidden;
         if (!inActiveThread) {
+          let senderName = "Dreamy Message";
+          let senderUser = "";
+          let senderAvatar = "";
+          try {
+            const { data: sp } = await window.arraiSupabase.from("profiles").select("display_name,username,avatar_url").eq("id", message.sender_id).maybeSingle();
+            if (sp) {
+              senderName = sp.display_name || senderName;
+              senderUser = sp.username || "";
+              senderAvatar = sp.avatar_url || "";
+            }
+          } catch {}
           window.arraiPlayTone?.("message");
           window.arraiShowLiveAlert?.({
-            title: "New Direct Message",
-            body: (message.body || "Sent you a media message").slice(0, 90),
-            actionText: "Reply ↗",
+            title: senderName,
+            username: senderUser,
+            avatarUrl: senderAvatar,
+            body: (message.body || "Sent you a media attachment").slice(0, 140),
+            actionText: "Open Chat ↗",
             url: dmUrl,
+            senderId: message.sender_id,
           });
         }
-        showSiteNotification("New ARRAI.in message", (message.body || "You have a new private message.").slice(0, 120), dmUrl, `message-${message.id}`).catch(() => {});
+        showSiteNotification("New Dreamy Message", (message.body || "You have a new private message.").slice(0, 120), dmUrl, `message-${message.id}`).catch(() => {});
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "call_signals", filter: `recipient_id=eq.${user.id}` }, (event) => {
-        const sig = event.new;
-        if (!sig || pageSlug === "dm") return;
-        if (sig.kind === "offer") {
-          const caller = sig.payload?.callerName || "ARRAI Member";
-          const callType = sig.payload?.withVideo ? "Video" : "Voice";
-          const callUrl = `/dm.html?with=${encodeURIComponent(sig.sender_id)}&answer=${encodeURIComponent(sig.call_id)}`;
-          window.arraiPlayTone?.("call");
-          window.arraiShowLiveAlert?.({
-            title: `Incoming ${callType} Call`,
-            body: `${caller} is calling you now`,
-            actionText: "Answer ↗",
-            url: callUrl,
-            isCall: true,
-          });
-          showSiteNotification(`Incoming ${callType} Call`, `${caller} is calling you on ARRAI.in`, callUrl, `call-${sig.call_id}`).catch(() => {});
-        } else if (sig.kind === "hangup") {
-          window.arraiStopTone?.();
-          document.querySelector(".arrai-live-alert.is-call")?.remove();
-        }
+        handleGlobalCallSignal(event.new);
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "posts" }, async (event) => {
         if (event.new.author_id === user.id) return;
@@ -1364,6 +1429,12 @@ window.arraiAuth?.then(({ isAuthenticated, user }) => {
         showSiteNotification("New community post", "A member shared a new update.", "/community.html", `post-${event.new.id}`).catch(() => {});
       })
       .subscribe((status) => { if (status === "CHANNEL_ERROR") console.error("Site notification updates could not connect."); });
+
+    window.arraiSupabase.channel(`arrai-instant-call:${user.id}`)
+      .on("broadcast", { event: "signal" }, ({ payload }) => {
+        if (payload) handleGlobalCallSignal(payload);
+      })
+      .subscribe();
     return channel;
   };
   let channel = subscribeGlobalRealtime();
