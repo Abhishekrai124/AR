@@ -1122,6 +1122,42 @@ $("#noteToPostBtn")?.addEventListener("click", () => {
     ta.focus();
   }
 });
+
+// Feed Text Size Comfort Toggle
+let largeFeedText = false;
+$("#feedTextSizeBtn")?.addEventListener("click", (e) => {
+  largeFeedText = !largeFeedText;
+  const feed = $("#postFeed");
+  if (feed) feed.style.fontSize = largeFeedText ? "1.08rem" : "";
+  e.currentTarget.textContent = largeFeedText ? "Aa+" : "Aa";
+});
+
+// Reflex Speed Test in Masti & Fun Zone
+let reflexState = "idle", reflexStart = 0, reflexTimer = null;
+$("#mastiReflexBtn")?.addEventListener("click", (e) => {
+  const btn = e.currentTarget;
+  if (reflexState === "idle") {
+    reflexState = "waiting";
+    btn.textContent = "⏳ Wait…";
+    if ($("#mastiOutput")) $("#mastiOutput").textContent = "Wait for GREEN… then tap again!";
+    reflexTimer = setTimeout(() => {
+      reflexState = "ready";
+      reflexStart = performance.now();
+      btn.textContent = "🟢 TAP NOW!";
+    }, 1200 + Math.random() * 2000);
+  } else if (reflexState === "waiting") {
+    clearTimeout(reflexTimer);
+    reflexState = "idle";
+    btn.textContent = "⚡ Reflex Test";
+    if ($("#mastiOutput")) $("#mastiOutput").textContent = "😅 Too early! Wait for green next time.";
+  } else if (reflexState === "ready") {
+    const ms = Math.round(performance.now() - reflexStart);
+    reflexState = "idle";
+    btn.textContent = "⚡ Reflex Test";
+    lastMastiLine = `⚡ My Reflex Speed: ${ms}ms ${ms < 260 ? "— Pro Gamer! 🔥" : "— Solid! 🎯"}`;
+    if ($("#mastiOutput")) $("#mastiOutput").textContent = lastMastiLine;
+  }
+});
 $("#postVoiceBtn")?.addEventListener("click", () => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return say("Voice dictation is not supported in this browser.", "error");
