@@ -913,11 +913,81 @@ async function setupWalletFlow(user) {
         return;
       }
       syncRechargeLinks();
-      if (rcStatus) { rcStatus.textContent = `Opening UPI app for ₹${amt} (${rcOperator?.value} · ${num})…`; rcStatus.style.color = "var(--sky)"; }
+      const appName = link.textContent?.replace(/[↗]/g, "").trim() || "UPI";
+      const desc = `${rcType?.value || "Recharge"} (${rcOperator?.value || ""}) · ${num} · via ${appName}`;
+      ledger.transactions.unshift({
+        id: `rc-upi-${Date.now()}`,
+        type: "expense",
+        amount_minor: Math.round(amt * 100),
+        category: "Recharge",
+        description: desc,
+        created_at: new Date().toISOString(),
+      });
+      saveLocalWallet();
+      renderLedger();
+      postWalletEntryToServer("expense", amt, "Recharge", desc);
+      if (rcStatus) { rcStatus.textContent = `Opening ${appName} for ₹${amt} (${rcOperator?.value} · ${num}) — logged in history ✓`; rcStatus.style.color = "var(--sky)"; }
       notifyOwnerFinancialDM(
-        `[ARRAI RECHARGE · UPI INTENT]\nUser: ${user?.name || username} (@${username})\nService: ${rcType?.value} · ${rcOperator?.value}\nNumber: ${num}\nAmount: ₹${amt} via ${link.textContent?.trim()}`
+        `[ARRAI RECHARGE · UPI INTENT]\nUser: ${user?.name || username} (@${username})\nService: ${rcType?.value} · ${rcOperator?.value}\nNumber: ${num}\nAmount: ₹${amt} via ${appName}`
       );
     });
+  });
+
+  document.querySelector("#rcRazorpayBtn")?.addEventListener("click", () => {
+    const num = (rcNumber?.value || "").trim();
+    const amt = Number(rcAmount?.value || 0);
+    if (num.length < 8 || amt < 10) {
+      if (rcStatus) { rcStatus.textContent = "Enter a valid number and amount (min ₹10) first."; rcStatus.style.color = "#fda4af"; }
+      return;
+    }
+    const effectiveKey = activeRazorpayKey || window.RAZORPAY_KEY_ID;
+    if (!effectiveKey || typeof Razorpay === "undefined") {
+      if (rcStatus) { rcStatus.textContent = "Razorpay gateway is loading or unavailable. Try Google Pay / UPI or Wallet."; rcStatus.style.color = "#fda4af"; }
+      return;
+    }
+    const meta = (() => { try { return JSON.parse(localStorage.getItem(metaKey) || "null"); } catch { return null; } })();
+    const svcLabel = `${rcType?.value || "Recharge"} (${rcOperator?.value || ""}) · ${num}`;
+    const rzp = new Razorpay({
+      key: effectiveKey,
+      amount: Math.round(amt * 100),
+      currency: "INR",
+      name: "ARRAI",
+      description: svcLabel,
+      image: "assets/icon-192.png",
+      theme: { color: "#0f172a" },
+      prefill: {
+        name: user?.name || "ARRAI Member",
+        email: meta?.email || user?.email || "",
+        contact: meta?.phone || num,
+      },
+      handler: async function (response) {
+        const desc = `${svcLabel} · Razorpay Ref: ${response.razorpay_payment_id}`;
+        ledger.transactions.unshift({
+          id: `rc-rzp-${Date.now()}`,
+          type: "expense",
+          amount_minor: Math.round(amt * 100),
+          category: "Recharge",
+          description: desc,
+          created_at: new Date().toISOString(),
+        });
+        saveLocalWallet();
+        renderLedger();
+        await postWalletEntryToServer("expense", amt, "Recharge", desc);
+        await notifyOwnerFinancialDM(
+          `[ARRAI RECHARGE · RAZORPAY PAID]\nUser: ${user?.name || username} (@${username})\nService: ${svcLabel}\nAmount: ₹${amt}\nRef: ${response.razorpay_payment_id}`
+        );
+        if (rcStatus) { rcStatus.textContent = `Paid ₹${amt} via Razorpay for ${num} ✓ (Ref: ${response.razorpay_payment_id})`; rcStatus.style.color = "#86efac"; }
+        window.cuteNotice?.(`Recharge ₹${amt} paid via Razorpay! 📱`);
+      },
+      modal: {
+        ondismiss: function () {
+          if (rcStatus) { rcStatus.textContent = "Razorpay recharge window closed."; rcStatus.style.color = "#94a3b8"; }
+        },
+      },
+    });
+    try { rzp.open(); } catch {
+      if (rcStatus) { rcStatus.textContent = "Could not open Razorpay checkout."; rcStatus.style.color = "#fda4af"; }
+    }
   });
 
   document.querySelector("#rechargeForm")?.addEventListener("submit", async (e) => {
