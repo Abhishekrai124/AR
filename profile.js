@@ -4,13 +4,27 @@ const profileEscape = (v) => { const e = document.createElement("div"); e.textCo
 const profileAvatar = (p) => p?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(p?.display_name || "AR")}&background=38bdf8&color=0f172a&bold=true`;
 
 const SOCIAL_PLATFORMS = [
-  { key: "whatsapp", label: "WhatsApp", placeholder: "https://wa.me/91...", icon: "💬" },
-  { key: "instagram", label: "Instagram", placeholder: "https://instagram.com/username", icon: "📷" },
-  { key: "facebook", label: "Facebook", placeholder: "https://facebook.com/username", icon: "💙" },
-  { key: "snapchat", label: "Snapchat", placeholder: "https://snapchat.com/add/username", icon: "👻" },
-  { key: "x", label: "X / Twitter", placeholder: "https://x.com/username", icon: "𝕏" },
-  { key: "youtube", label: "YouTube", placeholder: "https://youtube.com/@handle", icon: "▶" },
+  { key: "whatsapp", label: "WhatsApp", placeholder: "9876543210 or wa.me/...", icon: "💬", base: "https://wa.me/" },
+  { key: "instagram", label: "Instagram", placeholder: "username (auto-links)", icon: "📷", base: "https://instagram.com/" },
+  { key: "facebook", label: "Facebook", placeholder: "username (auto-links)", icon: "💙", base: "https://facebook.com/" },
+  { key: "snapchat", label: "Snapchat", placeholder: "username (auto-links)", icon: "👻", base: "https://snapchat.com/add/" },
+  { key: "x", label: "X / Twitter", placeholder: "username (auto-links)", icon: "𝕏", base: "https://x.com/" },
+  { key: "youtube", label: "YouTube", placeholder: "@handle (auto-links)", icon: "▶", base: "https://youtube.com/" },
 ];
+
+const normalizeSocialLink = (key, raw) => {
+  const val = String(raw || "").trim();
+  if (!val) return "";
+  if (/^https?:\/\//i.test(val)) return val;
+  const clean = val.replace(/^@/, "");
+  if (key === "whatsapp") {
+    const digits = clean.replace(/[^\d]/g, "");
+    return digits ? `https://wa.me/${digits.length === 10 ? "91" + digits : digits}` : `https://${clean}`;
+  }
+  const plat = SOCIAL_PLATFORMS.find((p) => p.key === key);
+  if (key === "youtube") return `https://youtube.com/@${clean}`;
+  return plat?.base ? `${plat.base}${encodeURIComponent(clean)}` : `https://${clean}`;
+};
 
 async function initProfileSearch() {
   const form = profilePage$("#profileSearchForm");
@@ -112,37 +126,46 @@ async function loadProfilePage() {
 
   const socialPills = showSocials
     ? SOCIAL_PLATFORMS.filter((p) => socials[p.key]).map((p) => {
-        const href = String(socials[p.key]).trim();
-        const safeHref = /^https?:\/\//i.test(href) ? href : `https://${href}`;
-        return `<a class="button" href="${profileEscape(safeHref)}" target="_blank" rel="noreferrer" style="padding:7px 12px; font-size:0.78rem;">${p.icon} ${p.label}</a>`;
+        const safeHref = normalizeSocialLink(p.key, socials[p.key]);
+        return `<a class="button" href="${profileEscape(safeHref)}" target="_blank" rel="noreferrer" style="padding:7px 12px; font-size:0.78rem;">${p.icon} ${p.label} ↗</a>`;
       }).join("")
     : "";
+
+  const extraBio = [
+    socials.nickname ? `aka "${socials.nickname}"` : "",
+    socials.profession || "",
+    socials.position || "",
+    socials.address || "",
+  ].filter(Boolean).join(" · ");
 
   const arraiId = `AR-${String(person.id || targetId).replace(/-/g, "").slice(0, 4).toUpperCase()}-${String(person.id || targetId).replace(/-/g, "").slice(4, 8).toUpperCase()}`;
   const tick = (person.blue_tick || person.gold_tick || person.is_vip || person.community_role === "owner") ? '<span class="verified blue" title="Verified">✓</span>' : "";
   const card = profilePage$("#profilePage");
   card.innerHTML = `
-    <section class="profile-page-hero">
+    <section class="profile-page-hero cinematic-profile-hero">
       <img id="profileAvatarImg" src="${profileAvatar(person)}" alt="${profileEscape(person.display_name)}" />
       <div style="flex:1; min-width:0;">
         <p class="eyebrow">${isOwnerAccount ? "✦ Platform Owner" : person.is_vip ? "✦ VIP Member" : "ARRAI Member"} · ${person.privacy === "private" ? "🔒 Private" : "🌐 Public"}</p>
         <h1>${profileEscape(person.display_name)} ${tick}</h1>
         <p class="profile-handle">@${profileEscape(person.username)} · <span style="color:#fde68a; font-family:'DM Mono',monospace;">${arraiId}</span></p>
+        ${extraBio ? `<p style="font-size:0.8rem; color:#bae6fd; margin:4px 0 8px;">${profileEscape(extraBio)}</p>` : ""}
         ${showBio ? `<p class="profile-bio">${profileEscape(person.bio || "Building and sharing on arrai.in.")}</p>` : ""}
         <div class="profile-stats">
           <span><b>${posts?.length || 0}</b> posts</span>
-          <span><b>${followers || 0}</b> followers</span>
-          <span><b>${following || 0}</b> following</span>
+          <button type="button" class="text-button" id="openFollowersBtn" style="padding:4px 10px;"><b>${followers || 0}</b> followers</button>
+          <button type="button" class="text-button" id="openFollowingBtn" style="padding:4px 10px;"><b>${following || 0}</b> following</button>
         </div>
         ${socialPills ? `<div style="display:flex; flex-wrap:wrap; gap:8px; margin:12px 0;">${socialPills}</div>` : ""}
         <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:12px;">
           ${isOwnProfile
-            ? `<button type="button" class="button primary" id="toggleEditProfile">✏️ Edit Profile &amp; Instagram/Socials</button>
+            ? `<button type="button" class="button primary" id="toggleEditProfile">✏️ Edit Profile &amp; Socials</button>
                <button type="button" class="button" id="profileChangePhotoBtn">📷 Change Photo</button>
                <input type="file" id="profilePhotoFileInput" accept="image/*" hidden />
-               <a class="button" href="payments.html">💳 Open Wallet</a>
+               <button type="button" class="button" id="copyProfileUrlBtn">🔗 Copy arrai.in/${profileEscape(person.username)}</button>
+               <a class="button" href="payments.html">💳 Wallet</a>
                <button type="button" class="button" id="profileLogoutBtn" style="border-color:rgba(244,63,94,0.45); color:#fda4af;">🚪 Sign Out</button>`
-            : `<a class="button primary" href="/dm.html?with=${encodeURIComponent(targetId)}">Message <b>↗</b></a>`}
+            : `<button type="button" class="button primary" id="profileFollowBtn">Follow +</button>
+               <a class="button" href="/dm.html?with=${encodeURIComponent(targetId)}">Message <b>↗</b></a>`}
         </div>
         ${isOwnProfile ? `<div id="profileWalletSummary" style="margin-top:12px; padding:10px 14px; border-radius:12px; border:1px solid var(--line); background:rgba(15,23,42,0.55); display:inline-flex; gap:10px; align-items:center;"><small style="color:var(--muted);">Checking universal wallet…</small></div>
         <div id="profileEffectsBar" style="margin-top:14px; display:flex; flex-wrap:wrap; gap:8px;">
@@ -303,6 +326,62 @@ async function loadProfilePage() {
   }
 
   window.hideBrokenImages?.(card);
+  card.querySelector("#copyProfileUrlBtn")?.addEventListener("click", async () => {
+    const shareUrl = `${location.origin}/${person.username}`;
+    try { await navigator.clipboard.writeText(shareUrl); window.cuteNotice?.(`Copied ${shareUrl}`); } catch {}
+  });
+
+  // Followers / Following Modal Viewer
+  const openFollowModal = async (kind) => {
+    const col = kind === "followers" ? "follower_id" : "following_id";
+    const filterCol = kind === "followers" ? "following_id" : "follower_id";
+    const { data: rows } = await db.from("follows").select(col).eq(filterCol, targetId).limit(40);
+    const ids = (rows || []).map((r) => r[col]).filter(Boolean);
+    let people = [];
+    if (ids.length) {
+      const { data: profs } = await db.from("profiles").select("id,username,display_name,avatar_url").in("id", ids);
+      people = profs || [];
+    }
+    const modal = document.createElement("div");
+    modal.className = "reader-modal-backdrop";
+    modal.style.display = "grid";
+    modal.innerHTML = `<div class="reader-modal-card" style="max-width:420px; width:92vw;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;">${kind === "followers" ? "Followers" : "Following"} (${people.length})</h3>
+        <button type="button" class="button" id="closeFollowListBtn" style="padding:4px 10px;">×</button>
+      </div>
+      <div style="display:grid;gap:8px;max-height:55vh;overflow-y:auto;">
+        ${people.length ? people.map((u) => `<a href="/${profileEscape(u.username)}" style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;background:rgba(15,23,42,0.7);text-decoration:none;color:#fff;">
+          <img src="${profileAvatar(u)}" width="36" height="36" style="border-radius:50%;object-fit:cover;" alt="" />
+          <div><strong style="display:block;font-size:0.84rem;">${profileEscape(u.display_name)}</strong><small style="color:var(--sky);">@${profileEscape(u.username)}</small></div>
+        </a>`).join("") : '<small style="color:var(--muted);">No users yet.</small>'}
+      </div>
+    </div>`;
+    document.body.append(modal);
+    modal.querySelector("#closeFollowListBtn")?.addEventListener("click", () => modal.remove());
+    modal.addEventListener("click", (ev) => { if (ev.target === modal) modal.remove(); });
+  };
+  card.querySelector("#openFollowersBtn")?.addEventListener("click", () => openFollowModal("followers"));
+  card.querySelector("#openFollowingBtn")?.addEventListener("click", () => openFollowModal("following"));
+
+  // Follow / Unfollow Toggle when viewing another user's profile
+  const followBtn = card.querySelector("#profileFollowBtn");
+  if (followBtn && auth?.isAuthenticated) {
+    const { data: existing } = await db.from("follows").select("follower_id").eq("follower_id", auth.user.sub).eq("following_id", targetId).maybeSingle();
+    let isFollowing = Boolean(existing);
+    followBtn.textContent = isFollowing ? "Following ✓" : "Follow +";
+    followBtn.addEventListener("click", async () => {
+      if (isFollowing) {
+        await db.from("follows").delete().eq("follower_id", auth.user.sub).eq("following_id", targetId);
+        isFollowing = false;
+      } else {
+        await db.from("follows").insert({ follower_id: auth.user.sub, following_id: targetId });
+        isFollowing = true;
+      }
+      followBtn.textContent = isFollowing ? "Following ✓" : "Follow +";
+    });
+  }
+
   card.hidden = false;
   profilePageStatus.hidden = true;
 }

@@ -1381,7 +1381,18 @@ window.arraiAuth?.then(({ isAuthenticated, user }) => {
       layer.setAttribute("aria-hidden", "true");
       document.body.prepend(layer);
     }
-    layer.style.backgroundImage = `url("${url}")`;
+    const isVid = /\.(mp4|webm|mov)(\?|$)/i.test(url);
+    if (isVid) {
+      layer.style.backgroundImage = "none";
+      if (layer.dataset.vidSrc !== url) {
+        layer.dataset.vidSrc = url;
+        layer.innerHTML = `<video src="${url}" autoplay muted loop playsinline style="width:100%;height:100%;object-fit:cover;pointer-events:none;"></video>`;
+      }
+    } else {
+      layer.dataset.vidSrc = "";
+      layer.innerHTML = "";
+      layer.style.backgroundImage = `url("${url}")`;
+    }
     document.body.classList.add("has-custom-wallpaper");
   };
 

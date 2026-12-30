@@ -65,22 +65,90 @@
           <button class="button primary auth-submit" type="submit">Sign In <b>↗</b></button>
         </form>
 
-        <!-- Signup Form -->
+        <!-- Signup Form (Full Biodata Onboarding) -->
         <form class="auth-form" id="signupForm" hidden style="display: none;">
           <label>
-            <span>Display Name</span>
+            <span>Profile Photo (Optional)</span>
             <div class="input-wrapper">
-              <input name="name" maxlength="50" required placeholder="Your name or handle" />
+              <input name="avatar" type="file" accept="image/*" />
             </div>
           </label>
           <label>
-            <span>ARRAI ID, @username, or Email</span>
+            <span>Unique @username *</span>
             <div class="input-wrapper">
-              <input name="email" type="text" autocomplete="username" required placeholder="AR-XXXXXXXX, @username, or you@example.com" />
+              <input name="username" required minlength="3" maxlength="20" pattern="[a-zA-Z0-9_]{3,20}" placeholder="e.g. abhishek_rai" />
+            </div>
+          </label>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <label>
+              <span>First Name *</span>
+              <div class="input-wrapper">
+                <input name="first_name" maxlength="30" required placeholder="First name" />
+              </div>
+            </label>
+            <label>
+              <span>Middle Name</span>
+              <div class="input-wrapper">
+                <input name="middle_name" maxlength="30" placeholder="Middle (optional)" />
+              </div>
+            </label>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <label>
+              <span>Last Name *</span>
+              <div class="input-wrapper">
+                <input name="last_name" maxlength="30" required placeholder="Surname" />
+              </div>
+            </label>
+            <label>
+              <span>Nickname</span>
+              <div class="input-wrapper">
+                <input name="nickname" maxlength="30" placeholder="Nickname" />
+              </div>
+            </label>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <label>
+              <span>Phone Number</span>
+              <div class="input-wrapper">
+                <input name="phone" type="tel" maxlength="16" placeholder="+91 98..." />
+              </div>
+            </label>
+            <label>
+              <span>Email ID *</span>
+              <div class="input-wrapper">
+                <input name="email" type="email" autocomplete="email" required placeholder="you@example.com" />
+              </div>
+            </label>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <label>
+              <span>Position / Role</span>
+              <div class="input-wrapper">
+                <input name="position" maxlength="40" placeholder="e.g. Founder / Creator" />
+              </div>
+            </label>
+            <label>
+              <span>Profession</span>
+              <div class="input-wrapper">
+                <input name="profession" maxlength="40" placeholder="e.g. Designer / Student" />
+              </div>
+            </label>
+          </div>
+          <label>
+            <span>Bio</span>
+            <div class="input-wrapper">
+              <input name="bio" maxlength="160" placeholder="Short intro about you..." />
             </div>
           </label>
           <label>
-            <span>Password</span>
+            <span>Address (Optional)</span>
+            <div class="input-wrapper">
+              <input name="address" maxlength="120" placeholder="City, State (optional)" />
+            </div>
+          </label>
+          <label>
+            <span>Password *</span>
             <div class="input-wrapper password-wrapper">
               <input name="password" type="password" autocomplete="new-password" minlength="6" required placeholder="At least 6 characters" />
               <button type="button" class="toggle-password" aria-label="Toggle password visibility">👁️</button>

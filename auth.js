@@ -301,7 +301,18 @@ if (signupForm) {
     const values = new FormData(signupForm);
     const email = String(values.get("email") || "").trim();
     const password = String(values.get("password") || "").trim();
-    const name = String(values.get("name") || "").trim();
+    const username = String(values.get("username") || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+    const firstName = String(values.get("first_name") || "").trim();
+    const middleName = String(values.get("middle_name") || "").trim();
+    const lastName = String(values.get("last_name") || "").trim();
+    const nickname = String(values.get("nickname") || "").trim();
+    const phone = String(values.get("phone") || "").trim();
+    const position = String(values.get("position") || "").trim();
+    const profession = String(values.get("profession") || "").trim();
+    const bio = String(values.get("bio") || "").trim();
+    const address = String(values.get("address") || "").trim();
+    const avatarFile = values.get("avatar");
+    const name = [firstName, middleName, lastName].filter(Boolean).join(" ") || username || "ARRAI Member";
 
     const submitBtn = signupForm.querySelector('button[type="submit"]');
     if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Creating profile…"; }
@@ -326,13 +337,34 @@ if (signupForm) {
       }
 
       if (adminSignupOk) {
-        showStatus("Account created! Signing you in…", "success");
-        const { error: loginErr } = await window.arraiSupabase.auth.signInWithPassword({
+        showStatus("Account created! Saving your biodata…", "success");
+        const { data: loginData, error: loginErr } = await window.arraiSupabase.auth.signInWithPassword({
           email,
           password,
         });
         if (!loginErr) {
-          showStatus("Signed in successfully! Redirecting…", "success");
+          const uid = loginData?.user?.id;
+          if (uid) {
+            let avatarUrl = "";
+            if (avatarFile && avatarFile.size > 0) {
+              try {
+                const path = `${uid}/avatar-${Date.now()}-${avatarFile.name.replace(/[^a-z0-9._-]/gi, "-")}`;
+                const { error: upErr } = await window.arraiSupabase.storage.from("avatars").upload(path, avatarFile, { upsert: true });
+                if (!upErr) avatarUrl = window.arraiSupabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+              } catch {}
+            }
+            const biodata = { middle_name: middleName, nickname, phone, position, profession, address };
+            await window.arraiSupabase.from("profiles").upsert({
+              id: uid,
+              username: username || `user_${uid.slice(0, 6)}`,
+              display_name: name,
+              bio,
+              ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
+              social_links: biodata,
+              privacy: "public",
+            }, { onConflict: "id" }).catch(() => {});
+          }
+          showStatus("Profile ready! Redirecting…", "success");
           setTimeout(() => window.location.assign(nextPage), 800);
           return;
         }
