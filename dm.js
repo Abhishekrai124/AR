@@ -12,6 +12,9 @@ const dmEscape = (value) => {
   return e.innerHTML;
 };
 
+const dmLinkify = (text) =>
+  dmEscape(text).replace(/(https?:\/\/[^\s<]+)/g, (url) => `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:var(--sky);text-decoration:underline;word-break:break-all;">${url}</a>`);
+
 const dmFallbackUrl = (name) =>
   `https://ui-avatars.com/api/?name=${encodeURIComponent(name || "AR")}&background=38bdf8&color=0f172a&bold=true`;
 
@@ -334,9 +337,21 @@ async function loadThread() {
 
     if (error) throw error;
     const box = dm$("#dmMessages");
+    let lastDayKey = "";
+    const formatDayPill = (iso) => {
+      const d = new Date(iso);
+      const today = new Date();
+      const yest = new Date(Date.now() - 86400000);
+      if (d.toDateString() === today.toDateString()) return "Today";
+      if (d.toDateString() === yest.toDateString()) return "Yesterday";
+      return d.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+    };
     box.innerHTML = data?.length
       ? data
           .map((m) => {
+            const dayKey = new Date(m.created_at).toDateString();
+            const daySep = dayKey !== lastDayKey ? `<div class="dm-call-log-pill" style="opacity:0.75;font-size:0.7rem;"><span>${formatDayPill(m.created_at)}</span></div>` : "";
+            lastDayKey = dayKey;
             const grpMatch = String(m.body || "").match(/^\[GROUP_CALL_INVITE\|([^|\]]+)\|([^\]]*)\]\s*(.*)$/);
             if (grpMatch) {
               const roomId = grpMatch[1];
@@ -383,8 +398,8 @@ async function loadThread() {
                   ? `<video src="${mediaUrl}" controls playsinline style="display:block;max-width:240px;border-radius:10px;margin-top:6px;"></video>`
                   : `<audio src="${mediaUrl}" controls style="display:block;max-width:220px;margin-top:6px;"></audio>`
               : "";
-            return `<article class="dm-bubble ${m.sender_id === dmUser.sub ? "mine" : "theirs"}">
-              ${m.body ? `<p>${dmEscape(m.body)}</p>` : ""}
+            return `${daySep}<article class="dm-bubble ${m.sender_id === dmUser.sub ? "mine" : "theirs"}">
+              ${m.body ? `<p>${dmLinkify(m.body)}</p>` : ""}
               ${mediaHtml}
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;">
                 <time style="margin:0;">${new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time>
@@ -1554,3 +1569,26 @@ if (urlGroupRoom) {
   const urlGroupMode = new URLSearchParams(location.search).get("mode") || "video";
   setTimeout(() => { if (dmUser?.sub) joinGroupCall(urlGroupRoom, urlGroupMode); }, 1200);
 }
+
+// In-Thread Message Search
+dm$("#dmThreadSearchBtn")?.addEventListener("click", () => {
+  const bar = dm$("#dmThreadSearchBar");
+  if (!bar) return;
+  bar.hidden = !bar.hidden;
+  if (!bar.hidden) dm$("#dmThreadSearchInput")?.focus();
+  else {
+    if (dm$("#dmThreadSearchInput")) dm$("#dmThreadSearchInput").value = "";
+    dm$("#dmMessages")?.querySelectorAll(".dm-bubble").forEach((b) => (b.style.display = ""));
+  }
+});
+dm$("#dmThreadSearchClose")?.addEventListener("click", () => {
+  if (dm$("#dmThreadSearchBar")) dm$("#dmThreadSearchBar").hidden = true;
+  if (dm$("#dmThreadSearchInput")) dm$("#dmThreadSearchInput").value = "";
+  dm$("#dmMessages")?.querySelectorAll(".dm-bubble").forEach((b) => (b.style.display = ""));
+});
+dm$("#dmThreadSearchInput")?.addEventListener("input", (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  dm$("#dmMessages")?.querySelectorAll(".dm-bubble").forEach((b) => {
+    b.style.display = !q || b.textContent.toLowerCase().includes(q) ? "" : "none";
+  });
+});

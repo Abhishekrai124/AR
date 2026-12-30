@@ -82,6 +82,7 @@
                 <span><b id="chatName">—</b><small id="chatHandle">online</small></span>
               </button>
               <div style="display: flex; gap: 6px; align-items: center; flex-shrink: 0;">
+                <button type="button" class="button" id="dmThreadSearchBtn" style="padding: 6px 10px; font-size: 0.75rem;" title="Search in Chat">🔍</button>
                 <button type="button" class="button" id="dmVoiceCallBtn" style="padding: 6px 10px; font-size: 0.75rem;" title="Start Voice Call">📞</button>
                 <button type="button" class="button" id="dmVideoCallBtn" style="padding: 6px 10px; font-size: 0.75rem;" title="Start Video Call">📹</button>
                 <a class="button" id="dmPayUserBtn" href="/payment" target="_top" style="padding: 6px 10px; font-size: 0.75rem; border-color:rgba(16,185,129,0.5); color:#6ee7b7;" title="Send Money">💸 Pay</a>
@@ -89,6 +90,11 @@
                 <a id="openProfile" class="text-button" href="/profile" target="_top" style="padding: 6px 10px;">Profile ↗</a>
               </div>
             </header>
+
+            <div id="dmThreadSearchBar" hidden style="padding:8px 14px;border-bottom:1px solid var(--line);background:rgba(15,23,42,0.85);display:flex;gap:8px;align-items:center;">
+              <input id="dmThreadSearchInput" type="search" placeholder="Search messages in this chat…" style="flex:1;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:#091120;color:#fff;font-size:0.82rem;" />
+              <button type="button" id="dmThreadSearchClose" class="text-button" style="padding:4px 8px;">✕</button>
+            </div>
 
             <div id="dmMessages" class="dm-messages"></div>
 
