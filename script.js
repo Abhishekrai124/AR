@@ -1,3 +1,8 @@
+if (location.pathname.endsWith(".html") && location.hostname !== "localhost") {
+  const cleanPath = location.pathname === "/index.html" ? "/" : location.pathname.slice(0, -5);
+  try { history.replaceState(null, "", cleanPath + location.search + location.hash); } catch {}
+}
+
 // Enforce native app feel: lock viewport zoom & prevent accidental browser pinch/overscroll
 (() => {
   let vp = document.querySelector('meta[name="viewport"]');
@@ -1642,22 +1647,22 @@ const applyMasterProfileToForms = (profile) => {
         <div id="bubbleSearchResults" class="bubble-search-results" hidden></div>
       </div>
       <div class="anime-bubble-grid">
-        <a class="anime-bubble-pill" href="index.html">🏠 Home</a>
-        <a class="anime-bubble-pill" href="esewa.html">🏛 E-Sewa</a>
-        <a class="anime-bubble-pill" href="track.html">📋 Track</a>
-        <a class="anime-bubble-pill" href="gallery.html">🎴 Pinboard</a>
-        <a class="anime-bubble-pill" href="stories.html">📖 Stories</a>
-        <a class="anime-bubble-pill" href="book.html">📚 Book Reader</a>
-        <a class="anime-bubble-pill" href="music.html">🎵 Music</a>
-        <a class="anime-bubble-pill" href="payment.html">💳 Payment &amp; Wallet</a>
-        <a class="anime-bubble-pill" href="detective.html">🔍 Detective</a>
-        <a class="anime-bubble-pill" href="chess.html">♟ Chess</a>
-        <a class="anime-bubble-pill" href="community.html">💬 Community</a>
-        <a class="anime-bubble-pill" href="dm.html">✨ Dreamy Messages</a>
-        <a class="anime-bubble-pill" href="projects.html">💼 Work</a>
-        <a class="anime-bubble-pill" href="about.html">ℹ About</a>
-        <a class="anime-bubble-pill" href="contact.html">📞 Contact</a>
-        <a class="anime-bubble-pill" href="owner.html" id="bubbleOwnerPill" hidden style="border-color:rgba(253,230,138,0.45); color:#fde68a;">👑 Owner Studio</a>
+        <a class="anime-bubble-pill" href="/">🏠 Home</a>
+        <a class="anime-bubble-pill" href="/esewa">🏛 E-Sewa</a>
+        <a class="anime-bubble-pill" href="/track">📋 Track</a>
+        <a class="anime-bubble-pill" href="/gallery">🎴 Pinboard</a>
+        <a class="anime-bubble-pill" href="/stories">📖 Stories</a>
+        <a class="anime-bubble-pill" href="/book">📚 Book Reader</a>
+        <a class="anime-bubble-pill" href="/music">🎵 Music</a>
+        <a class="anime-bubble-pill" href="/payment">💳 Payment &amp; Wallet</a>
+        <a class="anime-bubble-pill" href="/detective">🔍 Detective</a>
+        <a class="anime-bubble-pill" href="/chess">♟ Chess</a>
+        <a class="anime-bubble-pill" href="/community">💬 Community</a>
+        <a class="anime-bubble-pill" href="/dm">✨ Dreamy Messages</a>
+        <a class="anime-bubble-pill" href="/projects">💼 Work</a>
+        <a class="anime-bubble-pill" href="/about">ℹ About</a>
+        <a class="anime-bubble-pill" href="/contact">📞 Contact</a>
+        <a class="anime-bubble-pill" href="/owner" id="bubbleOwnerPill" hidden style="border-color:rgba(253,230,138,0.45); color:#fde68a;">👑 Owner Studio</a>
       </div>
       <div class="anime-bubble-settings">
         <button type="button" class="anime-bubble-setting-btn" id="bubbleSakuraToggle">🌸 Sakura: ON</button>

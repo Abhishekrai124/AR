@@ -15,18 +15,18 @@
     <div class="ambient two"></div>
 
     <header>
-      <a class="brand" href="index.html">ar<span>rai</span>.in <b>✦</b></a>
+      <a class="brand" href="/">ar<span>rai</span>.in <b>✦</b></a>
       <button class="menu-button" aria-label="Open navigation" aria-expanded="false">☰</button>
       <nav>
-        <a href="index.html">Home</a>
-        <a class="active" href="stories.html">Stories & Lore</a>
-        <a href="projects.html">Work</a>
-        <a href="music.html">Music</a>
-        <a href="payment.html">Wallet</a>
-        <a href="community.html">Community</a>
-        <a href="about.html">About</a>
-        <a href="contact.html">Contact</a>
-        <a href="auth.html">Login</a>
+        <a href="/">Home</a>
+        <a class="active" href="/stories">Stories & Lore</a>
+        <a href="/projects">Work</a>
+        <a href="/music">Music</a>
+        <a href="/payment">Wallet</a>
+        <a href="/community">Community</a>
+        <a href="/about">About</a>
+        <a href="/contact">Contact</a>
+        <a href="/auth">Login</a>
       </nav>
     </header>
 
@@ -34,8 +34,8 @@
       <!-- Breadcrumb & Reader Controls Bar -->
       <div class="reader-top-bar">
         <nav class="wiki-breadcrumbs">
-          <a href="index.html">Home</a> <span>/</span>
-          <a href="stories.html">Chronicles</a> <span>/</span>
+          <a href="/">Home</a> <span>/</span>
+          <a href="/stories">Chronicles</a> <span>/</span>
           <span id="storyBreadcrumb">Story Reader</span>
         </nav>
         <div class="reader-controls">
@@ -57,16 +57,16 @@
         </div>
 
         <nav class="reader-nav-bottom">
-          <a class="button" href="stories.html">← Back to Chronicles</a>
+          <a class="button" href="/stories">← Back to Chronicles</a>
           <button class="button primary" id="nextChapterBtn" type="button">Next Chapter <b>↗</b></button>
         </nav>
       </article>
     </main>
 
     <footer>
-      <a class="brand" href="index.html">ar<span>rai</span>.in</a>
+      <a class="brand" href="/">ar<span>rai</span>.in</a>
       <p>© 2026 Abhishek Rai. All rights reserved.</p>
-      <div><a href="privacy.html">Privacy</a><a href="privacy.html#terms">Terms</a></div>
+      <div><a href="/privacy">Privacy</a><a href="/privacy#terms">Terms</a></div>
     </footer>
 
     <script>
@@ -123,7 +123,7 @@
         chapterBody.innerHTML = `
           <div style="padding: 36px 20px; text-align: center; border: 1px dashed var(--line); border-radius: 18px; background: rgba(22, 34, 56, 0.4);">
             <p style="color: var(--muted); margin-bottom: 20px;">No published story arc was found for this link. You can add original fiction and chapters anytime in your Universe Codex.</p>
-            <a class="button primary" href="stories.html#stories">Go to Story Arcs ↗</a>
+            <a class="button primary" href="/stories#stories">Go to Story Arcs ↗</a>
           </div>
         `;
         const nextBtn = document.querySelector("#nextChapterBtn");

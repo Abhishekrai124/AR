@@ -15,26 +15,26 @@
     <div class="ambient two"></div>
 
     <header>
-      <a class="brand" href="index.html">ar<span>rai</span>.in <b>✦</b></a>
+      <a class="brand" href="/">ar<span>rai</span>.in <b>✦</b></a>
       <button class="menu-button" aria-label="Open navigation" aria-expanded="false">☰</button>
       <nav>
-        <a href="index.html">Home</a>
-        <a class="active" href="stories.html">Stories & Lore</a>
-        <a href="projects.html">Work</a>
-        <a href="music.html">Music</a>
-        <a href="payment.html">Wallet</a>
-        <a href="community.html">Community</a>
-        <a href="about.html">About</a>
-        <a href="contact.html">Contact</a>
-        <a href="auth.html">Login</a>
+        <a href="/">Home</a>
+        <a class="active" href="/stories">Stories & Lore</a>
+        <a href="/projects">Work</a>
+        <a href="/music">Music</a>
+        <a href="/payment">Wallet</a>
+        <a href="/community">Community</a>
+        <a href="/about">About</a>
+        <a href="/contact">Contact</a>
+        <a href="/auth">Login</a>
       </nav>
     </header>
 
     <main class="wiki-wrap">
       <!-- Breadcrumbs -->
       <nav class="wiki-breadcrumbs">
-        <a href="index.html">Home</a> <span>/</span>
-        <a href="stories.html">Chronicles & Lore</a> <span>/</span>
+        <a href="/">Home</a> <span>/</span>
+        <a href="/stories">Chronicles & Lore</a> <span>/</span>
         <span id="charBreadcrumb">Character Profile</span>
       </nav>
 
@@ -94,16 +94,16 @@
             <tr><th>Creator</th><td>Abhishek Rai</td></tr>
           </table>
           <div class="wiki-infobox-actions">
-            <a class="button primary full-width" href="stories.html">← Back to Universe Codex</a>
+            <a class="button primary full-width" href="/stories">← Back to Universe Codex</a>
           </div>
         </aside>
       </div>
     </main>
 
     <footer>
-      <a class="brand" href="index.html">ar<span>rai</span>.in</a>
+      <a class="brand" href="/">ar<span>rai</span>.in</a>
       <p>© 2026 Abhishek Rai. All rights reserved.</p>
-      <div><a href="privacy.html">Privacy</a><a href="privacy.html#terms">Terms</a></div>
+      <div><a href="/privacy">Privacy</a><a href="/privacy#terms">Terms</a></div>
     </footer>
 
     <script>
@@ -128,7 +128,7 @@
           <div style="padding: 32px 20px; text-align: center; border: 1px dashed var(--line); border-radius: 18px; background: rgba(22, 34, 56, 0.4);">
             <p style="color: var(--muted); margin-bottom: 20px;">No profile found for this identifier. Create your original character in the Universe Codex Studio to automatically generate a dedicated page.</p>
             <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
-              <a class="button primary" href="stories.html">Return to Universe Codex ↗</a>
+              <a class="button primary" href="/stories">Return to Universe Codex ↗</a>
             </div>
           </div>
         `;
@@ -196,7 +196,7 @@
               <li><a href="${s.chapterUrl || 'stories.html'}">${s.title} — ${s.arc || 'Ongoing Arc'}</a></li>
             `).join("");
           } else {
-            appearancesList.innerHTML = `<li>No ongoing fiction arcs created yet. Add new stories from the <a href="stories.html#stories">Universe Codex</a>.</li>`;
+            appearancesList.innerHTML = `<li>No ongoing fiction arcs created yet. Add new stories from the <a href="/stories#stories">Universe Codex</a>.</li>`;
           }
         } catch {
           appearancesList.innerHTML = `<li>Registered in ARRAI Universe Codex.</li>`;

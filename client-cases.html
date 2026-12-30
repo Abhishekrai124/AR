@@ -13,13 +13,13 @@
   </head>
   <body class="detective-page client-cases-page">
     <header>
-      <a class="brand agency-wordmark" href="detective.html">ARRAI<span>CLIENT DESK</span></a>
+      <a class="brand agency-wordmark" href="/detective">ARRAI<span>CLIENT DESK</span></a>
       <button class="menu-button" aria-label="Open navigation" aria-expanded="false">☰</button>
       <nav aria-label="Main navigation">
-        <a href="index.html">AR Home</a>
-        <a href="detective.html">Agency</a>
-        <a class="active" href="client-cases.html" aria-current="page">Client case desk</a>
-        <a href="detective.html#case-intake">New enquiry</a>
+        <a href="/">AR Home</a>
+        <a href="/detective">Agency</a>
+        <a class="active" href="/client-cases" aria-current="page">Client case desk</a>
+        <a href="/detective#case-intake">New enquiry</a>
       </nav>
     </header>
     <main class="client-case-shell wrap">
@@ -36,7 +36,7 @@
           <p>Use the email address submitted on your enquiry. Adding your Case Tracking ID (optional) also shows the submitted brief and PDF download.</p>
           <details class="client-optional-otp">
             <summary>Optional: Sign in with account or email code (for evidence upload)</summary>
-            <p class="client-muted" style="margin-top:8px;">Already have an arrai.in account? <a href="auth.html?next=client-cases" style="color:var(--sky);text-decoration:underline;">Sign in with password or Google</a>, or request a one-time email code below.</p>
+            <p class="client-muted" style="margin-top:8px;">Already have an arrai.in account? <a href="/auth?next=client-cases" style="color:var(--sky);text-decoration:underline;">Sign in with password or Google</a>, or request a one-time email code below.</p>
             <form id="clientOtpRequest" class="client-otp-form" style="margin-top:10px;">
               <label>Email address<input name="email" type="email" autocomplete="email" required placeholder="you@example.com" /></label>
               <button class="follow-button" type="submit">Send one-time code</button>
@@ -66,9 +66,9 @@
       </section>
     </main>
     <footer class="detective-footer">
-      <a class="brand agency-wordmark" href="detective.html">ARRAI<span>CLIENT DESK</span></a>
+      <a class="brand agency-wordmark" href="/detective">ARRAI<span>CLIENT DESK</span></a>
       <p>Confidential case tracking · arrai.in</p>
-      <a href="privacy.html">Privacy &amp; retention</a>
+      <a href="/privacy">Privacy &amp; retention</a>
     </footer>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@3.0.2/dist/jspdf.umd.min.js"></script>
