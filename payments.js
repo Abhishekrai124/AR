@@ -336,6 +336,13 @@ document.querySelector("#cardWeb3Chip")?.addEventListener("click", () => {
   }
 });
 
+window.addEventListener("online", () => {
+  if (typeof syncWalletFromServer === "function") syncWalletFromServer().catch(() => {});
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && typeof syncWalletFromServer === "function") syncWalletFromServer().catch(() => {});
+});
+
 // Dynamic UPI QR Generator
 const qrAmountInput = document.querySelector("#qrAmountInput");
 const qrNoteInput = document.querySelector("#qrNoteInput");

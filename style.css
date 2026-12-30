@@ -3551,6 +3551,16 @@ body.has-custom-wallpaper .hero-art-layer {
   backdrop-filter: blur(12px);
   animation: cutePop 0.25s ease;
 }
+html.arrai-native-shell,
+html.arrai-native-shell body {
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+html.arrai-native-shell body *:not(input):not(textarea):not(code):not(pre) {
+  -webkit-user-select: none;
+  user-select: none;
+}
 .anime-dm-dock-btn {
   display: grid;
   place-items: center;

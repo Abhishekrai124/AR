@@ -1,3 +1,16 @@
+// Enforce native app feel: lock viewport zoom & prevent accidental browser pinch/overscroll
+(() => {
+  let vp = document.querySelector('meta[name="viewport"]');
+  if (!vp) {
+    vp = document.createElement("meta");
+    vp.name = "viewport";
+    document.head.append(vp);
+  }
+  vp.content = "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover";
+  document.documentElement.classList.add("arrai-native-shell");
+  document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
+})();
+
 const button = document.querySelector(".menu-button"),
   nav = document.querySelector("header nav");
 let deferredInstallPrompt;
@@ -1995,15 +2008,47 @@ const applyMasterProfileToForms = (profile) => {
     `;
     document.body.append(dmPopup);
     const frame = dmPopup.querySelector("#arraiDmPopupFrame");
+    const positionDmPopupSmartly = () => {
+      if (dmPopup.hidden || dmPopup.classList.contains("is-maximized")) return;
+      if (window.innerWidth <= 640) {
+        dmPopup.style.left = "10px";
+        dmPopup.style.right = "10px";
+        dmPopup.style.width = "auto";
+        dmPopup.style.top = "auto";
+        dmPopup.style.bottom = "128px";
+        return;
+      }
+      const rect = dmDockBtn.getBoundingClientRect();
+      const popW = Math.min(370, window.innerWidth - 24);
+      const popH = Math.min(500, window.innerHeight - 100);
+      const left = Math.max(12, Math.min(window.innerWidth - popW - 12, rect.right - popW));
+      const openAbove = rect.top > popH + 20 || (window.innerHeight - rect.bottom) < 260;
+      dmPopup.style.width = `${popW}px`;
+      dmPopup.style.height = `${popH}px`;
+      dmPopup.style.left = `${left}px`;
+      dmPopup.style.right = "auto";
+      if (openAbove) {
+        dmPopup.style.top = "auto";
+        dmPopup.style.bottom = `${Math.max(12, window.innerHeight - rect.top + 10)}px`;
+      } else {
+        dmPopup.style.bottom = "auto";
+        dmPopup.style.top = `${Math.max(12, rect.bottom + 10)}px`;
+      }
+    };
+    dmDockBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
     dmDockBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       menu.hidden = true;
       const open = dmPopup.hidden;
       dmPopup.hidden = !open;
-      if (open && frame.getAttribute("src") === "about:blank") {
-        frame.src = "dm.html?embed=1";
+      if (open) {
+        positionDmPopupSmartly();
+        if (frame.getAttribute("src") === "about:blank") {
+          frame.src = "dm.html?embed=1";
+        }
       }
     });
+    window.addEventListener("resize", positionDmPopupSmartly);
     dmPopup.querySelector("#dmPopCloseBtn")?.addEventListener("click", () => { dmPopup.hidden = true; });
     dmPopup.querySelector("#dmPopMinBtn")?.addEventListener("click", () => { dmPopup.hidden = true; });
     dmPopup.querySelector("#dmPopMaxBtn")?.addEventListener("click", (e) => {

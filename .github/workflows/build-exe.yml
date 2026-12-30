@@ -1,0 +1,73 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-exe.yml"
+      - "app.html"
+
+permissions:
+  contents: write
+
+jobs:
+  build-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Create Electron wrapper & build portable EXE
+        shell: pwsh
+        run: |
+          mkdir arrai-win
+          cd arrai-win
+          npm init -y
+          npm install --save-dev electron electron-builder
+          @'
+          const { app, BrowserWindow, shell } = require("electron");
+          app.whenReady().then(() => {
+            const win = new BrowserWindow({
+              width: 1280,
+              height: 840,
+              minWidth: 420,
+              minHeight: 640,
+              title: "ARRAI",
+              autoHideMenuBar: true,
+              backgroundColor: "#0f172a",
+              webPreferences: { contextIsolation: true }
+            });
+            win.loadURL("https://www.arrai.in/app");
+            win.webContents.setWindowOpenHandler(({ url }) => {
+              shell.openExternal(url);
+              return { action: "deny" };
+            });
+          });
+          app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
+          '@ | Set-Content -Encoding UTF8 main.js
+          $pkg = Get-Content package.json | ConvertFrom-Json
+          $pkg.main = "main.js"
+          $pkg | Add-Member -Force -NotePropertyName build -NotePropertyValue @{
+            appId = "in.arrai.desktop"
+            productName = "ARRAI"
+            win = @{ target = "portable" }
+          }
+          $pkg | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 package.json
+          npx electron-builder --win portable --x64
+
+      - name: Commit ARRAI-Windows.exe to downloads
+        shell: bash
+        run: |
+          mkdir -p downloads
+          EXE_FILE=$(find arrai-win/dist -maxdepth 2 -name "*.exe" | head -n 1)
+          cp -f "$EXE_FILE" downloads/ARRAI-Windows.exe
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads/ARRAI-Windows.exe
+          git diff --staged --quiet || (git commit -m "Build ARRAI Windows portable EXE [skip ci]" && git push)

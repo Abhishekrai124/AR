@@ -25,6 +25,10 @@
       "destination": "https://raw.githubusercontent.com/Abhishekrai124/AR/main/downloads/arrai-browser-arm64.apk"
     },
     {
+      "source": "/downloads/ARRAI-Windows.exe",
+      "destination": "https://raw.githubusercontent.com/Abhishekrai124/AR/main/downloads/ARRAI-Windows.exe"
+    },
+    {
       "source": "/api/detective-admin",
       "destination": "/api/detective?type=admin"
     },
