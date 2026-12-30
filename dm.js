@@ -99,7 +99,7 @@ async function openDmPayModal(defaultAmount = 100) {
   const recipientUpi = String(activePerson.social_links?.upi_id || activePerson.social_links?.wallet?.upiId || "").trim();
   const metaKey = `arrai_wallet_meta_${dmUser.sub}`;
   const myMeta = (() => { try { return JSON.parse(localStorage.getItem(metaKey) || "null"); } catch { return null; } })();
-  const myPin = myMeta?.pin || "0000";
+  const myPin = myMeta?.pin || "00";
 
   const modal = document.createElement("div");
   modal.className = "reader-modal-backdrop";
@@ -118,8 +118,8 @@ async function openDmPayModal(defaultAmount = 100) {
       </label>
       <div style="padding:10px; border-radius:12px; border:1px solid rgba(56,189,248,0.35); background:rgba(15,23,42,0.75);">
         <p class="eyebrow" style="margin-bottom:6px;">Option 1 · ARRAI Wallet (${dmEscape(recipientWallet)})</p>
-        <label style="margin-bottom:8px;">4-Digit Wallet PIN (default 0000)
-          <input id="dmPayPin" type="password" inputmode="numeric" pattern="\\d{4}" maxlength="4" value="0000" required />
+        <label style="margin-bottom:8px;">Wallet PIN (default 00)
+          <input id="dmPayPin" type="password" inputmode="numeric" pattern="\\d{2,4}" minlength="2" maxlength="4" value="${dmEscape(myPin === "00" || myPin === "0000" ? "00" : "")}" placeholder="00" required />
         </label>
         <button type="submit" class="button primary" style="width:100%; justify-content:center;">💸 Send from ARRAI Wallet ↗</button>
       </div>
@@ -155,8 +155,9 @@ async function openDmPayModal(defaultAmount = 100) {
     const amt = Number(amtEl?.value || 0);
     const note = modal.querySelector("#dmPayNote")?.value.trim() || "DM Payment";
     const pin = modal.querySelector("#dmPayPin")?.value.trim() || "";
-    if (pin !== myPin) {
-      if (st) { st.textContent = "Incorrect 4-digit Wallet PIN."; st.style.color = "#fda4af"; }
+    const pinOk = (myPin === "00" || myPin === "0000") ? (pin === "00" || pin === "0000") : (pin === myPin);
+    if (!pinOk) {
+      if (st) { st.textContent = "Incorrect Wallet PIN (default is 00)."; st.style.color = "#fda4af"; }
       return;
     }
     if (st) { st.textContent = "Sending from ARRAI Wallet…"; st.style.color = "var(--sky)"; }

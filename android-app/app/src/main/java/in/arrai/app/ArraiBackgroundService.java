@@ -245,9 +245,19 @@ public class ArraiBackgroundService extends Service {
         }
     }
 
+    private String formatNotificationBody(String raw) {
+        if (raw == null || raw.trim().isEmpty()) return "New message";
+        String b = raw.trim();
+        if (b.startsWith("[PAYMENT_REQUEST|")) return "🪙 Sent you a Payment Request";
+        if (b.startsWith("[GROUP_CALL_INVITE|")) return "👥 Invited you to a Group Call";
+        if (b.startsWith("[ARRAI FINANCIAL SYSTEM")) return b.replace("[ARRAI FINANCIAL SYSTEM · ", "💳 ").replace("]", "");
+        return b;
+    }
+
     private void fireMessageNotification(String senderId, String title, String body, Bitmap avatarBmp, String targetUrl) {
         int notifId = (senderId != null ? senderId.hashCode() : (int) System.currentTimeMillis()) & 0x7fffffff;
         if (notifId == 0) notifId = 2001;
+        String cleanBody = formatNotificationBody(body);
 
         Intent openIntent = new Intent(this, MainActivity.class);
         openIntent.putExtra("targetUrl", targetUrl);
@@ -269,14 +279,21 @@ public class ArraiBackgroundService extends Service {
         NotificationCompat.Action replyAction = new NotificationCompat.Action.Builder(
                 android.R.drawable.ic_menu_send, "Reply", replyPi)
                 .addRemoteInput(remoteInput)
+                .setAllowGeneratedReplies(true)
                 .build();
+
+        androidx.core.app.Person senderPerson = new androidx.core.app.Person.Builder()
+                .setName(title)
+                .build();
+        NotificationCompat.MessagingStyle style = new NotificationCompat.MessagingStyle(senderPerson)
+                .addMessage(cleanBody, System.currentTimeMillis(), senderPerson);
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, MSG_CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_email)
                 .setLargeIcon(avatarBmp)
                 .setContentTitle(title)
-                .setContentText(body)
-                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                .setContentText(cleanBody)
+                .setStyle(style)
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

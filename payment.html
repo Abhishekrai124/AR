@@ -144,11 +144,31 @@
               <label>Your Receiving UPI ID (Optional — lets others pay you via UPI/QR)
                 <input id="customUpiInput" type="text" placeholder="e.g. yourname@okaxis" />
               </label>
-              <label>Change 4-Digit Transfer PIN (Optional — default PIN is 0000)
-                <input id="customPinInput" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="Leave blank to keep current PIN" />
+              <label>Change Wallet PIN (Optional — default PIN is 00)
+                <input id="customPinInput" type="password" inputmode="numeric" pattern="\d{2,4}" minlength="2" maxlength="4" placeholder="Leave blank to keep current PIN" />
+              </label>
+              <label>Security Question (for PIN Reset)
+                <input id="customSecQuestion" type="text" placeholder="e.g. What is your favorite anime or pet name?" />
+              </label>
+              <label>Security Answer
+                <input id="customSecAnswer" type="text" placeholder="Your secret answer" />
               </label>
               <button type="submit" class="button primary">Save Wallet Settings ✓</button>
             </form>
+            <div style="margin-top:16px; padding-top:14px; border-top:1px dashed var(--line);">
+              <p class="eyebrow">Forgot Your PIN?</p>
+              <form id="resetPinForm" class="wallet-form" style="max-width:520px;">
+                <p id="resetPinQuestionText" style="font-size:0.84rem; color:var(--sky); margin:0 0 6px;">Set a Security Question above first to enable instant PIN reset.</p>
+                <label>Security Answer
+                  <input id="resetSecAnswerInput" type="text" required placeholder="Enter your saved answer" />
+                </label>
+                <label>New 4-Digit PIN
+                  <input id="resetNewPinInput" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="New 4 digits" />
+                </label>
+                <button type="submit" class="button">🔑 Verify &amp; Reset PIN</button>
+                <p id="resetPinStatus" class="wallet-qr-status" role="status"></p>
+              </form>
+            </div>
           </section>
 
           <!-- Quick Wallet Action Bar -->
@@ -236,8 +256,8 @@
                 <label>Amount (₹)
                   <input id="p2pAmountInput" type="number" min="1" step="1" required placeholder="e.g. 250" />
                 </label>
-                <label>4-Digit Wallet PIN * <small style="color:var(--muted);">(default 0000)</small>
-                  <input id="p2pPinInput" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="0000" />
+                <label>Wallet PIN * <small style="color:var(--muted);">(default 00)</small>
+                  <input id="p2pPinInput" type="password" inputmode="numeric" pattern="\d{2,4}" minlength="2" maxlength="4" required placeholder="00" />
                 </label>
                 <small id="p2pFeeNote" style="color:var(--sky); display:block; margin-bottom:8px;">Fee: ₹0 up to ₹500 · 1% platform fee above ₹500</small>
                 <button type="submit" class="button primary" style="width:100%; justify-content:center;">Send from ARRAI Wallet ↗</button>
@@ -289,8 +309,8 @@
                     <input id="wdIfsc" type="text" maxlength="15" placeholder="e.g. SBIN0001234" />
                   </label>
                 </div>
-                <label>4-Digit Wallet PIN * <small style="color:var(--muted);">(default 0000)</small>
-                  <input id="wdPin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="0000" />
+                <label>Wallet PIN * <small style="color:var(--muted);">(default 00)</small>
+                  <input id="wdPin" type="password" inputmode="numeric" pattern="\d{2,4}" minlength="2" maxlength="4" required placeholder="00" />
                 </label>
                 <button type="submit" class="button primary" style="width:100%; justify-content:center;">Request Withdrawal (7 Days) ↗</button>
                 <p id="wdStatus" class="wallet-qr-status" role="status"></p>

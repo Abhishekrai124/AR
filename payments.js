@@ -317,6 +317,15 @@ async function syncServerWallet() {
   }
 }
 
+function isPinValid(entered, savedPin) {
+  const clean = String(entered || "").trim();
+  const stored = String(savedPin || "").trim();
+  if (!stored || stored === "00" || stored === "0000") {
+    return clean === "00" || clean === "0000";
+  }
+  return clean === stored;
+}
+
 async function setupWalletFlow(user) {
   currentUser = user || null;
   const userId = user?.id || "guest";
@@ -348,7 +357,7 @@ async function setupWalletFlow(user) {
     walletMeta = {
       active: true,
       address: `${username}@arrai`,
-      pin: "0000",
+      pin: "00",
       phone: profilePhone || "",
       email: user.email || "",
       upiId: profileUpi || "",
@@ -496,14 +505,24 @@ async function setupWalletFlow(user) {
     window.cuteNotice?.(`Wallet ${walletAddress} created! ✦`);
   });
 
-  // Customize Wallet Address & Own UPI ID
+  // Customize Wallet Address, UPI ID, PIN & Security Question
   const customPanel = document.querySelector("#walletCustomizePanel");
   const customHandleInput = document.querySelector("#customHandleInput");
   const customUpiInput = document.querySelector("#customUpiInput");
+  const customSecQ = document.querySelector("#customSecQuestion");
+  const customSecA = document.querySelector("#customSecAnswer");
+  const resetQText = document.querySelector("#resetPinQuestionText");
   const openCustomize = () => {
     if (!customPanel) return;
     if (customHandleInput) customHandleInput.value = userArraiWalletId.replace(/@arrai$/i, "");
     if (customUpiInput) customUpiInput.value = walletMeta?.upiId || profileUpi || "";
+    if (customSecQ) customSecQ.value = walletMeta?.securityQuestion || "";
+    if (customSecA) customSecA.value = walletMeta?.securityAnswer || "";
+    if (resetQText) {
+      resetQText.textContent = walletMeta?.securityQuestion
+        ? `Security Question: ${walletMeta.securityQuestion}`
+        : "Set a Security Question above first to enable instant PIN reset.";
+    }
     customPanel.hidden = false;
   };
   document.querySelector("#editWalletAddrBtn")?.addEventListener("click", openCustomize);
@@ -517,12 +536,14 @@ async function setupWalletFlow(user) {
     const nextHandle = customHandleInput?.value.trim().toLowerCase().replace(/[^a-z0-9_.-]/g, "") || "";
     const nextUpi = customUpiInput?.value.trim() || "";
     const nextPin = document.querySelector("#customPinInput")?.value.trim() || "";
+    const nextQ = customSecQ?.value.trim() || "";
+    const nextA = customSecA?.value.trim() || "";
     if (nextHandle.length < 3) {
       setStatus("Handle must be at least 3 characters.", "error");
       return;
     }
-    if (nextPin && !/^\d{4}$/.test(nextPin)) {
-      setStatus("New PIN must be exactly 4 digits.", "error");
+    if (nextPin && !/^\d{2,4}$/.test(nextPin)) {
+      setStatus("New PIN must be 2 to 4 digits.", "error");
       return;
     }
     walletAddress = `${nextHandle}@arrai`;
@@ -533,6 +554,8 @@ async function setupWalletFlow(user) {
       address: walletAddress,
       upiId: nextUpi,
       ...(nextPin ? { pin: nextPin } : {}),
+      ...(nextQ ? { securityQuestion: nextQ } : {}),
+      ...(nextA ? { securityAnswer: nextA } : {}),
     };
     localStorage.setItem(metaKey, JSON.stringify(walletMeta));
     if (user?.id && window.arraiSupabase) {
@@ -543,9 +566,42 @@ async function setupWalletFlow(user) {
       } catch {}
     }
     syncAddressUI(walletAddress, nextUpi);
+    if (resetQText && nextQ) resetQText.textContent = `Security Question: ${nextQ}`;
     if (customPanel) customPanel.hidden = true;
     window.arraiRefreshHeaderWallet?.();
-    setStatus(`Updated wallet address to ${walletAddress}${nextUpi ? ` · UPI: ${nextUpi}` : ""}${nextPin ? " · PIN updated" : ""} ✓`, "success");
+    setStatus(`Updated wallet settings (${walletAddress}) ✓`, "success");
+  });
+
+  document.querySelector("#resetPinForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const st = document.querySelector("#resetPinStatus");
+    const ans = document.querySelector("#resetSecAnswerInput")?.value.trim().toLowerCase() || "";
+    const newPin = document.querySelector("#resetNewPinInput")?.value.trim() || "";
+    const savedAns = String(walletMeta?.securityAnswer || "").trim().toLowerCase();
+    if (!savedAns) {
+      if (st) { st.textContent = "Please set a Security Question & Answer above first."; st.style.color = "#fda4af"; }
+      return;
+    }
+    if (ans !== savedAns) {
+      if (st) { st.textContent = "Incorrect Security Answer."; st.style.color = "#fda4af"; }
+      return;
+    }
+    if (!/^\d{4}$/.test(newPin)) {
+      if (st) { st.textContent = "New PIN must be 4 digits."; st.style.color = "#fda4af"; }
+      return;
+    }
+    walletMeta = { ...(walletMeta || {}), active: true, pin: newPin };
+    localStorage.setItem(metaKey, JSON.stringify(walletMeta));
+    if (user?.id && window.arraiSupabase) {
+      try {
+        const { data: prof } = await window.arraiSupabase.from("profiles").select("social_links").eq("id", user.id).maybeSingle();
+        const sl = { ...(prof?.social_links || {}), wallet: walletMeta };
+        await window.arraiSupabase.from("profiles").update({ social_links: sl }).eq("id", user.id);
+      } catch {}
+    }
+    e.currentTarget.reset();
+    if (st) { st.textContent = "Wallet PIN reset successfully! ✓"; st.style.color = "#86efac"; }
+    window.cuteNotice?.("Wallet PIN updated! 🔑");
   });
 
   // Lock / Close Wallet View
@@ -690,10 +746,9 @@ async function setupWalletFlow(user) {
     const amt = Number(document.querySelector("#p2pAmountInput")?.value || 0);
     const pin = document.querySelector("#p2pPinInput")?.value.trim() || "";
     const p2pTransferStatus = document.querySelector("#p2pTransferStatus");
-    const effectivePin = meta?.pin || "0000";
-    if (!meta?.active || pin !== effectivePin) {
-      if (p2pTransferStatus) { p2pTransferStatus.textContent = "Incorrect 4-digit Wallet PIN (default is 0000)."; p2pTransferStatus.style.color = "#fda4af"; }
-      setStatus("Incorrect 4-digit Wallet PIN.", "error");
+    if (!meta?.active || !isPinValid(pin, meta.pin)) {
+      if (p2pTransferStatus) { p2pTransferStatus.textContent = "Incorrect Wallet PIN (default is 00)."; p2pTransferStatus.style.color = "#fda4af"; }
+      setStatus("Incorrect Wallet PIN.", "error");
       return;
     }
     if (!toVal || amt <= 0) return;
@@ -779,9 +834,8 @@ async function setupWalletFlow(user) {
     const method = wdMethod?.value || "upi";
     const pin = document.querySelector("#wdPin")?.value.trim();
     const wdStatus = document.querySelector("#wdStatus");
-    const effectivePin = meta?.pin || "0000";
-    if (!meta?.active || pin !== effectivePin) {
-      if (wdStatus) { wdStatus.textContent = "Incorrect 4-digit Wallet PIN (default is 0000)."; wdStatus.style.color = "#fda4af"; }
+    if (!meta?.active || !isPinValid(pin, meta.pin)) {
+      if (wdStatus) { wdStatus.textContent = "Incorrect Wallet PIN (default is 00)."; wdStatus.style.color = "#fda4af"; }
       return;
     }
     if (amt < 10) {

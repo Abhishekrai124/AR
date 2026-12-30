@@ -58,9 +58,15 @@ async function handleP2PTransfer(user, body) {
     if (Array.isArray(rows) && rows[0]) recipient = rows[0];
   }
   if (!recipient && cleanHandle) {
-    const r = await fetch(`${supabaseUrl}/rest/v1/profiles?username=eq.${encodeURIComponent(cleanHandle)}&select=id,username,display_name,social_links`, { headers: adminHeaders() });
+    const r = await fetch(`${supabaseUrl}/rest/v1/profiles?username=ilike.${encodeURIComponent(cleanHandle)}&select=id,username,display_name,social_links&limit=1`, { headers: adminHeaders() });
     const rows = await readJson(r);
     if (Array.isArray(rows) && rows[0]) recipient = rows[0];
+  }
+  if (!recipient && cleanHandle) {
+    const addr = `${cleanHandle}@arrai`;
+    const r2 = await fetch(`${supabaseUrl}/rest/v1/profiles?social_links->wallet->>address=ilike.${encodeURIComponent(addr)}&select=id,username,display_name,social_links&limit=1`, { headers: adminHeaders() });
+    const rows2 = await readJson(r2);
+    if (Array.isArray(rows2) && rows2[0]) recipient = rows2[0];
   }
   if (!recipient) {
     return { status: 404, json: { error: "Recipient ARRAI user not found." } };

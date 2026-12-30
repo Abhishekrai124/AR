@@ -37,7 +37,8 @@ public class ArraiActionReceiver extends BroadcastReceiver {
                 CharSequence reply = remoteInput.getCharSequence(KEY_TEXT_REPLY);
                 if (reply != null && reply.length() > 0) {
                     String text = reply.toString().trim();
-                    sendDmAsync(context, recipientId, text);
+                    final PendingResult pending = goAsync();
+                    sendDmAsync(context, recipientId, text, pending);
                     NotificationManager nm = context.getSystemService(NotificationManager.class);
                     if (nm != null && notifId != 0) {
                         NotificationCompat.Builder b = new NotificationCompat.Builder(context, ArraiBackgroundService.MSG_CHANNEL_ID)
@@ -56,12 +57,17 @@ public class ArraiActionReceiver extends BroadcastReceiver {
             NotificationManager nm = context.getSystemService(NotificationManager.class);
             if (nm != null) nm.cancel(9001);
             if (recipientId != null && !recipientId.isEmpty()) {
-                sendDmAsync(context, recipientId, "Can't pick up right now, I'll call you back soon.");
+                final PendingResult pending = goAsync();
+                sendDmAsync(context, recipientId, "Can't pick up right now, I'll call you back soon.", pending);
             }
         }
     }
 
     public static void sendDmAsync(Context context, String recipientId, String body) {
+        sendDmAsync(context, recipientId, body, null);
+    }
+
+    public static void sendDmAsync(Context context, String recipientId, String body, PendingResult pending) {
         Executors.newSingleThreadExecutor().execute(() -> {
             HttpURLConnection conn = null;
             try {
@@ -92,6 +98,9 @@ public class ArraiActionReceiver extends BroadcastReceiver {
             } catch (Exception ignored) {
             } finally {
                 if (conn != null) conn.disconnect();
+                if (pending != null) {
+                    try { pending.finish(); } catch (Exception ignored) {}
+                }
             }
         });
     }
