@@ -454,6 +454,23 @@
           </div>
           <div id="proTsOut" style="font-size:0.78rem;color:var(--sky);font-family:monospace;">Enter timestamp or tap Now</div>
         </div>
+
+        <!-- 21: UUID v4 Generator -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">🎲 UUID v4 Generator</p>
+          <input id="proUuidOut" type="text" readonly style="width:100%;padding:6px 8px;border-radius:8px;background:#091120;color:#86efac;border:1px solid var(--line);margin-bottom:8px;font-family:monospace;font-size:0.78rem;" />
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="proUuidGen" class="btn-outline" style="padding:4px 8px;font-size:0.75rem;">New UUID</button>
+            <button id="proUuidCopy" class="btn-primary" style="padding:4px 8px;font-size:0.75rem;">Copy</button>
+          </div>
+        </div>
+
+        <!-- 22: Number Base Converter -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">🔢 Number Base Converter</p>
+          <input id="proBaseIn" type="number" value="255" placeholder="Decimal" style="width:100%;padding:6px 8px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);margin-bottom:6px;font-family:monospace;" />
+          <div id="proBaseOut" style="font-size:0.78rem;color:var(--sky);font-family:monospace;">BIN: 11111111 | OCT: 377 | HEX: FF</div>
+        </div>
       </div>
     `;
 
@@ -906,6 +923,33 @@
       if (tsIn) tsIn.value = String(Math.floor(Date.now() / 1000));
       renderTs();
     });
+
+    // UUID v4 Generator
+    const uuidOut = container.querySelector("#proUuidOut");
+    const genUuid = () => {
+      const id = crypto?.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+      });
+      if (uuidOut) uuidOut.value = id;
+    };
+    genUuid();
+    container.querySelector("#proUuidGen")?.addEventListener("click", genUuid);
+    container.querySelector("#proUuidCopy")?.addEventListener("click", () => {
+      if (!uuidOut?.value) return;
+      navigator.clipboard?.writeText(uuidOut.value);
+      window.cuteNotice?.("Copied UUID!", "success");
+    });
+
+    // Number Base Converter
+    const baseIn = container.querySelector("#proBaseIn"), baseOut = container.querySelector("#proBaseOut");
+    const calcBase = () => {
+      const n = Math.trunc(Number(baseIn?.value || 0));
+      if (!Number.isFinite(n)) return;
+      if (baseOut) baseOut.textContent = `BIN: ${n.toString(2)} | OCT: ${n.toString(8)} | HEX: ${n.toString(16).toUpperCase()}`;
+    };
+    baseIn?.addEventListener("input", calcBase);
+    calcBase();
   };
 
   // Page-Specific Polishers (Book Reader, Music Sleep Timer, Stories Focus, E-Sewa/Track Print)
