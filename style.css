@@ -4686,3 +4686,30 @@ main th, main td {
   border-color: rgba(56, 189, 248, 0.55);
   background: rgba(56, 189, 248, 0.14);
 }
+@media (max-width: 720px) {
+  .dm-thread-head {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding: 10px 12px;
+  }
+  .dm-person {
+    flex: 1 1 calc(100% - 54px);
+    min-width: 0;
+  }
+  .dm-person > span {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+  }
+  .dm-person img {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+  }
+  .dm-thread-head > div:last-child {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+}
