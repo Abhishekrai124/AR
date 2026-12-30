@@ -252,7 +252,10 @@ const makeAccountLink = (user, profile = {}) => {
 };
 const loadNavigationProfile = async (user) => {
   if (!window.arraiSupabase || !user?.id) return {};
-  const { data } = await window.arraiSupabase.from("profiles").select("display_name, avatar_url, blue_tick, gold_tick, community_role").eq("id", user.id).maybeSingle();
+  const { data } = await window.arraiSupabase.from("profiles").select("display_name, avatar_url, blue_tick, gold_tick, community_role, social_links").eq("id", user.id).maybeSingle();
+  if (data?.social_links?.wallet?.active) {
+    try { localStorage.setItem(`arrai_wallet_meta_${user.id}`, JSON.stringify(data.social_links.wallet)); } catch {}
+  }
   return data || {};
 };
 const updateNavigationForUser = ({ isAuthenticated, user }) => {
@@ -1837,17 +1840,17 @@ const applyMasterProfileToForms = (profile) => {
   const photoInput = wrap.querySelector("#bubblePhotoInput");
 
   const renderBubbleUser = (profile) => {
-    const linkEl = wrap.querySelector("#bubbleMasterProfile");
-    const nameEl = wrap.querySelector("#bubbleProfileName");
-    const handleEl = wrap.querySelector("#bubbleProfileHandle");
-    const avatarEl = wrap.querySelector("#bubbleProfileAvatar");
+    const linkEl = menu.querySelector("#bubbleMasterProfile");
+    const nameEl = menu.querySelector("#bubbleProfileName");
+    const handleEl = menu.querySelector("#bubbleProfileHandle");
+    const avatarEl = menu.querySelector("#bubbleProfileAvatar");
     const trigAvatar = wrap.querySelector("#arraiTriggerAvatar");
     const trigTitle = wrap.querySelector("#arraiTriggerTitle");
     const trigSub = wrap.querySelector("#arraiTriggerSub");
-    const ownerPill = wrap.querySelector("#bubbleOwnerPill");
+    const ownerPill = menu.querySelector("#bubbleOwnerPill");
 
     if (!profile) {
-      if (linkEl) linkEl.href = "auth.html?next=profile";
+      if (linkEl) linkEl.href = "/auth?next=profile";
       if (nameEl) nameEl.textContent = "Sign In";
       if (handleEl) handleEl.textContent = "Continue with Google or ARRAI ID ↗";
       if (avatarEl) avatarEl.src = "assets/anime-hoodie-cat.jpg";
@@ -1860,7 +1863,7 @@ const applyMasterProfileToForms = (profile) => {
       return;
     }
 
-    if (linkEl) linkEl.href = profile.username ? `/${encodeURIComponent(profile.username)}` : "profile.html";
+    if (linkEl) linkEl.href = profile.username ? `/${encodeURIComponent(profile.username)}` : "/profile";
     if (camBtn) camBtn.hidden = false;
     if (bubbleLogoutBtn) bubbleLogoutBtn.hidden = false;
     if (nameEl) {
