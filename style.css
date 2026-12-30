@@ -4573,3 +4573,37 @@ header nav, .menu-button {
   background: rgba(56, 189, 248, 0.35);
   border-radius: 999px;
 }
+.home-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+}
+.home-bento-card {
+  display: grid;
+  gap: 6px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: linear-gradient(155deg, rgba(18, 30, 52, 0.88), rgba(10, 18, 34, 0.84));
+  backdrop-filter: blur(12px);
+  text-decoration: none;
+  color: var(--ink);
+  transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
+}
+.home-bento-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow: 0 16px 36px rgba(2, 6, 23, 0.4);
+}
+.home-bento-card h3 { margin: 2px 0; font-size: 1.08rem; }
+.home-bento-card p { margin: 0; color: var(--muted); font-size: 0.8rem; line-height: 1.5; }
+.bento-badge {
+  justify-self: start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}

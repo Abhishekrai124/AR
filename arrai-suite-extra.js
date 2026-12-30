@@ -1295,4 +1295,25 @@
       setTimeout(() => heart.remove(), 650);
     });
   }
+
+  // Home Quick-Search Omnibar
+  const homeSearchForm = document.querySelector("#homeQuickSearchForm");
+  homeSearchForm?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = (document.querySelector("#homeQuickSearch")?.value || "").trim().toLowerCase();
+    if (!q) return;
+    if (q.startsWith("@")) return (location.href = `/${encodeURIComponent(q.slice(1))}`);
+    const routes = [
+      ["community", "/community"], ["lounge", "/community"], ["poll", "/community"],
+      ["dm", "/dm"], ["chat", "/dm"], ["message", "/dm"], ["call", "/dm"], ["gc", "/dm"],
+      ["wallet", "/payment"], ["pay", "/payment"], ["recharge", "/payment"], ["gpay", "/payment"],
+      ["chess", "/chess"], ["game", "/chess"],
+      ["esewa", "/esewa"], ["sewa", "/esewa"], ["cyber", "/esewa"],
+      ["music", "/music"], ["story", "/stories"], ["stories", "/stories"],
+      ["gallery", "/gallery"], ["pinboard", "/gallery"], ["book", "/book"], ["profile", "/profile"],
+    ];
+    const hit = routes.find(([k]) => q.includes(k));
+    if (hit) location.href = hit[1];
+    else location.href = `/community`;
+  });
 })();
