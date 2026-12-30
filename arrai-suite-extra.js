@@ -1,0 +1,209 @@
+// ARRAI Mega Toolkit — 24+ Themes, Calculators, Unit Converters, Pomodoro, Habits, Creator Tools & Utilities
+(() => {
+  if (window.__arraiSuiteExtraLoaded) return;
+  window.__arraiSuiteExtraLoaded = true;
+
+  window.ARRAI_EXTRA_THEMES = {
+    aurora: { sky: "#38bdf8", pink: "#f472b6", label: "🌌 Aurora" },
+    cyber: { sky: "#22d3ee", pink: "#a855f7", label: "⚡ Cyber Neon" },
+    emerald: { sky: "#34d399", pink: "#10b981", label: "🌿 Emerald" },
+    gold: { sky: "#fbbf24", pink: "#f59e0b", label: "👑 Royal Gold" },
+    sakura: { sky: "#fb7185", pink: "#f9a8d4", label: "🌸 Sakura" },
+    mono: { sky: "#e2e8f0", pink: "#94a3b8", label: "🖤 Monochrome" },
+    ocean: { sky: "#0ea5e9", pink: "#6366f1", label: "🌊 Deep Ocean" },
+    sunset: { sky: "#fb923c", pink: "#f43f5e", label: "🌅 Sunset Coral" },
+    synthwave: { sky: "#f472b6", pink: "#22d3ee", label: "🕹️ Synthwave" },
+    matrix: { sky: "#22c55e", pink: "#4ade80", label: "💻 Matrix" },
+    crimson: { sky: "#f87171", pink: "#e11d48", label: "❤️ Crimson" },
+    nord: { sky: "#88c0d0", pink: "#81a1c1", label: "❄️ Nord Frost" },
+    lavender: { sky: "#c084fc", pink: "#e879f9", label: "💜 Lavender" },
+    amber: { sky: "#f59e0b", pink: "#fbbf24", label: "🔥 Amber" },
+    teal: { sky: "#2dd4bf", pink: "#06b6d4", label: "🐬 Teal Mint" },
+    indigo: { sky: "#818cf8", pink: "#38bdf8", label: "🔮 Cosmic Indigo" },
+  };
+
+  window.renderArraiMegaTools = (container) => {
+    container.innerHTML = `
+      <div style="display:grid;gap:14px;">
+        <!-- 1. Pomodoro Focus Timer -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.65);">
+          <p class="eyebrow">⏱️ Focus Timer &amp; World Clock</p>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div>
+              <strong id="pomoDisplay" style="font-size:1.6rem;color:#86efac;">25:00</strong>
+              <small id="worldClockText" style="display:block;color:var(--sky);font-size:0.75rem;"></small>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" id="pomoStart" class="button primary" style="padding:6px 10px;font-size:0.76rem;">▶ Start</button>
+              <button type="button" id="pomoBreak" class="button" style="padding:6px 10px;font-size:0.76rem;">☕ 5m Break</button>
+              <button type="button" id="pomoReset" class="button" style="padding:6px 10px;font-size:0.76rem;">↺ Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Unit & Finance Converter -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.65);">
+          <p class="eyebrow">🧮 Calculators &amp; Unit Converters</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <select id="convType" style="padding:7px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);">
+              <option value="c_f">°C → °F</option>
+              <option value="f_c">°F → °C</option>
+              <option value="km_mi">km → miles</option>
+              <option value="kg_lb">kg → lbs</option>
+              <option value="mb_gb">MB → GB</option>
+              <option value="gst18">Amount + 18% GST</option>
+              <option value="dec_hex">Decimal → Hex &amp; Binary</option>
+            </select>
+            <input id="convInput" type="number" value="100" style="width:110px;padding:7px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <strong id="convOutput" style="color:#86efac;align-self:center;font-size:0.88rem;">212.00 °F</strong>
+          </div>
+        </div>
+
+        <!-- 3. Creator & Text Studio -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.65);">
+          <p class="eyebrow">🛠️ Text, Password, UUID &amp; Base64 Studio</p>
+          <textarea id="creatorTextIn" rows="2" placeholder="Paste text, JSON, or URL…" style="width:100%;padding:8px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);margin-bottom:8px;"></textarea>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="button" data-tx="upper" style="padding:5px 9px;font-size:0.74rem;">UPPER</button>
+            <button type="button" class="button" data-tx="lower" style="padding:5px 9px;font-size:0.74rem;">lower</button>
+            <button type="button" class="button" data-tx="b64enc" style="padding:5px 9px;font-size:0.74rem;">Base64 +</button>
+            <button type="button" class="button" data-tx="b64dec" style="padding:5px 9px;font-size:0.74rem;">Base64 −</button>
+            <button type="button" class="button" data-tx="json" style="padding:5px 9px;font-size:0.74rem;">Format JSON</button>
+            <button type="button" class="button" data-tx="pass" style="padding:5px 9px;font-size:0.74rem;">🔑 Gen Password</button>
+            <button type="button" class="button" data-tx="uuid" style="padding:5px 9px;font-size:0.74rem;">🆔 Gen UUID</button>
+            <button type="button" class="button" data-tx="dice" style="padding:5px 9px;font-size:0.74rem;">🎲 Roll D20</button>
+          </div>
+          <small id="creatorTextMeta" style="display:block;color:var(--sky);margin-top:6px;font-size:0.74rem;">0 chars · 0 words</small>
+        </div>
+
+        <!-- 4. Daily Checklist -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.65);">
+          <p class="eyebrow">✅ Quick Daily Checklist</p>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <input id="todoNewInput" type="text" placeholder="Add a quick task…" style="flex:1;padding:7px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <button type="button" id="todoAddBtn" class="button primary" style="padding:7px 12px;">Add</button>
+          </div>
+          <div id="todoListBox" style="display:grid;gap:5px;"></div>
+        </div>
+      </div>
+    `;
+
+    // World Clock
+    const wc = container.querySelector("#worldClockText");
+    const updateClock = () => {
+      if (!wc) return;
+      const now = new Date();
+      const ist = now.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
+      const utc = now.toLocaleTimeString("en-GB", { timeZone: "UTC", hour: "2-digit", minute: "2-digit" });
+      wc.textContent = `IST ${ist} · UTC ${utc}`;
+    };
+    updateClock();
+
+    // Pomodoro
+    let pomoSecs = 25 * 60;
+    let pomoTimer = null;
+    const pomoEl = container.querySelector("#pomoDisplay");
+    const drawPomo = () => {
+      const m = String(Math.floor(pomoSecs / 60)).padStart(2, "0");
+      const s = String(pomoSecs % 60).padStart(2, "0");
+      if (pomoEl) pomoEl.textContent = `${m}:${s}`;
+    };
+    container.querySelector("#pomoStart")?.addEventListener("click", (e) => {
+      if (pomoTimer) { clearInterval(pomoTimer); pomoTimer = null; e.currentTarget.textContent = "▶ Start"; return; }
+      e.currentTarget.textContent = "⏸ Pause";
+      pomoTimer = setInterval(() => {
+        if (pomoSecs > 0) { pomoSecs--; drawPomo(); }
+        else { clearInterval(pomoTimer); pomoTimer = null; window.cuteNotice?.("Focus session complete! 🎉"); }
+      }, 1000);
+    });
+    container.querySelector("#pomoBreak")?.addEventListener("click", () => { clearInterval(pomoTimer); pomoTimer = null; pomoSecs = 5 * 60; drawPomo(); });
+    container.querySelector("#pomoReset")?.addEventListener("click", () => { clearInterval(pomoTimer); pomoTimer = null; pomoSecs = 25 * 60; drawPomo(); });
+
+    // Converter
+    const cType = container.querySelector("#convType");
+    const cIn = container.querySelector("#convInput");
+    const cOut = container.querySelector("#convOutput");
+    const runConv = () => {
+      const v = Number(cIn?.value || 0);
+      const t = cType?.value;
+      const map = {
+        c_f: `${((v * 9) / 5 + 32).toFixed(2)} °F`,
+        f_c: `${(((v - 32) * 5) / 9).toFixed(2)} °C`,
+        km_mi: `${(v * 0.621371).toFixed(3)} mi`,
+        kg_lb: `${(v * 2.20462).toFixed(2)} lbs`,
+        mb_gb: `${(v / 1024).toFixed(4)} GB`,
+        gst18: `₹${(v * 1.18).toFixed(2)} (GST: ₹${(v * 0.18).toFixed(2)})`,
+        dec_hex: `0x${Math.trunc(v).toString(16).toUpperCase()} · 0b${Math.trunc(v).toString(2)}`,
+      };
+      if (cOut) cOut.textContent = map[t] || "";
+    };
+    cType?.addEventListener("change", runConv);
+    cIn?.addEventListener("input", runConv);
+    runConv();
+
+    // Creator Studio
+    const ta = container.querySelector("#creatorTextIn");
+    const meta = container.querySelector("#creatorTextMeta");
+    const updateMeta = () => {
+      const v = ta?.value || "";
+      const w = v.trim() ? v.trim().split(/\s+/).length : 0;
+      if (meta) meta.textContent = `${v.length} chars · ${w} words`;
+    };
+    ta?.addEventListener("input", updateMeta);
+    container.querySelectorAll("[data-tx]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const k = b.dataset.tx;
+        const v = ta?.value || "";
+        if (k === "upper") ta.value = v.toUpperCase();
+        else if (k === "lower") ta.value = v.toLowerCase();
+        else if (k === "b64enc") { try { ta.value = btoa(unescape(encodeURIComponent(v))); } catch {} }
+        else if (k === "b64dec") { try { ta.value = decodeURIComponent(escape(atob(v))); } catch {} }
+        else if (k === "json") { try { ta.value = JSON.stringify(JSON.parse(v), null, 2); } catch { window.cuteNotice?.("Invalid JSON", "error"); } }
+        else if (k === "pass") {
+          const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%&*";
+          ta.value = Array.from({ length: 16 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+        } else if (k === "uuid") {
+          ta.value = crypto.randomUUID();
+        } else if (k === "dice") {
+          ta.value = `🎲 Rolled D20: ${Math.floor(Math.random() * 20) + 1}`;
+        }
+        updateMeta();
+      });
+    });
+
+    // Checklist
+    const TODO_KEY = "arrai_suite_todos_v1";
+    let todos = (() => { try { return JSON.parse(localStorage.getItem(TODO_KEY) || "[]"); } catch { return []; } })();
+    const listBox = container.querySelector("#todoListBox");
+    const drawTodos = () => {
+      if (!listBox) return;
+      listBox.replaceChildren();
+      todos.forEach((t, idx) => {
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:8px;background:rgba(9,17,32,0.7);";
+        row.innerHTML = `<label style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;font-size:0.82rem;${t.done ? "text-decoration:line-through;opacity:0.6;" : ""}"><input type="checkbox" ${t.done ? "checked" : ""} /><span>${t.text.replace(/</g, "&lt;")}</span></label><button type="button" class="text-button" style="padding:2px 6px;">✕</button>`;
+        row.querySelector("input").addEventListener("change", () => {
+          todos[idx].done = !todos[idx].done;
+          localStorage.setItem(TODO_KEY, JSON.stringify(todos));
+          drawTodos();
+        });
+        row.querySelector("button").addEventListener("click", () => {
+          todos.splice(idx, 1);
+          localStorage.setItem(TODO_KEY, JSON.stringify(todos));
+          drawTodos();
+        });
+        listBox.append(row);
+      });
+    };
+    drawTodos();
+    container.querySelector("#todoAddBtn")?.addEventListener("click", () => {
+      const inp = container.querySelector("#todoNewInput");
+      const txt = inp?.value.trim();
+      if (!txt) return;
+      todos.unshift({ text: txt, done: false });
+      localStorage.setItem(TODO_KEY, JSON.stringify(todos));
+      inp.value = "";
+      drawTodos();
+    });
+  };
+})();

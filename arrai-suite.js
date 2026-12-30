@@ -27,19 +27,24 @@
     ...loadJson(PREF_KEY, {}),
   };
 
-  const ACCENTS = {
+  if (!window.__arraiSuiteExtraLoaded && !document.querySelector('script[src*="arrai-suite-extra.js"]')) {
+    const sx = document.createElement("script");
+    sx.src = "/arrai-suite-extra.js";
+    sx.defer = true;
+    document.head.append(sx);
+  }
+
+  const DEFAULT_ACCENTS = {
     aurora: { sky: "#38bdf8", pink: "#f472b6", label: "🌌 Aurora" },
     cyber: { sky: "#22d3ee", pink: "#a855f7", label: "⚡ Cyber Neon" },
-    emerald: { sky: "#34d399", pink: "#10b981", label: "🌿 Emerald" },
-    gold: { sky: "#fbbf24", pink: "#f59e0b", label: "👑 Royal Gold" },
-    sakura: { sky: "#fb7185", pink: "#f9a8d4", label: "🌸 Sakura" },
-    mono: { sky: "#e2e8f0", pink: "#94a3b8", label: "🖤 Monochrome" },
   };
+  const getAccents = () => window.ARRAI_EXTRA_THEMES || DEFAULT_ACCENTS;
 
   // Apply Visual & Accessibility Preferences
   const applyPrefs = () => {
     const root = document.documentElement;
-    const acc = ACCENTS[prefs.accent] || ACCENTS.aurora;
+    const accMap = getAccents();
+    const acc = accMap[prefs.accent] || accMap.aurora;
     root.style.setProperty("--sky", acc.sky);
     root.style.setProperty("--pink", acc.pink);
     root.style.fontSize = `${prefs.fontScale}%`;
@@ -150,6 +155,7 @@
           <button type="button" class="arrai-suite-tab" data-stab="commands">⚡ Commands</button>
           <button type="button" class="arrai-suite-tab" data-stab="appearance">🎨 Appearance &amp; A11y</button>
           <button type="button" class="arrai-suite-tab" data-stab="tools">🧮 Tools &amp; Notes</button>
+          <button type="button" class="arrai-suite-tab" data-stab="mega">🚀 Mega Lab</button>
           <button type="button" class="arrai-suite-tab" data-stab="history">🕒 History &amp; System</button>
         </div>
         <div id="suiteTabBody"></div>
@@ -195,7 +201,7 @@
         body.innerHTML = `
           <p class="eyebrow">Accent Theme</p>
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
-            ${Object.entries(ACCENTS).map(([k, v]) => `<button type="button" class="button ${prefs.accent === k ? "primary" : ""}" data-set-accent="${k}" style="padding:7px 12px;font-size:0.8rem;">${v.label}</button>`).join("")}
+            ${Object.entries(getAccents()).map(([k, v]) => `<button type="button" class="button ${prefs.accent === k ? "primary" : ""}" data-set-accent="${k}" style="padding:7px 12px;font-size:0.8rem;">${v.label}</button>`).join("")}
           </div>
           <p class="eyebrow">Text Size (${prefs.fontScale}%)</p>
           <div style="display:flex;gap:8px;margin-bottom:14px;">
@@ -251,6 +257,9 @@
           const txt = body.querySelector("#suiteQrText")?.value.trim() || location.href;
           body.querySelector("#suiteQrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(txt)}`;
         });
+      } else if (tab === "mega") {
+        if (window.renderArraiMegaTools) window.renderArraiMegaTools(body);
+        else body.innerHTML = '<p style="color:var(--sky);">Loading Mega Lab tools…</p>';
       } else {
         const items = loadJson(HIST_KEY, []);
         const conn = navigator.connection?.effectiveType || "online";
