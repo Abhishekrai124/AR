@@ -3,7 +3,7 @@
   "appName": "ARRAI",
   "webDir": "www",
   "server": {
-    "url": "https://www.arrai.in",
+    "androidScheme": "https",
     "cleartext": false,
     "allowNavigation": ["www.arrai.in", "arrai.in", "*.supabase.co", "checkout.razorpay.com"]
   },

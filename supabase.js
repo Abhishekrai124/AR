@@ -1,6 +1,17 @@
 const supabaseUrl = "https://atphyjukjgnnbfbnizyx.supabase.co";
 const supabaseKey = "sb_publishable_1mRpCP5-rupEHnhOV3aK1w_lhFwAo6l";
 
+// Route relative /api/* calls to production when running inside the native Capacitor APK
+if (window.location.hostname === "localhost" && typeof window.fetch === "function") {
+  const origFetch = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    if (typeof input === "string" && input.startsWith("/api/")) {
+      return origFetch(`https://www.arrai.in${input}`, init);
+    }
+    return origFetch(input, init);
+  };
+}
+
 if (window.supabase) {
   window.arraiSupabase = window.supabase.createClient(supabaseUrl, supabaseKey, {
     auth: {
