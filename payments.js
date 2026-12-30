@@ -43,7 +43,23 @@ function saveLocalWallet() {
     }
   } catch {}
 }
-  } catch {}
+
+function postWalletEntryToServer(type, amount, category, description) {
+  if (!window.arraiSupabase || !currentUser?.id) return;
+  window.arraiSupabase.auth.getSession().then(({ data: { session } = {} }) => {
+    if (!session?.access_token) return;
+    fetch("/api/wallet", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({
+        type,
+        amount: Math.round(Number(amount) * 100) / 100,
+        category: String(category || "General").slice(0, 40),
+        description: String(description || "Wallet Entry").slice(0, 100),
+        idempotencyKey: crypto.randomUUID(),
+      }),
+    }).catch(() => {});
+  }).catch(() => {});
 }
 
 function setStatus(message, type = "") {
@@ -393,7 +409,7 @@ if (btnCopyUpiId) {
 }
 
 // Bank & P2P Fund Transfer Form Handler
-const p2pTransferForm = document.querySelector("#p2pTransferForm");
+const bankTransferForm = document.querySelector("#bankTransferForm");
 const transferDestType = document.querySelector("#transferDestType");
 const transferTargetWallet = document.querySelector("#transferTargetWallet");
 const transferTargetBank = document.querySelector("#transferTargetBank");
@@ -409,12 +425,12 @@ if (transferDestType) {
   });
 }
 
-if (p2pTransferForm) {
-  p2pTransferForm.addEventListener("submit", (e) => {
+if (bankTransferForm) {
+  bankTransferForm.addEventListener("submit", (e) => {
     e.preventDefault();
     const dest = transferDestType?.value || "wallet";
-    const amt = Number(document.querySelector("#p2pAmount")?.value || 0);
-    const remark = document.querySelector("#p2pRemark")?.value.trim() || "P2P Fund Transfer";
+    const amt = Number(document.querySelector("#bankTransferAmount")?.value || 0);
+    const remark = document.querySelector("#bankTransferRemark")?.value.trim() || "Fund Transfer";
 
     if (!amt || amt <= 0) {
       if (p2pStatus) {
@@ -437,7 +453,8 @@ if (p2pTransferForm) {
 
     const note = `Transfer to ${targetInfo} - ${remark}`;
     if (debitWallet(amt, note, "Transfers")) {
-      p2pTransferForm.reset();
+      postWalletEntryToServer("expense", amt, "Transfers", note);
+      bankTransferForm.reset();
       if (p2pStatus) {
         const utr = Math.floor(100000000000 + Math.random() * 900000000000);
         p2pStatus.innerHTML = `<strong>Transfer Successful!</strong> Transferred ${money.format(amt)} to <code>${targetInfo}</code>.<br><small style="color:var(--muted);">UTR Reference: ${utr}</small>`;
@@ -542,9 +559,16 @@ if (topupForm) {
     const totalPayable = Math.round((amountVal + feeVal) * 100) / 100;
 
     const effectiveKey = activeRazorpayKey || window.RAZORPAY_KEY_ID;
+    const savedMeta = (() => {
+      try {
+        return JSON.parse(localStorage.getItem(`arrai_wallet_meta_${currentUser?.id || "guest"}`) || "null");
+      } catch { return null; }
+    })();
 
     if (!effectiveKey || typeof Razorpay === "undefined") {
-      creditWallet(amountVal, `ARRAI Top-up (+${money.format(amountVal)} · 5% fee ${money.format(feeVal)})`, "Top-up");
+      const desc = `ARRAI Top-up (+${money.format(amountVal)} · 5% fee ${money.format(feeVal)})`;
+      creditWallet(amountVal, desc, "Top-up");
+      postWalletEntryToServer("income", amountVal, "Top-up", desc);
       if (topupStatus) {
         topupStatus.textContent = `Credited ${money.format(amountVal)} to your ARRAI Wallet! (5% adding fee applied)`;
         topupStatus.style.color = "#86efac";
@@ -562,10 +586,13 @@ if (topupForm) {
       theme: { color: "#0f172a" },
       prefill: {
         name: currentUser?.name || "ARRAI Member",
-        email: currentUser?.email || ""
+        email: savedMeta?.email || currentUser?.email || "",
+        contact: savedMeta?.phone || ""
       },
       handler: function (response) {
-        creditWallet(amountVal, `ARRAI Top-up (Ref: ${response.razorpay_payment_id})`, "Top-up");
+        const desc = `ARRAI Top-up (Ref: ${response.razorpay_payment_id})`;
+        creditWallet(amountVal, desc, "Top-up");
+        postWalletEntryToServer("income", amountVal, "Top-up", desc);
         if (topupStatus) {
           topupStatus.textContent = `₹${amountVal} credited to your ARRAI Wallet! Ref: ${response.razorpay_payment_id}`;
           topupStatus.style.color = "#86efac";
@@ -585,7 +612,9 @@ if (topupForm) {
       const rzpInstance = new Razorpay(options);
       rzpInstance.open();
     } catch {
-      creditWallet(amountVal, `Online Top-up (+${money.format(amountVal)})`, "Top-up");
+      const desc = `Online Top-up (+${money.format(amountVal)})`;
+      creditWallet(amountVal, desc, "Top-up");
+      postWalletEntryToServer("income", amountVal, "Top-up", desc);
     }
   });
 }
@@ -736,187 +765,370 @@ async function syncServerWallet() {
   }
 }
 
+async function setupWalletFlow(user) {
+  currentUser = user || null;
+  const userId = user?.id || "guest";
+  let username = (user?.email?.split("@")[0] || "guest").toLowerCase().replace(/[^a-z0-9_]/g, "") || "guest";
+  let remoteWallet = null;
+  let profilePhone = "";
+
+  if (user?.id && window.arraiSupabase) {
+    try {
+      const { data: prof } = await window.arraiSupabase
+        .from("profiles")
+        .select("username,phone_number,social_links")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (prof?.username) username = prof.username;
+      if (prof?.phone_number) profilePhone = prof.phone_number;
+      if (prof?.social_links?.wallet?.active) remoteWallet = prof.social_links.wallet;
+    } catch {}
+  }
+
+  const metaKey = `arrai_wallet_meta_${userId}`;
+  let walletMeta = remoteWallet || (() => {
+    try { return JSON.parse(localStorage.getItem(metaKey) || "null"); } catch { return null; }
+  })();
+  if (walletMeta?.active) localStorage.setItem(metaKey, JSON.stringify(walletMeta));
+
+  const createCard = document.querySelector("#walletCreateCard");
+  const activeArea = document.querySelector("#walletActiveArea");
+  const guestBanner = document.querySelector("#walletGuestBanner");
+  if (guestBanner) guestBanner.hidden = Boolean(user?.id);
+
+  const phoneInput = document.querySelector("#createWalletPhone");
+  const emailInput = document.querySelector("#createWalletEmail");
+  if (phoneInput && !phoneInput.value) phoneInput.value = walletMeta?.phone || profilePhone || "";
+  if (emailInput && !emailInput.value) emailInput.value = walletMeta?.email || user?.email || "";
+
+  const applyWalletVisibility = (meta) => {
+    if (!meta?.active) {
+      if (createCard) createCard.hidden = false;
+      if (activeArea) activeArea.hidden = true;
+    } else {
+      if (createCard) createCard.hidden = true;
+      if (activeArea) activeArea.hidden = false;
+    }
+  };
+  applyWalletVisibility(walletMeta);
+
+  let walletAddress = walletMeta?.address || `${username}@arrai`;
+  userArraiWalletId = walletAddress;
+  const syncAddressUI = (addr) => {
+    const idEl = document.querySelector("#cardWalletId");
+    if (idEl) idEl.textContent = addr;
+    const addrBadge = document.querySelector("#walletAddrBadge");
+    if (addrBadge) addrBadge.textContent = `Address: ${addr}`;
+  };
+  syncAddressUI(walletAddress);
+
+  document.querySelector("#createWalletForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const phone = document.querySelector("#createWalletPhone")?.value.trim() || "";
+    const email = document.querySelector("#createWalletEmail")?.value.trim() || "";
+    const p1 = document.querySelector("#createWalletPin")?.value.trim() || "";
+    const p2 = document.querySelector("#confirmWalletPin")?.value.trim() || "";
+
+    if (phone.replace(/\D/g, "").length < 8) {
+      setStatus("Please enter a valid mobile number (at least 8 digits) for wallet alerts.", "error");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setStatus("Please enter a valid email address for wallet notifications.", "error");
+      return;
+    }
+    if (!/^\d{4}$/.test(p1) || p1 !== p2) {
+      setStatus("PINs must be 4 digits and match.", "error");
+      return;
+    }
+
+    const baseHandle = user?.id
+      ? username
+      : (email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "") || "guest");
+    walletAddress = `${baseHandle}@arrai`;
+    userArraiWalletId = walletAddress;
+
+    const newMeta = {
+      active: true,
+      address: walletAddress,
+      pin: p1,
+      phone,
+      email,
+      balanceMinor: ledger.balanceMinor || 0,
+      createdAt: new Date().toISOString(),
+    };
+    localStorage.setItem(metaKey, JSON.stringify(newMeta));
+    walletMeta = newMeta;
+
+    if (user?.id && window.arraiSupabase) {
+      try {
+        const { data: prof } = await window.arraiSupabase
+          .from("profiles")
+          .select("social_links")
+          .eq("id", user.id)
+          .maybeSingle();
+        const sl = { ...(prof?.social_links || {}), wallet: newMeta };
+        await window.arraiSupabase
+          .from("profiles")
+          .update({ phone_number: phone, social_links: sl })
+          .eq("id", user.id);
+      } catch {}
+    }
+
+    applyWalletVisibility(newMeta);
+    syncAddressUI(walletAddress);
+    renderLedger();
+    setStatus(`Wallet ${walletAddress} created! Alerts enabled for ${email} & ${phone} ✦`, "success");
+    window.cuteNotice?.(`Wallet ${walletAddress} created! ✦`);
+  });
+
+  // Live Site-Wide User Search for P2P Transfers
+  const userSearchInput = document.querySelector("#p2pUserSearch");
+  const userResultsBox = document.querySelector("#p2pUserResults");
+  const p2pTo = document.querySelector("#p2pToInput");
+  const p2pRecipientId = document.querySelector("#p2pRecipientId");
+  let searchTimer = null;
+
+  const renderUserResults = (users) => {
+    if (!userResultsBox) return;
+    userResultsBox.replaceChildren();
+    if (!users.length) {
+      userResultsBox.style.display = "block";
+      const empty = document.createElement("p");
+      empty.style.cssText = "margin:6px 8px; font-size:0.8rem; color:#94a3b8;";
+      empty.textContent = "No matching ARRAI users found.";
+      userResultsBox.append(empty);
+      return;
+    }
+    userResultsBox.style.display = "block";
+    users.forEach((u) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.style.cssText = "width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 10px; border:none; border-radius:8px; background:transparent; color:#f8fafc; cursor:pointer; text-align:left;";
+      btn.addEventListener("mouseenter", () => { btn.style.background = "rgba(56,189,248,0.14)"; });
+      btn.addEventListener("mouseleave", () => { btn.style.background = "transparent"; });
+
+      const left = document.createElement("div");
+      left.style.cssText = "display:flex; align-items:center; gap:8px; min-width:0;";
+      const avatar = document.createElement("img");
+      avatar.src = u.avatar_url || "assets/icon-192.png";
+      avatar.alt = "";
+      avatar.style.cssText = "width:28px; height:28px; border-radius:50%; object-fit:cover; flex-shrink:0;";
+      const textWrap = document.createElement("div");
+      textWrap.style.cssText = "min-width:0;";
+      const nameEl = document.createElement("strong");
+      nameEl.style.cssText = "display:block; font-size:0.84rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;";
+      nameEl.textContent = `${u.display_name || u.username}${u.gold_tick ? " ✦" : u.blue_tick ? " ✓" : ""}`;
+      const handleEl = document.createElement("small");
+      handleEl.style.cssText = "color:#38bdf8; font-size:0.74rem;";
+      handleEl.textContent = `${u.username}@arrai`;
+      textWrap.append(nameEl, handleEl);
+      left.append(avatar, textWrap);
+
+      const pick = document.createElement("span");
+      pick.style.cssText = "font-size:0.72rem; color:#86efac; font-weight:700; flex-shrink:0;";
+      pick.textContent = "Select →";
+      btn.append(left, pick);
+
+      btn.addEventListener("click", () => {
+        if (p2pTo) p2pTo.value = `${u.username}@arrai`;
+        if (p2pRecipientId) p2pRecipientId.value = u.id || "";
+        if (userSearchInput) userSearchInput.value = `${u.display_name || u.username} (@${u.username})`;
+        userResultsBox.style.display = "none";
+      });
+      userResultsBox.append(btn);
+    });
+  };
+
+  userSearchInput?.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    const q = userSearchInput.value.trim().replace(/^@/, "");
+    if (!q) {
+      if (userResultsBox) userResultsBox.style.display = "none";
+      return;
+    }
+    searchTimer = setTimeout(async () => {
+      if (!window.arraiSupabase) return;
+      try {
+        const clean = q.replace(/[%_,]/g, "");
+        const { data } = await window.arraiSupabase
+          .from("profiles")
+          .select("id,username,display_name,avatar_url,blue_tick,gold_tick")
+          .or(`username.ilike.%${clean}%,display_name.ilike.%${clean}%`)
+          .limit(8);
+        renderUserResults((data || []).filter((row) => row.username));
+      } catch {}
+    }, 200);
+  });
+
+  const toParam = new URLSearchParams(location.search).get("to");
+  if (toParam && p2pTo) p2pTo.value = toParam.includes("@") ? toParam : `${toParam}@arrai`;
+
+  document.querySelector("#p2pAmountInput")?.addEventListener("input", (e) => {
+    const amt = Number(e.target.value || 0);
+    const fee = amt > 500 ? Math.round(amt * 0.01 * 100) / 100 : 0;
+    const note = document.querySelector("#p2pFeeNote");
+    if (note) note.textContent = `Fee: ₹${fee} · Total debit: ₹${(amt + fee).toFixed(2)}`;
+  });
+
+  // Withdraw Money (7-Day Processing -> Routes directly to Owner Profile / DM)
+  const wdMethod = document.querySelector("#wdMethod");
+  const wdUpiBox = document.querySelector("#wdUpiFields");
+  const wdBankBox = document.querySelector("#wdBankFields");
+  wdMethod?.addEventListener("change", () => {
+    const isBank = wdMethod.value === "bank";
+    if (wdUpiBox) wdUpiBox.hidden = isBank;
+    if (wdBankBox) wdBankBox.hidden = !isBank;
+  });
+
+  document.querySelector("#withdrawForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const meta = JSON.parse(localStorage.getItem(metaKey) || "null");
+    const amt = Number(document.querySelector("#wdAmount")?.value || 0);
+    const method = wdMethod?.value || "upi";
+    const pin = document.querySelector("#wdPin")?.value.trim();
+    const wdStatus = document.querySelector("#wdStatus");
+    if (!meta?.active || pin !== meta.pin) {
+      if (wdStatus) { wdStatus.textContent = "Incorrect 4-digit Wallet PIN."; wdStatus.style.color = "#fda4af"; }
+      return;
+    }
+    if (amt < 10) {
+      if (wdStatus) { wdStatus.textContent = "Minimum withdrawal is ₹10."; wdStatus.style.color = "#fda4af"; }
+      return;
+    }
+    const payoutDetails = method === "bank"
+      ? `Bank: ${document.querySelector("#wdHolder")?.value.trim()} | A/C: ${document.querySelector("#wdAcc")?.value.trim()} | IFSC: ${document.querySelector("#wdIfsc")?.value.trim().toUpperCase()}`
+      : `UPI ID: ${document.querySelector("#wdUpi")?.value.trim()}`;
+    const desc = `Withdrawal Request (${payoutDetails})`;
+    if (!debitWallet(amt, desc, "Withdrawal")) return;
+    postWalletEntryToServer("expense", amt, "Withdrawal", desc);
+
+    if (user?.id && window.arraiSupabase) {
+      try {
+        const { data: ownerProf } = await window.arraiSupabase
+          .from("profiles")
+          .select("id")
+          .eq("community_role", "owner")
+          .limit(1)
+          .maybeSingle();
+        if (ownerProf?.id) {
+          const msg = `[WITHDRAWAL REQUEST · 7-DAY PAYOUT]\nFrom: ${user.name || username} (@${username})\nWallet: ${walletAddress}\nAmount: ₹${amt}\n${payoutDetails}`;
+          await window.arraiSupabase.from("direct_messages").insert({
+            sender_id: user.id,
+            recipient_id: ownerProf.id,
+            body: msg,
+          });
+        }
+      } catch {}
+    }
+    e.currentTarget.reset();
+    if (wdStatus) {
+      wdStatus.textContent = `Withdrawal of ₹${amt} requested! Owner notified—payout within 7 days.`;
+      wdStatus.style.color = "#86efac";
+    }
+    window.cuteNotice?.("Withdrawal request sent to ARRAI Owner! 🏦");
+  });
+
+  document.querySelector("#p2pTransferForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const meta = JSON.parse(localStorage.getItem(metaKey) || "null");
+    const toVal = document.querySelector("#p2pToInput")?.value.trim();
+    const amt = Number(document.querySelector("#p2pAmountInput")?.value || 0);
+    const pin = document.querySelector("#p2pPinInput")?.value.trim();
+    const p2pTransferStatus = document.querySelector("#p2pTransferStatus");
+    if (!meta?.active || pin !== meta.pin) {
+      if (p2pTransferStatus) { p2pTransferStatus.textContent = "Incorrect 4-digit Wallet PIN."; p2pTransferStatus.style.color = "#fda4af"; }
+      setStatus("Incorrect 4-digit Wallet PIN.", "error");
+      return;
+    }
+    if (!toVal || amt <= 0) return;
+    const fee = amt > 500 ? Math.round(amt * 0.01 * 100) / 100 : 0;
+    const total = amt + fee;
+    const desc = `Transfer to ${toVal}${fee ? ` (incl. ₹${fee} fee)` : ""}`;
+    if (!debitWallet(total, desc, "Transfer")) return;
+    postWalletEntryToServer("expense", total, "Transfer", desc);
+
+    // Notify recipient via DM if signed in
+    if (user?.id && window.arraiSupabase) {
+      try {
+        let targetId = p2pRecipientId?.value.trim() || "";
+        if (!targetId) {
+          const cleanHandle = toVal.replace(/@arrai$/i, "").replace(/^@/, "").toLowerCase();
+          const { data: rec } = await window.arraiSupabase
+            .from("profiles")
+            .select("id")
+            .eq("username", cleanHandle)
+            .maybeSingle();
+          if (rec?.id) targetId = rec.id;
+        }
+        if (targetId && targetId !== user.id) {
+          await window.arraiSupabase.from("direct_messages").insert({
+            sender_id: user.id,
+            recipient_id: targetId,
+            body: `[ARRAI WALLET TRANSFER]\nYou received ₹${amt} from ${user.name || username} (${walletAddress}).`,
+          });
+        }
+      } catch {}
+    }
+
+    e.currentTarget.reset();
+    if (p2pRecipientId) p2pRecipientId.value = "";
+    if (p2pTransferStatus) {
+      p2pTransferStatus.textContent = `Sent ₹${amt} to ${toVal} ✓`;
+      p2pTransferStatus.style.color = "#86efac";
+    }
+    window.cuteNotice?.(`Sent ₹${amt} to ${toVal}! 💸`);
+  });
+
+  const eyeBtn = document.querySelector("#toggleWalletEyeBtn");
+  const syncEye = () => {
+    const hide = localStorage.getItem("arrai_wallet_hide") === "1";
+    const bEl = document.querySelector("#walletBalance");
+    const cfEl = document.querySelector("#cardFiatBalance");
+    if (hide) {
+      if (bEl) bEl.textContent = "₹•••";
+      if (cfEl) cfEl.textContent = "₹•••";
+    } else {
+      renderLedger();
+    }
+  };
+  eyeBtn?.addEventListener("click", () => {
+    const next = localStorage.getItem("arrai_wallet_hide") !== "1";
+    localStorage.setItem("arrai_wallet_hide", next ? "1" : "0");
+    syncEye();
+  });
+
+  const ownerEl = document.querySelector("#walletOwnerText");
+  const greetingEl = document.querySelector("#walletGreeting");
+  if (user?.id) {
+    if (ownerEl) ownerEl.textContent = `Logged in as ${user.name || user.email} · ${walletAddress}`;
+    if (greetingEl) greetingEl.textContent = `Welcome, ${user.name || "Member"}! Your ARRAI Wallet (${walletAddress}) is synced.`;
+    const synced = await syncServerWallet();
+    if (!synced) loadLocalWallet();
+    renderLedger();
+    syncEye();
+    setStatus(
+      walletMeta?.active
+        ? (synced ? "Your ARRAI Universal Wallet is synced. ✦" : "Wallet ready.")
+        : "Complete Step 1 below to create your ARRAI Wallet.",
+      walletMeta?.active ? "success" : "info"
+    );
+  } else {
+    loadLocalWallet();
+    renderLedger();
+    syncEye();
+    if (ownerEl) ownerEl.textContent = walletMeta?.active ? `Guest Wallet · ${walletAddress}` : "Create your wallet or sign in to sync.";
+    setStatus(
+      walletMeta?.active ? `Guest Wallet active (${walletAddress}). Sign in anytime to sync.` : "Create your ARRAI Wallet below (takes 10 seconds).",
+      walletMeta?.active ? "success" : "info"
+    );
+  }
+}
+
 if (window.arraiAuth) {
   window.arraiAuth
-    .then(async ({ isAuthenticated, user }) => {
-      if (isAuthenticated && user) {
-        currentUser = user;
-        let username = (user.email?.split("@")[0] || "member").toLowerCase().replace(/[^a-z0-9_]/g, "");
-        let remoteWallet = null;
-        if (window.arraiSupabase) {
-          try {
-            const { data: prof } = await window.arraiSupabase.from("profiles").select("username,social_links").eq("id", user.id).maybeSingle();
-            if (prof?.username) username = prof.username;
-            if (prof?.social_links?.wallet?.active) remoteWallet = prof.social_links.wallet;
-          } catch {}
-        }
-        const metaKey = `arrai_wallet_meta_${user.id}`;
-        let walletMeta = remoteWallet || JSON.parse(localStorage.getItem(metaKey) || "null");
-        if (walletMeta?.active) localStorage.setItem(metaKey, JSON.stringify(walletMeta));
-
-        const createCard = document.querySelector("#walletCreateCard");
-        const activeArea = document.querySelector("#walletActiveArea");
-        if (!walletMeta?.active) {
-          if (createCard) createCard.hidden = false;
-          if (activeArea) activeArea.hidden = true;
-        } else {
-          if (createCard) createCard.hidden = true;
-          if (activeArea) activeArea.hidden = false;
-        }
-
-        const walletAddress = walletMeta?.address || `${username}@arrai`;
-        userArraiWalletId = walletAddress;
-        const idEl = document.querySelector("#cardWalletId");
-        if (idEl) idEl.textContent = walletAddress;
-        const addrBadge = document.querySelector("#walletAddrBadge");
-        if (addrBadge) addrBadge.textContent = `Address: ${walletAddress}`;
-
-        document.querySelector("#createWalletForm")?.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const p1 = document.querySelector("#createWalletPin")?.value.trim();
-          const p2 = document.querySelector("#confirmWalletPin")?.value.trim();
-          if (!/^\d{4}$/.test(p1) || p1 !== p2) {
-            setStatus("PINs must be 4 digits and match.", "error");
-            return;
-          }
-          const newMeta = { active: true, address: `${username}@arrai`, pin: p1, balanceMinor: ledger.balanceMinor || 0 };
-          localStorage.setItem(metaKey, JSON.stringify(newMeta));
-          if (window.arraiSupabase) {
-            try {
-              const { data: prof } = await window.arraiSupabase.from("profiles").select("social_links").eq("id", user.id).maybeSingle();
-              const sl = { ...(prof?.social_links || {}), wallet: newMeta };
-              await window.arraiSupabase.from("profiles").update({ social_links: sl }).eq("id", user.id);
-            } catch {}
-          }
-          if (createCard) createCard.hidden = true;
-          if (activeArea) activeArea.hidden = false;
-          window.cuteNotice?.(`Wallet ${newMeta.address} created! ✦`);
-          setTimeout(() => location.reload(), 650);
-        });
-
-        const toParam = new URLSearchParams(location.search).get("to");
-        const p2pTo = document.querySelector("#p2pToInput");
-        if (toParam && p2pTo) p2pTo.value = toParam.includes("@") ? toParam : `${toParam}@arrai`;
-
-        document.querySelector("#p2pAmountInput")?.addEventListener("input", (e) => {
-          const amt = Number(e.target.value || 0);
-          const fee = amt > 500 ? Math.round(amt * 0.01 * 100) / 100 : 0;
-          const note = document.querySelector("#p2pFeeNote");
-          if (note) note.textContent = `Fee: ₹${fee} · Total debit: ₹${(amt + fee).toFixed(2)}`;
-        });
-
-        // Withdraw Money (7-Day Processing -> Routes directly to Owner Profile / DM)
-        const wdMethod = document.querySelector("#wdMethod");
-        const wdUpiBox = document.querySelector("#wdUpiFields");
-        const wdBankBox = document.querySelector("#wdBankFields");
-        wdMethod?.addEventListener("change", () => {
-          const isBank = wdMethod.value === "bank";
-          if (wdUpiBox) wdUpiBox.hidden = isBank;
-          if (wdBankBox) wdBankBox.hidden = !isBank;
-        });
-
-        document.querySelector("#withdrawForm")?.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const meta = JSON.parse(localStorage.getItem(metaKey) || "null");
-          const amt = Number(document.querySelector("#wdAmount")?.value || 0);
-          const method = wdMethod?.value || "upi";
-          const pin = document.querySelector("#wdPin")?.value.trim();
-          const wdStatus = document.querySelector("#wdStatus");
-          if (!meta?.active || pin !== meta.pin) {
-            if (wdStatus) { wdStatus.textContent = "Incorrect 4-digit Wallet PIN."; wdStatus.style.color = "#fda4af"; }
-            return;
-          }
-          if (amt < 10) {
-            if (wdStatus) { wdStatus.textContent = "Minimum withdrawal is ₹10."; wdStatus.style.color = "#fda4af"; }
-            return;
-          }
-          const payoutDetails = method === "bank"
-            ? `Bank: ${document.querySelector("#wdHolder")?.value.trim()} | A/C: ${document.querySelector("#wdAcc")?.value.trim()} | IFSC: ${document.querySelector("#wdIfsc")?.value.trim().toUpperCase()}`
-            : `UPI ID: ${document.querySelector("#wdUpi")?.value.trim()}`;
-          if (!debitWallet(amt, `Withdrawal Request (${payoutDetails})`, "Withdrawal")) return;
-
-          if (window.arraiSupabase) {
-            try {
-              const { data: ownerProf } = await window.arraiSupabase
-                .from("profiles")
-                .select("id")
-                .eq("community_role", "owner")
-                .limit(1)
-                .maybeSingle();
-              if (ownerProf?.id) {
-                const msg = `[WITHDRAWAL REQUEST · 7-DAY PAYOUT]\nFrom: ${user.name || username} (@${username})\nWallet: ${walletAddress}\nAmount: ₹${amt}\n${payoutDetails}`;
-                await window.arraiSupabase.from("direct_messages").insert({
-                  sender_id: user.id,
-                  recipient_id: ownerProf.id,
-                  body: msg,
-                });
-              }
-            } catch {}
-          }
-          e.currentTarget.reset();
-          if (wdStatus) {
-            wdStatus.textContent = `Withdrawal of ₹${amt} requested! Owner notified—payout within 7 days.`;
-            wdStatus.style.color = "#86efac";
-          }
-          window.cuteNotice?.("Withdrawal request sent to ARRAI Owner! 🏦");
-        });
-
-        document.querySelector("#p2pTransferForm")?.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const meta = JSON.parse(localStorage.getItem(metaKey) || "null");
-          const toVal = document.querySelector("#p2pToInput")?.value.trim();
-          const amt = Number(document.querySelector("#p2pAmountInput")?.value || 0);
-          const pin = document.querySelector("#p2pPinInput")?.value.trim();
-          if (!meta?.active || pin !== meta.pin) {
-            setStatus("Incorrect 4-digit Wallet PIN.", "error");
-            return;
-          }
-          if (!toVal || amt <= 0) return;
-          const fee = amt > 500 ? Math.round(amt * 0.01 * 100) / 100 : 0;
-          const total = amt + fee;
-          if (!debitWallet(total, `Transfer to ${toVal}${fee ? ` (incl. ₹${fee} fee)` : ""}`, "Transfer")) return;
-          e.currentTarget.reset();
-          window.cuteNotice?.(`Sent ₹${amt} to ${toVal}! 💸`);
-        });
-
-        const eyeBtn = document.querySelector("#toggleWalletEyeBtn");
-        const syncEye = () => {
-          const hide = localStorage.getItem("arrai_wallet_hide") === "1";
-          const bEl = document.querySelector("#walletBalance");
-          const cfEl = document.querySelector("#cardFiatBalance");
-          if (hide) {
-            if (bEl) bEl.textContent = "₹•••";
-            if (cfEl) cfEl.textContent = "₹•••";
-          } else {
-            renderLedger();
-          }
-        };
-        eyeBtn?.addEventListener("click", () => {
-          const next = localStorage.getItem("arrai_wallet_hide") !== "1";
-          localStorage.setItem("arrai_wallet_hide", next ? "1" : "0");
-          syncEye();
-        });
-
-        const ownerEl = document.querySelector("#walletOwnerText");
-        const greetingEl = document.querySelector("#walletGreeting");
-        if (ownerEl) ownerEl.textContent = `Logged in as ${user.name || user.email} · ${walletAddress}`;
-        if (greetingEl) greetingEl.textContent = `Welcome, ${user.name || "Member"}! Your ARRAI Wallet (${walletAddress}) is synced.`;
-        const synced = await syncServerWallet();
-        if (!synced) loadLocalWallet();
-        renderLedger();
-        syncEye();
-        setStatus(synced ? "Your ARRAI Universal Wallet is synced. ✦" : "Wallet loaded from local cache.", "success");
-      } else {
-        ledger = { balanceMinor: 0, transactions: [] };
-        renderLedger();
-        setStatus("Sign in to open or access your personal ARRAI Wallet.", "warning");
-      }
-    })
-    .catch(() => {
-      ledger = { balanceMinor: 0, transactions: [] };
-      renderLedger();
-      setStatus("Sign in to access your ARRAI Universal Wallet.", "warning");
-    });
+    .then(({ isAuthenticated, user }) => setupWalletFlow(isAuthenticated ? user : null))
+    .catch(() => setupWalletFlow(null));
 } else {
-  renderLedger();
+  setupWalletFlow(null);
 }

@@ -73,14 +73,28 @@
             </div>
             <span aria-hidden="true">🔐</span>
           </div>
-          <p>Open your ARRAI Wallet to get your unique <strong>@arrai</strong> wallet address, show your live balance in the header, and send money securely with a 4-digit PIN.</p>
-          <form id="createWalletForm" class="wallet-form" style="max-width:420px;">
-            <label>Set 4-Digit Transfer PIN *
-              <input id="createWalletPin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="e.g. 1234" />
-            </label>
-            <label>Confirm 4-Digit PIN *
-              <input id="confirmWalletPin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="Re-enter 4 digits" />
-            </label>
+          <p>Open your ARRAI Wallet to get your unique <strong>@arrai</strong> wallet address, receive instant payment notifications via Email &amp; Phone, and send money securely with a 4-digit PIN.</p>
+          <div id="walletGuestBanner" hidden style="margin: 12px 0; padding: 12px 14px; border-radius: 12px; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+            <span style="font-size: 0.85rem; color: #e2e8f0;">Sign in with Google or ARRAI ID to sync your wallet across all devices, or create your wallet right here:</span>
+            <a href="/auth?next=/payment" class="button primary" style="padding: 8px 14px; font-size: 0.82rem;">Sign In / Sync Account ↗</a>
+          </div>
+          <form id="createWalletForm" class="wallet-form" style="max-width:460px;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <label>Mobile Number (for Alerts) *
+                <input id="createWalletPhone" type="tel" inputmode="tel" minlength="8" maxlength="16" required placeholder="+91 9876543210" />
+              </label>
+              <label>Email ID (for Receipts) *
+                <input id="createWalletEmail" type="email" required placeholder="you@example.com" />
+              </label>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <label>Set 4-Digit Transfer PIN *
+                <input id="createWalletPin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="e.g. 1234" />
+              </label>
+              <label>Confirm 4-Digit PIN *
+                <input id="confirmWalletPin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="Re-enter 4 digits" />
+              </label>
+            </div>
             <button type="submit" class="button primary">Create My ARRAI Wallet ✦</button>
           </form>
         </section>
@@ -207,6 +221,11 @@
             </div>
             <p>Send funds to any ARRAI member by <strong>@username</strong> or <strong>username@arrai</strong> wallet address. Protected by your 4-digit PIN.</p>
             <form id="p2pTransferForm" class="wallet-form">
+              <label>Search ARRAI User (Name or @username)
+                <input id="p2pUserSearch" type="search" autocomplete="off" placeholder="Search users on arrai.in…" />
+              </label>
+              <div id="p2pUserResults" style="display:none; max-height:190px; overflow-y:auto; margin:-4px 0 10px; border:1px solid rgba(56,189,248,0.3); border-radius:12px; background:rgba(15,23,42,0.96); padding:6px;"></div>
+              <input id="p2pRecipientId" type="hidden" />
               <label>Recipient (@username or username@arrai)
                 <input id="p2pToInput" type="text" required placeholder="e.g. abhishekrai@arrai" />
               </label>
@@ -218,6 +237,7 @@
               </label>
               <small id="p2pFeeNote" style="color:var(--sky); display:block; margin-bottom:8px;">Fee: ₹0 up to ₹500 · 1% platform fee above ₹500</small>
               <button type="submit" class="button primary">Send Money ↗</button>
+              <p id="p2pTransferStatus" class="wallet-qr-status" role="status"></p>
             </form>
           </article>
 
@@ -298,7 +318,7 @@
             </div>
             <p>Send funds from your ARRAI Wallet balance to any bank account, UPI ID, or another user's wallet.</p>
 
-            <form id="p2pTransferForm" class="wallet-form">
+            <form id="bankTransferForm" class="wallet-form">
               <label>Transfer Destination
                 <select id="transferDestType">
                   <option value="wallet">Another ARRAI Wallet ID (Instant P2P)</option>
@@ -335,10 +355,10 @@
 
               <div style="display: grid; grid-template-columns: 130px 1fr; gap: 10px;">
                 <label>Amount (₹)
-                  <input id="p2pAmount" type="number" min="1" max="100000" placeholder="500" required />
+                  <input id="bankTransferAmount" type="number" min="1" max="100000" placeholder="500" required />
                 </label>
                 <label>Remark / Note
-                  <input id="p2pRemark" placeholder="Transfer description" />
+                  <input id="bankTransferRemark" placeholder="Transfer description" />
                 </label>
               </div>
 
@@ -472,11 +492,11 @@
           <h3 style="margin: 4px 0 6px; color: #fff;">🏦 Net Banking (SBI, HDFC, ICICI, Axis &amp; Kotak)</h3>
           <p style="color: var(--muted); font-size: 0.85rem; margin: 0 0 14px;">Select your bank to pay via Razorpay NetBanking or instant IMPS/NEFT directly inside ARRAI Payment.</p>
           <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
-            <button type="button" class="button" onclick="document.querySelector('#addMoneyAmount') && (document.querySelector('#addMoneyAmount').value=500); document.querySelector('#addMoneyForm')?.scrollIntoView({behavior:'smooth'}); window.cuteNotice?.('SBI NetBanking ready in Add Money / Razorpay 🏦');">🏦 SBI</button>
-            <button type="button" class="button" onclick="document.querySelector('#addMoneyAmount') && (document.querySelector('#addMoneyAmount').value=500); document.querySelector('#addMoneyForm')?.scrollIntoView({behavior:'smooth'}); window.cuteNotice?.('HDFC NetBanking ready in Add Money / Razorpay 🏦');">🏛 HDFC</button>
-            <button type="button" class="button" onclick="document.querySelector('#addMoneyAmount') && (document.querySelector('#addMoneyAmount').value=500); document.querySelector('#addMoneyForm')?.scrollIntoView({behavior:'smooth'}); window.cuteNotice?.('ICICI NetBanking ready in Add Money / Razorpay 🏦');">🔷 ICICI</button>
-            <button type="button" class="button" onclick="document.querySelector('#addMoneyAmount') && (document.querySelector('#addMoneyAmount').value=500); document.querySelector('#addMoneyForm')?.scrollIntoView({behavior:'smooth'}); window.cuteNotice?.('Axis Bank NetBanking ready in Add Money / Razorpay 🏦');">🔺 Axis</button>
-            <button type="button" class="button" onclick="document.querySelector('#addMoneyAmount') && (document.querySelector('#addMoneyAmount').value=500); document.querySelector('#addMoneyForm')?.scrollIntoView({behavior:'smooth'}); window.cuteNotice?.('Kotak NetBanking ready in Add Money / Razorpay 🏦');">❤️ Kotak</button>
+            <button type="button" class="button" onclick="const i=document.querySelector('#topupAmount'); if(i){i.value=500; i.dispatchEvent(new Event('input'));} document.querySelector('#topupForm')?.scrollIntoView({behavior:'smooth'}); window.cuteNotice?.('SBI NetBanking ready in Add Money / Razorpay 🏦');">🏦 SBI</button>
+            <button type="button" class="button" onclick="const i=document.querySelector('#topupAmount'); if(i){i.value=500; i.dispatchEvent(new Event('input'));} document.querySelector('#topupForm')?.scrollIntoView({behavior:'smooth'}); window.cuteNotice?.('HDFC NetBanking ready in Add Money / Razorpay 🏦');">🏛 HDFC</button>
+            <button type="button" class="button" onclick="const i=document.querySelector('#topupAmount'); if(i){i.value=500; i.dispatchEvent(new Event('input'));} document.querySelector('#topupForm')?.scrollIntoView({behavior:'smooth'}); window.cuteNotice?.('ICICI NetBanking ready in Add Money / Razorpay 🏦');">🔷 ICICI</button>
+            <button type="button" class="button" onclick="const i=document.querySelector('#topupAmount'); if(i){i.value=500; i.dispatchEvent(new Event('input'));} document.querySelector('#topupForm')?.scrollIntoView({behavior:'smooth'}); window.cuteNotice?.('Axis Bank NetBanking ready in Add Money / Razorpay 🏦');">🔺 Axis</button>
+            <button type="button" class="button" onclick="const i=document.querySelector('#topupAmount'); if(i){i.value=500; i.dispatchEvent(new Event('input'));} document.querySelector('#topupForm')?.scrollIntoView({behavior:'smooth'}); window.cuteNotice?.('Kotak NetBanking ready in Add Money / Razorpay 🏦');">❤️ Kotak</button>
           </div>
           <small style="color:var(--sky);">All UPI (`kuzu@ptyes` / `raizade@fam`), Mobile &amp; DTH Recharges, Wallet, Cards, and Net Banking are unified on this single page.</small>
         </section>
