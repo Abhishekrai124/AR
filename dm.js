@@ -4,6 +4,7 @@ if (new URLSearchParams(location.search).get("embed") === "1") {
 }
 const dmStatus = dm$("#dmStatus");
 let dmDb, dmUser, dmProfile, activePerson, dmRealtime, dmCallChannel;
+const chatPeopleCache = new Map();
 
 const dmEscape = (value) => {
   const e = document.createElement("div");
@@ -65,20 +66,23 @@ async function getChats() {
       return;
     }
 
-    const { data: people } = await dmDb
+    const { data: people, error: peopleErr } = await dmDb
       .from("profiles")
       .select("id,username,display_name,avatar_url")
       .in("id", ids);
 
-    const lookup = new Map((people || []).map((p) => [p.id, p]));
+    const lookup = new Map((people || []).map((p) => {
+      chatPeopleCache.set(p.id, p);
+      return [p.id, p];
+    }));
     dm$("#chatList").innerHTML = ids
       .map((id) => {
-        const p = lookup.get(id) || { id, display_name: "Community Member", username: "user" };
+        const p = lookup.get(id) || chatPeopleCache.get(id) || { id, display_name: "Member", username: id.slice(0, 8) };
         const m = latest.get(id);
-        const fallback = dmFallbackUrl(p.display_name);
+        const fallback = dmFallbackUrl(p.display_name || p.username);
         return `<button class="chat-row ${activePerson?.id === id ? "active" : ""}" data-person="${dmEscape(id)}">
           <img src="${dmEscape(dmAvatar(p))}" data-fallback="${dmEscape(fallback)}" alt="" />
-          <span><b>${dmEscape(p.display_name)}</b><small>${dmEscape(m?.body || "Media message")}</small></span>
+          <span><b>${dmEscape(p.display_name || p.username)}</b><small>${dmEscape(m?.body || "Media message")}</small></span>
           <time>${dmEscape(formatChatDate(m?.created_at))}</time>
         </button>`;
       })
@@ -190,13 +194,36 @@ async function openDmPayModal(defaultAmount = 100) {
 
 async function openDm(id) {
   try {
-    const { data: person } = await dmDb
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id || ""));
+    const matchCol = isUuid ? "id" : "username";
+    const matchVal = isUuid ? id : String(id || "").replace(/^@/, "").toLowerCase();
+
+    let person = null;
+    const res1 = await dmDb
       .from("profiles")
       .select("id,username,display_name,avatar_url,blue_tick,gold_tick,community_role,social_links")
-      .eq("id", id)
+      .eq(matchCol, matchVal)
       .maybeSingle();
+    if (!res1.error && res1.data) {
+      person = res1.data;
+    } else {
+      const res2 = await dmDb
+        .from("profiles")
+        .select("id,username,display_name,avatar_url")
+        .eq(matchCol, matchVal)
+        .maybeSingle();
+      if (!res2.error && res2.data) person = res2.data;
+    }
 
-    activePerson = person || { id, display_name: "User", username: id.slice(0, 8) };
+    if (!person && chatPeopleCache.has(id)) {
+      person = chatPeopleCache.get(id);
+    }
+    if (person?.id) {
+      id = person.id;
+      chatPeopleCache.set(person.id, person);
+    }
+
+    activePerson = person || { id, display_name: "Member", username: String(id).slice(0, 8) };
     dm$("#dmEmpty").hidden = true;
     dm$("#dmThread").hidden = false;
     document.body.classList.add("dm-thread-open");
