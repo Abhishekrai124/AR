@@ -328,6 +328,21 @@
             <div id="proGradPrev" style="flex:1;min-width:100px;height:28px;border-radius:8px;background:linear-gradient(135deg,#38bdf8,#a855f7);cursor:pointer;" title="Click to copy CSS"></div>
           </div>
         </div>
+
+        <!-- 10: Exact Age Calculator & Aspect Ratio Calc -->
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,0.7);">
+          <p class="eyebrow">🎂 Exact Age Calculator &amp; 📐 Aspect Ratio</p>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+            <input id="proDobIn" type="date" style="padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <span id="proDobOut" style="font-size:0.8rem;color:#86efac;">Select DOB</span>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <input id="proArW" type="number" value="1920" style="width:75px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <span>×</span>
+            <input id="proArH" type="number" value="1080" style="width:75px;padding:6px;border-radius:8px;background:#091120;color:#fff;border:1px solid var(--line);" />
+            <strong id="proArOut" style="font-size:0.8rem;color:var(--sky);">16:9</strong>
+          </div>
+        </div>
       </div>
     `;
 
@@ -610,6 +625,29 @@
     [g1, g2, gd].forEach((el) => el?.addEventListener("input", syncGrad));
     syncGrad();
     gp?.addEventListener("click", () => window.arraiCopy?.(gp.dataset.css, "Gradient CSS copied"));
+
+    // Exact Age Calculator
+    container.querySelector("#proDobIn")?.addEventListener("change", (e) => {
+      const dob = new Date(e.target.value);
+      const out = container.querySelector("#proDobOut");
+      if (!out || isNaN(dob.getTime())) return;
+      const now = new Date();
+      let y = now.getFullYear() - dob.getFullYear(), m = now.getMonth() - dob.getMonth(), d = now.getDate() - dob.getDate();
+      if (d < 0) { m--; d += new Date(now.getFullYear(), now.getMonth(), 0).getDate(); }
+      if (m < 0) { y--; m += 12; }
+      out.textContent = `${y}y ${m}m ${d}d`;
+    });
+
+    // Aspect Ratio Calculator
+    const arW = container.querySelector("#proArW"), arH = container.querySelector("#proArH"), arOut = container.querySelector("#proArOut");
+    const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
+    const calcAr = () => {
+      const w = Math.max(1, Math.trunc(Number(arW?.value || 1920))), h = Math.max(1, Math.trunc(Number(arH?.value || 1080)));
+      const g = gcd(w, h);
+      if (arOut) arOut.textContent = `${w / g}:${h / g}`;
+    };
+    [arW, arH].forEach((el) => el?.addEventListener("input", calcAr));
+    calcAr();
   };
 
   // Page-Specific Polishers (Book Reader, Music Sleep Timer, Stories Focus, E-Sewa/Track Print)
