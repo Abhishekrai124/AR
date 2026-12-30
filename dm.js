@@ -110,7 +110,20 @@ async function openDm(id) {
     bindAvatarFallback(dm$("#chatProfile"));
     dm$("#openProfile").href = activePerson.username ? `/${encodeURIComponent(activePerson.username)}` : `/profile?id=${encodeURIComponent(activePerson.id)}`;
     const payBtn = dm$("#dmPayUserBtn");
-    if (payBtn) payBtn.href = `/payment?to=${encodeURIComponent(activePerson.username || activePerson.id)}`;
+    if (payBtn) payBtn.href = `/payment?to=${encodeURIComponent(activePerson.username || activePerson.id)}#send`;
+    const reqBtn = dm$("#dmRequestMoneyBtn");
+    if (reqBtn) {
+      reqBtn.onclick = async () => {
+        const amtRaw = window.prompt(`Request money from @${activePerson.username || activePerson.display_name} (₹):`, "100");
+        if (!amtRaw) return;
+        const amt = Number(amtRaw);
+        if (!Number.isFinite(amt) || amt <= 0) return dmSay("Enter a valid amount to request.", "error");
+        const note = window.prompt("Reason / Note (optional):", "Payment request") || "Payment request";
+        const body = `[PAYMENT_REQUEST|${amt}|${activePerson.username || ""}] ${note}`;
+        await dmDb.from("direct_messages").insert({ sender_id: dmUser.sub, recipient_id: activePerson.id, body });
+        await loadThread();
+      };
+    }
     dm$("#peoplePicker").hidden = true;
 
     await loadThread();
@@ -164,6 +177,18 @@ async function loadThread() {
               const info = String(m.body).replace("[CALL_LOG]", "").trim();
               const timeStr = new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
               return `<div class="dm-call-log-pill"><span>${dmEscape(info)}</span><time>${timeStr}</time></div>`;
+            }
+            const reqMatch = String(m.body || "").match(/^\[PAYMENT_REQUEST\|([^|\]]+)\|([^\]]*)\]\s*(.*)$/);
+            if (reqMatch) {
+              const reqAmt = reqMatch[1];
+              const reqNote = reqMatch[3] || "Payment Request";
+              const isMine = m.sender_id === dmUser.sub;
+              const payHref = `/payment?to=${encodeURIComponent(activePerson?.username || m.sender_id)}#send`;
+              return `<article class="dm-bubble ${isMine ? "mine" : "theirs"}">
+                <p><strong>🪙 Payment Request · ₹${dmEscape(reqAmt)}</strong><br/>${dmEscape(reqNote)}</p>
+                ${!isMine ? `<a href="${payHref}" target="_top" class="button primary" style="margin-top:6px;padding:5px 10px;font-size:0.76rem;">💳 Pay ₹${dmEscape(reqAmt)} ↗</a>` : ""}
+                <time>${new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time>
+              </article>`;
             }
             const mediaUrl = m.media_url ? dmEscape(m.media_url) : "";
             const mediaType = String(m.media_type || "");

@@ -293,14 +293,44 @@ const updateNavigationForUser = ({ isAuthenticated, user }) => {
     };
     if (actions) {
       actions.prepend(makeAccountLink(user, {}));
-      try {
-        const wData = JSON.parse(localStorage.getItem(`arrai_wallet_meta_${user.id}`) || "null");
-        if (wData?.active) {
+      const renderHeaderWalletPill = () => {
+        actions.querySelector(".header-wallet-wrap")?.remove();
+        try {
+          const wData = JSON.parse(localStorage.getItem(`arrai_wallet_meta_${user.id}`) || "null");
+          if (!wData?.active) return;
+          const wrapPill = document.createElement("span");
+          wrapPill.className = "header-wallet-wrap";
+          wrapPill.style.cssText = "position:relative; display:inline-flex; align-items:center;";
           const wPill = document.createElement("span");
           wPill.className = "header-wallet-pill";
           const balHidden = localStorage.getItem("arrai_wallet_hide") === "1";
           const balText = `₹${((Number(wData.balanceMinor) || 0) / 100).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
-          wPill.innerHTML = `<a href="/payment" style="color:inherit;text-decoration:none;">💳 <span class="hw-amt">${balHidden ? "₹•••" : balText}</span></a><button type="button" class="header-wallet-eye" title="Hide / Show Balance">👁️</button>`;
+          wPill.innerHTML = `<button type="button" class="hw-trigger" style="background:none;border:none;color:inherit;font:inherit;cursor:pointer;padding:0;display:inline-flex;align-items:center;gap:4px;"><span class="hw-amt">${balHidden ? "₹•••" : balText}</span></button><button type="button" class="header-wallet-eye" title="Hide / Show Balance">👁️</button>`;
+
+          const pop = document.createElement("div");
+          pop.hidden = true;
+          pop.style.cssText = "position:absolute; top:calc(100% + 8px); right:0; min-width:190px; padding:8px; border-radius:14px; background:rgba(15,23,42,0.98); border:1px solid rgba(56,189,248,0.35); box-shadow:0 16px 40px rgba(0,0,0,0.55); display:grid; gap:6px; z-index:9999;";
+          pop.innerHTML = `
+            <a href="/payment#send" class="button" style="justify-content:flex-start; padding:7px 10px; font-size:0.8rem;">💸 Send Money</a>
+            <a href="/payment#add" class="button" style="justify-content:flex-start; padding:7px 10px; font-size:0.8rem;">💳 Add Money</a>
+            <a href="/payment#withdraw" class="button" style="justify-content:flex-start; padding:7px 10px; font-size:0.8rem;">🏦 Withdraw</a>
+            <a href="/payment" class="button primary" style="justify-content:center; padding:7px 10px; font-size:0.78rem;">Open Wallet ↗</a>
+          `;
+          pop.style.display = "none";
+
+          wPill.querySelector(".hw-trigger")?.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const isHidden = pop.style.display === "none";
+            pop.style.display = isHidden ? "grid" : "none";
+            pop.hidden = !isHidden;
+          });
+          document.addEventListener("click", (ev) => {
+            if (!wrapPill.contains(ev.target)) {
+              pop.style.display = "none";
+              pop.hidden = true;
+            }
+          });
           wPill.querySelector(".header-wallet-eye")?.addEventListener("click", (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -308,9 +338,15 @@ const updateNavigationForUser = ({ isAuthenticated, user }) => {
             localStorage.setItem("arrai_wallet_hide", nextHide ? "1" : "0");
             wPill.querySelector(".hw-amt").textContent = nextHide ? "₹•••" : balText;
           });
-          actions.append(wPill);
-        }
-      } catch {}
+
+          wrapPill.append(wPill, pop);
+          const logoutNode = actions.querySelector(".nav-logout");
+          if (logoutNode) actions.insertBefore(wrapPill, logoutNode);
+          else actions.append(wrapPill);
+        } catch {}
+      };
+      window.arraiRefreshHeaderWallet = renderHeaderWalletPill;
+      renderHeaderWalletPill();
       actions.append(buildLogout("nav-logout"));
     } else {
       nav.append(makeAccountLink(user, {}), buildLogout("nav-logout"));

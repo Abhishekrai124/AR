@@ -3,10 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Personal multi-gateway wallet and payment balance on arrai.in." />
+    <meta name="description" content="ARRAI Personal Wallet — Add money via Razorpay, customize your @arrai address, send to users or UPI, and request withdrawals." />
     <meta name="theme-color" content="#101a20" />
-    <title>ARRAI Payment — Wallet, UPI, Recharge & Net Banking</title>
-    <!-- Favicon / Tab Logo -->
+    <title>ARRAI Wallet — Personal Balance, Send, Add &amp; Withdraw</title>
     <link rel="icon" type="image/svg+xml" href="assets/app-icon.svg" />
     <link rel="alternate icon" href="assets/app-icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="assets/app-icon.svg" />
@@ -23,13 +22,9 @@
       <button class="menu-button" aria-label="Open navigation" aria-expanded="false">☰</button>
       <nav>
         <a href="/">Home</a>
-        <a href="/detective">Detective Agency</a>
-        <a class="active" href="/payment">Wallet</a>
-        
-        <a href="/stories">Stories &amp; Lore</a>
-        <a href="/projects">Work</a>
         <a href="/community">Community</a>
-        <a href="/about">About</a>
+        <a class="active" href="/payment">Wallet</a>
+        <a href="/dm">DM</a>
         <a href="/contact">Contact</a>
         <a href="/auth">Login</a>
       </nav>
@@ -38,612 +33,271 @@
     <main class="wallet-wrap">
       <section class="wallet-heading">
         <div>
-          <p class="eyebrow">✦ ARRAI Digital Wallet</p>
-          <h1>Personal Wallet &amp;<br /><em>Live Payment Balance.</em></h1>
-          <p id="walletGreeting">Top-up funds via Razorpay (UPI, Cards, NetBanking) and use your wallet balance anywhere across the ARRAI network.</p>
+          <p class="eyebrow">✦ ARRAI Personal Wallet</p>
+          <h1>Your Wallet.<br /><em>Instant, Real &amp; Secure.</em></h1>
+          <p id="walletGreeting">Add funds via Razorpay (UPI, Cards, NetBanking), transfer to any ARRAI member, or request a withdrawal.</p>
         </div>
         <div class="wallet-trust">
           <span aria-hidden="true">◈</span>
-          <strong>Personal Account Wallet</strong>
-          <small id="walletOwnerText">Secure balance tied to your profile.</small>
+          <strong>ARRAI Ledger</strong>
+          <small id="walletOwnerText">Protected by your 4-digit PIN.</small>
         </div>
       </section>
 
-      <p class="community-status wallet-status" id="walletStatus" role="status">Checking your wallet balance…</p>
+      <p class="community-status wallet-status" id="walletStatus" role="status">Initializing your wallet…</p>
 
       <div id="walletApp">
-        <!-- Wallet Mode Selector -->
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
-          <div class="wallet-type-tabs" id="walletTabs">
-            <button type="button" class="wallet-type-tab active" data-wallet-tab="hybrid">⚡ Combined Web3-ARRAI</button>
-            <button type="button" class="wallet-type-tab" data-wallet-tab="arrai">💳 ARRAI Cash Vault</button>
-            <button type="button" class="wallet-type-tab" data-wallet-tab="web3">🦊 Web3 &amp; Coinbase</button>
-          </div>
-          <div style="font-size: 0.76rem; color: #86efac; font-weight: 700; display: flex; align-items: center; gap: 6px;">
-            <span>🔒</span> ARRAI Wallet Ledger
-          </div>
-        </div>
-
-        <!-- Step 1: Create Wallet Onboarding (Shown until user opens their wallet) -->
+        <!-- Step 1: Create Wallet Onboarding -->
         <section id="walletCreateCard" class="wallet-panel" hidden style="margin: 18px 0; border-color: rgba(56, 189, 248, 0.45);">
           <div class="wallet-panel-heading">
             <div>
-              <p class="eyebrow">Step 1 · One-Time Setup</p>
-              <h2>Create Your Personal ARRAI Wallet</h2>
+              <p class="eyebrow">One-Time Wallet Setup</p>
+              <h2>Create Your ARRAI Wallet</h2>
             </div>
             <span aria-hidden="true">🔐</span>
           </div>
-          <p>Open your ARRAI Wallet to get your unique <strong>@arrai</strong> wallet address, receive instant payment notifications via Email &amp; Phone, and send money securely with a 4-digit PIN.</p>
+          <p>Choose your custom <strong>@arrai</strong> wallet address, add your mobile number &amp; email for alerts (each email can only be registered once), and set your 4-digit PIN.</p>
+
           <div id="walletGuestBanner" hidden style="margin: 12px 0; padding: 12px 14px; border-radius: 12px; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-            <span style="font-size: 0.85rem; color: #e2e8f0;">Sign in with Google or ARRAI ID to sync your wallet across all devices, or create your wallet right here:</span>
+            <span style="font-size: 0.85rem; color: #e2e8f0;">Sign in with Google or ARRAI ID to sync your wallet across devices, or create your wallet right here:</span>
             <a href="/auth?next=/payment" class="button primary" style="padding: 8px 14px; font-size: 0.82rem;">Sign In / Sync Account ↗</a>
           </div>
-          <form id="createWalletForm" class="wallet-form" style="max-width:460px;">
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+
+          <form id="createWalletForm" class="wallet-form" style="max-width:520px;">
+            <label>Custom Wallet Handle (becomes handle@arrai) *
+              <div style="display:flex; align-items:center; gap:6px;">
+                <input id="createWalletHandle" type="text" minlength="3" maxlength="24" pattern="[a-zA-Z0-9_.-]{3,24}" required placeholder="e.g. rahul_07" style="flex:1;" />
+                <span style="color:var(--sky); font-weight:700; font-size:0.9rem;">@arrai</span>
+              </div>
+            </label>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
               <label>Mobile Number (for Alerts) *
                 <input id="createWalletPhone" type="tel" inputmode="tel" minlength="8" maxlength="16" required placeholder="+91 9876543210" />
               </label>
-              <label>Email ID (for Receipts) *
-                <input id="createWalletEmail" type="email" required placeholder="you@example.com" />
+              <label>Email ID (One-Time Only) *
+                <input id="createWalletEmail" type="email" required placeholder="yourname@example.com" autocomplete="email" />
               </label>
             </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
               <label>Set 4-Digit Transfer PIN *
-                <input id="createWalletPin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="e.g. 1234" />
+                <input id="createWalletPin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="••••" />
               </label>
               <label>Confirm 4-Digit PIN *
-                <input id="confirmWalletPin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="Re-enter 4 digits" />
+                <input id="confirmWalletPin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="••••" />
               </label>
             </div>
             <button type="submit" class="button primary">Create My ARRAI Wallet ✦</button>
           </form>
         </section>
 
+        <!-- Active Wallet Hub -->
         <div id="walletActiveArea" hidden>
-        <!-- Cyber Virtual Card Hub -->
-        <section class="wallet-card-hub">
-          <div class="wallet-virtual-card">
-            <div class="wallet-virtual-card-header">
-              <div class="wallet-card-brand">
-                <span>✦</span>
-                <span id="cardBrandText">ARRAI HYBRID PROTOCOL</span>
+          <!-- Virtual Wallet Card -->
+          <section class="wallet-card-hub">
+            <div class="wallet-virtual-card">
+              <div class="wallet-virtual-card-header">
+                <div class="wallet-card-brand">
+                  <span>✦</span>
+                  <span>ARRAI PERSONAL WALLET</span>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                  <span class="wallet-card-type-badge" id="cardTypeBadge">✓ Active</span>
+                  <button type="button" id="closeWalletViewBtn" class="button" style="padding:4px 10px; font-size:0.74rem;" title="Lock / Collapse Wallet">🔒 Lock</button>
+                </div>
               </div>
-              <span class="wallet-card-type-badge" id="cardTypeBadge">⚡ Web3-ARRAI Combined</span>
-            </div>
 
-            <div class="wallet-card-balances">
-              <div class="wallet-balance-box">
-                <p>ARRAI Fiat Balance</p>
-                <strong id="cardFiatBalance">₹2,500.00</strong>
-                <small>Ready to spend on all ARRAI services</small>
+              <div class="wallet-card-balances">
+                <div class="wallet-balance-box">
+                  <p>Available Balance <button type="button" id="toggleWalletEyeBtn" class="header-wallet-eye" title="Hide / Show Balance">👁️</button></p>
+                  <strong id="cardFiatBalance">₹0.00</strong>
+                  <small id="walletAddrBadge">Address: —</small>
+                </div>
               </div>
-              <div class="wallet-balance-box" id="cardCryptoBox">
-                <p>Web3 On-Chain Assets</p>
-                <strong id="cardCryptoBalance">0.1500 ETH</strong>
-                <small id="cardCryptoNetwork">Ethereum / Polygon Active</small>
-              </div>
-            </div>
 
-            <div class="wallet-card-footer">
-              <div class="wallet-address-chip" id="cardWalletIdChip" title="Click to copy Wallet ID">
-                <span>🆔</span>
-                <span id="cardWalletId">AR-9482-W3</span>
-              </div>
-              <div class="wallet-address-chip" id="cardWeb3Chip" title="Click to copy Web3 Address">
-                <span>🦊</span>
-                <span id="cardWeb3Addr">0x71C...b829</span>
+              <div class="wallet-card-footer" style="flex-wrap:wrap; gap:8px;">
+                <div class="wallet-address-chip" id="cardWalletIdChip" title="Click to copy Wallet Address">
+                  <span>🆔</span>
+                  <span id="cardWalletId">—@arrai</span>
+                </div>
+                <button type="button" class="button" id="editWalletAddrBtn" style="padding:6px 12px; font-size:0.76rem;">✏️ Customize Address</button>
+                <button type="button" class="button" id="editOwnUpiBtn" style="padding:6px 12px; font-size:0.76rem;">📱 My UPI ID</button>
               </div>
             </div>
-          </div>
+          </section>
 
-          <!-- Dynamic Wallet Creation & Link Actions -->
-          <div class="wallet-actions-row">
-            <button type="button" class="button" id="btnCreateArraiWallet">＋ Generate New ARRAI Wallet</button>
-            <button type="button" class="button" id="btnConnectWeb3">🦊 Connect Web3 / Coinbase</button>
-            <button type="button" class="button" id="btnDisconnectWeb3" style="display:none; border-color:#f87171; color:#f87171;">Disconnect Web3</button>
-            <button type="button" class="button primary" id="btnCreateHybrid">⚡ Sync Web3-ARRAI Hybrid</button>
-          </div>
-        </section>
+          <!-- Inline Customize Address / UPI Panel (Hidden by default) -->
+          <section id="walletCustomizePanel" class="wallet-panel" hidden style="margin: 14px 0; border-color: rgba(56, 189, 248, 0.4);">
+            <div class="wallet-panel-heading">
+              <div>
+                <p class="eyebrow">Wallet Identity</p>
+                <h2>Customize Address &amp; Receiving UPI</h2>
+              </div>
+              <button type="button" id="closeCustomizeBtn" class="text-button">✕ Close</button>
+            </div>
+            <form id="customizeWalletForm" class="wallet-form" style="max-width:520px;">
+              <label>Custom Wallet Handle (@arrai)
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <input id="customHandleInput" type="text" minlength="3" maxlength="24" pattern="[a-zA-Z0-9_.-]{3,24}" required placeholder="new_handle" style="flex:1;" />
+                  <span style="color:var(--sky); font-weight:700;">@arrai</span>
+                </div>
+              </label>
+              <label>Your Receiving UPI ID (Optional — lets others pay you via UPI/QR)
+                <input id="customUpiInput" type="text" placeholder="e.g. yourname@okaxis" />
+              </label>
+              <button type="submit" class="button primary">Save Wallet Settings ✓</button>
+            </form>
+          </section>
 
           <!-- Summary Cards -->
-        <section class="wallet-summary" aria-label="Ledger summary">
-          <article class="wallet-balance">
-            <p class="eyebrow">Available Wallet Balance <button type="button" id="toggleWalletEyeBtn" class="header-wallet-eye" title="Hide / Show Balance">👁️</button></p>
-            <strong id="walletBalance">₹0.00</strong>
-            <small id="walletAddrBadge">Address: —</small>
-          </article>
-          <article>
-            <p class="eyebrow">Total Added / Income</p>
-            <strong id="walletIncome">₹0.00</strong>
-            <small>Deposits &amp; credited records</small>
-          </article>
-          <article>
-            <p class="eyebrow">Total Spent</p>
-            <strong id="walletSpending">₹0.00</strong>
-            <small>Purchases, tips &amp; usages</small>
-          </article>
-        </section>
+          <section class="wallet-summary" aria-label="Ledger summary">
+            <article class="wallet-balance">
+              <p class="eyebrow">Available Balance</p>
+              <strong id="walletBalance">₹0.00</strong>
+              <small id="walletUpiSummary">No receiving UPI linked</small>
+            </article>
+            <article>
+              <p class="eyebrow">Added This Month</p>
+              <strong id="walletIncome">₹0.00</strong>
+              <small>Verified Razorpay deposits</small>
+            </article>
+            <article>
+              <p class="eyebrow">Sent / Withdrawn</p>
+              <strong id="walletSpending">₹0.00</strong>
+              <small>Transfers &amp; payout requests</small>
+            </article>
+          </section>
 
-        <!-- Wallet Operations Grid -->
-        <section class="wallet-grid">
-          <!-- Withdraw Money (7-Day Request to Owner) -->
-          <article class="wallet-panel">
-            <div class="wallet-panel-heading">
-              <div>
-                <p class="eyebrow">Payout Request · Up to 7 Days</p>
-                <h2>Withdraw Money</h2>
+          <!-- Core 3 Operations: Add Money, Send Money, Withdraw Money -->
+          <section class="wallet-grid" style="margin-top: 20px;">
+            <!-- 1. Add Money (Razorpay, Min ₹10, 5% Adding Fee) -->
+            <article class="wallet-panel wallet-razorpay" id="add">
+              <div class="wallet-panel-heading">
+                <div>
+                  <p class="eyebrow">Razorpay Gateway · Min ₹10</p>
+                  <h2>Add Money to Wallet</h2>
+                </div>
+                <span aria-hidden="true">💳</span>
               </div>
-              <span aria-hidden="true">🏦</span>
-            </div>
-            <p>Request a payout to your <strong>UPI ID</strong> or <strong>Bank Account</strong>. Your request is routed securely to the ARRAI Owner for payout within 7 days.</p>
-            <form id="withdrawForm" class="wallet-form">
-              <label>Withdrawal Amount (₹)
-                <input id="wdAmount" type="number" min="10" step="1" required placeholder="e.g. 500" />
-              </label>
-              <label>Payout Method
-                <select id="wdMethod">
-                  <option value="upi">UPI ID</option>
-                  <option value="bank">Bank Account (IMPS / NEFT)</option>
-                </select>
-              </label>
-              <div id="wdUpiFields">
-                <label>Your UPI ID *
-                  <input id="wdUpi" type="text" placeholder="e.g. yourname@okaxis" />
-                </label>
-              </div>
-              <div id="wdBankFields" hidden>
-                <label>Account Holder Name *
-                  <input id="wdHolder" type="text" placeholder="Name as per bank" />
-                </label>
-                <label>Bank Account Number *
-                  <input id="wdAcc" type="text" placeholder="Account number" />
-                </label>
-                <label>IFSC Code *
-                  <input id="wdIfsc" type="text" maxlength="15" placeholder="e.g. SBIN0001234" />
-                </label>
-              </div>
-              <label>4-Digit Wallet PIN *
-                <input id="wdPin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="••••" />
-              </label>
-              <button type="submit" class="button primary">Request Withdrawal (7 Days) ↗</button>
-              <p id="wdStatus" class="wallet-qr-status" role="status"></p>
-            </form>
-          </article>
+              <p>Add funds securely via <strong>ARRAI Pay</strong> (UPI, Cards, NetBanking). Minimum <strong>₹10</strong> · <strong>5% adding fee</strong> applies.</p>
 
-          <!-- User-to-User Transfer (4-Digit PIN Protected) -->
-          <article class="wallet-panel">
-            <div class="wallet-panel-heading">
-              <div>
-                <p class="eyebrow">User-to-User Transfer</p>
-                <h2>Send Money to User</h2>
+              <div class="wallet-quick-chips">
+                <button type="button" class="wallet-chip" data-quick-amount="10">+ ₹10</button>
+                <button type="button" class="wallet-chip" data-quick-amount="100">+ ₹100</button>
+                <button type="button" class="wallet-chip" data-quick-amount="500">+ ₹500</button>
+                <button type="button" class="wallet-chip" data-quick-amount="1000">+ ₹1,000</button>
+                <button type="button" class="wallet-chip" data-quick-amount="5000">+ ₹5,000</button>
               </div>
-              <span aria-hidden="true">💸</span>
-            </div>
-            <p>Send funds to any ARRAI member by <strong>@username</strong> or <strong>username@arrai</strong> wallet address. Protected by your 4-digit PIN.</p>
-            <form id="p2pTransferForm" class="wallet-form">
-              <label>Search ARRAI User (Name or @username)
-                <input id="p2pUserSearch" type="search" autocomplete="off" placeholder="Search users on arrai.in…" />
-              </label>
-              <div id="p2pUserResults" style="display:none; max-height:190px; overflow-y:auto; margin:-4px 0 10px; border:1px solid rgba(56,189,248,0.3); border-radius:12px; background:rgba(15,23,42,0.96); padding:6px;"></div>
-              <input id="p2pRecipientId" type="hidden" />
-              <label>Recipient (@username or username@arrai)
-                <input id="p2pToInput" type="text" required placeholder="e.g. abhishekrai@arrai" />
-              </label>
-              <label>Amount (₹)
-                <input id="p2pAmountInput" type="number" min="1" step="1" required placeholder="e.g. 250" />
-              </label>
-              <label>4-Digit Wallet PIN *
-                <input id="p2pPinInput" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="••••" />
-              </label>
-              <small id="p2pFeeNote" style="color:var(--sky); display:block; margin-bottom:8px;">Fee: ₹0 up to ₹500 · 1% platform fee above ₹500</small>
-              <button type="submit" class="button primary">Send Money ↗</button>
-              <p id="p2pTransferStatus" class="wallet-qr-status" role="status"></p>
-            </form>
-          </article>
 
-          <!-- Multi-Gateway Add Money Panel -->
-          <article class="wallet-panel wallet-razorpay">
-            <div class="wallet-panel-heading">
-              <div>
-                <p class="eyebrow">Top-up Gateway</p>
-                <h2>Add Money to Wallet</h2>
-              </div>
-              <span aria-hidden="true">💳</span>
-            </div>
-            <p>Add funds securely via <strong>ARRAI Secure Pay</strong> (UPI, Net Banking, or Cards). A <strong>5% adding fee</strong> applies on top-ups.</p>
-            
-            <div class="wallet-quick-chips">
-              <button type="button" class="wallet-chip" data-quick-amount="100">+ ₹100</button>
-              <button type="button" class="wallet-chip" data-quick-amount="500">+ ₹500</button>
-              <button type="button" class="wallet-chip" data-quick-amount="1000">+ ₹1,000</button>
-              <button type="button" class="wallet-chip" data-quick-amount="2000">+ ₹2,000</button>
-              <button type="button" class="wallet-chip" data-quick-amount="5000">+ ₹5,000</button>
-            </div>
-
-            <form id="topupForm" class="wallet-form">
-              <label>Wallet Credit Amount (₹)
-                <input id="topupAmount" name="amount" type="number" min="1" max="500000" step="1" value="500" required placeholder="500" />
-              </label>
-              <small id="topupFeeNote" style="color:var(--sky); display:block; margin-bottom:8px;">Wallet Credit: ₹500 + 5% Adding Fee (₹25) = Total Payable: ₹525</small>
-              <div style="display: flex; gap: 10px; margin-top: 6px;">
-                <button class="button primary" id="rzpTopupBtn" type="submit" style="flex: 1; justify-content: center;">
-                  <span aria-hidden="true">⚡</span> Add Money via ARRAI Pay <b>↗</b>
+              <form id="topupForm" class="wallet-form">
+                <label>Wallet Credit Amount (₹, Min ₹10)
+                  <input id="topupAmount" name="amount" type="number" min="10" step="1" value="100" required placeholder="100" />
+                </label>
+                <small id="topupFeeNote" style="color:var(--sky); display:block; margin-bottom:8px;">Wallet Credit: ₹100 + 5% Adding Fee (₹5) = Total Payable: ₹105</small>
+                <button class="button primary" id="rzpTopupBtn" type="submit" style="width:100%; justify-content:center;">
+                  <span aria-hidden="true">⚡</span> Add Money via Razorpay <b>↗</b>
                 </button>
-              </div>
-            </form>
-            <p id="topupStatus" class="wallet-qr-status" role="status"></p>
-          </article>
+              </form>
+              <p id="topupStatus" class="wallet-qr-status" role="status"></p>
+            </article>
 
-        <!-- PhonePe & Google Pay Utility Suite -->
-        <section class="wallet-grid" style="margin-top: 24px;">
-          <!-- 1. Dynamic UPI QR Code Generator -->
-          <article class="wallet-panel">
-            <div class="wallet-panel-heading">
-              <div>
-                <p class="eyebrow">Instant UPI QR</p>
-                <h2>Generate Custom Payment QR</h2>
-              </div>
-              <span aria-hidden="true">📱</span>
-            </div>
-            <p>Generate a dynamic UPI QR code compatible with PhonePe, Google Pay, Paytm, and BHIM.</p>
-
-            <div style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin-top: 14px;">
-              <div id="qrPreviewWrapper" style="width: 170px; height: 170px; background: #fff; padding: 10px; border-radius: 16px; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
-                <img id="upiQrImage" src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=upi%3A%2F%2Fpay%3Fpa%3Dabhishekrai6897%40okaxis%26pn%3DARRAI%2520Wallet%26cu%3DINR" alt="UPI QR" style="width: 100%; height: 100%; object-fit: contain;" />
-              </div>
-              <div style="flex: 1 1 200px;">
-                <label>Amount (₹)
-                  <input id="qrAmountInput" type="number" min="1" max="100000" placeholder="e.g. 500" value="500" />
-                </label>
-                <label style="margin-top: 8px;">Note / Remark
-                  <input id="qrNoteInput" placeholder="Payment to ARRAI" value="ARRAI Wallet Pay" />
-                </label>
-                <div style="display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;">
-                  <button type="button" class="button" id="btnRefreshQr">Update QR 🔄</button>
-                  <button type="button" class="button primary" id="btnCopyUpiId">Copy UPI ID 📋</button>
+            <!-- 2. Send Money to User (Search Any User + Wallet or Direct UPI) -->
+            <article class="wallet-panel" id="send">
+              <div class="wallet-panel-heading">
+                <div>
+                  <p class="eyebrow">Instant P2P &amp; UPI</p>
+                  <h2>Send Money to User</h2>
                 </div>
+                <span aria-hidden="true">💸</span>
               </div>
-            </div>
-            <p id="qrStatus" class="wallet-qr-status" style="margin-top: 10px; color: var(--sky); font-size: 0.78rem;">UPI ID: abhishekrai6897@okaxis (Verified)</p>
-          </article>
+              <p>Search any ARRAI member and pay from your <strong>ARRAI Wallet</strong> (4-digit PIN) or directly via their <strong>UPI / QR</strong>.</p>
 
-          <!-- 2. Bank & P2P Fund Transfer -->
-          <article class="wallet-panel">
-            <div class="wallet-panel-heading">
-              <div>
-                <p class="eyebrow">Money Movement</p>
-                <h2>Bank &amp; Fund Transfer</h2>
-              </div>
-              <span aria-hidden="true">🏦</span>
-            </div>
-            <p>Send funds from your ARRAI Wallet balance to any bank account, UPI ID, or another user's wallet.</p>
-
-            <form id="bankTransferForm" class="wallet-form">
-              <label>Transfer Destination
-                <select id="transferDestType">
-                  <option value="wallet">Another ARRAI Wallet ID (Instant P2P)</option>
-                  <option value="bank">IMPS / NEFT Bank Transfer (Account + IFSC)</option>
-                  <option value="upi">UPI ID (Google Pay / PhonePe / Paytm)</option>
-                </select>
-              </label>
-
-              <div id="transferTargetWallet">
-                <label>Recipient Wallet ID
-                  <input id="targetWalletId" placeholder="e.g. AR-9482-W3" />
+              <form id="p2pTransferForm" class="wallet-form">
+                <label>Search ARRAI Member
+                  <input id="p2pUserSearch" type="search" autocomplete="off" placeholder="Type name or @username…" />
                 </label>
-              </div>
+                <div id="p2pUserResults" style="display:none; max-height:190px; overflow-y:auto; margin:-4px 0 10px; border:1px solid rgba(56,189,248,0.3); border-radius:12px; background:rgba(15,23,42,0.96); padding:6px;"></div>
+                <input id="p2pRecipientId" type="hidden" />
+                <input id="p2pRecipientUpi" type="hidden" />
 
-              <div id="transferTargetBank" style="display: none;">
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                  <label>Account Number
-                    <input id="targetBankAcc" placeholder="e.g. 919876543210" />
-                  </label>
-                  <label>IFSC Code
-                    <input id="targetBankIfsc" placeholder="e.g. SBIN0001234" style="text-transform: uppercase;" />
-                  </label>
-                </div>
-                <label>Beneficiary Name
-                  <input id="targetBankName" placeholder="Account holder name" />
+                <label>Recipient (@username or handle@arrai)
+                  <input id="p2pToInput" type="text" required placeholder="e.g. username@arrai" />
                 </label>
-              </div>
-
-              <div id="transferTargetUpi" style="display: none;">
-                <label>Recipient UPI ID
-                  <input id="targetUpiId" placeholder="e.g. user@okhdfcbank" />
-                </label>
-              </div>
-
-              <div style="display: grid; grid-template-columns: 130px 1fr; gap: 10px;">
                 <label>Amount (₹)
-                  <input id="bankTransferAmount" type="number" min="1" max="100000" placeholder="500" required />
+                  <input id="p2pAmountInput" type="number" min="1" step="1" required placeholder="e.g. 250" />
                 </label>
-                <label>Remark / Note
-                  <input id="bankTransferRemark" placeholder="Transfer description" />
+                <label>4-Digit Wallet PIN *
+                  <input id="p2pPinInput" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="••••" />
                 </label>
-              </div>
+                <small id="p2pFeeNote" style="color:var(--sky); display:block; margin-bottom:8px;">Fee: ₹0 up to ₹500 · 1% platform fee above ₹500</small>
+                <button type="submit" class="button primary" style="width:100%; justify-content:center;">Send from ARRAI Wallet ↗</button>
+                <div id="p2pDirectUpiBox" hidden style="margin-top:10px; padding:10px; border-radius:10px; border:1px solid rgba(56,189,248,0.35); background:rgba(15,23,42,0.7); text-align:center;">
+                  <small id="p2pDirectUpiLabel" style="display:block; color:#86efac; margin-bottom:6px;"></small>
+                  <a id="p2pDirectUpiBtn" class="button" href="#" style="width:100%; justify-content:center;">📱 Pay via UPI App (GPay / PhonePe / Paytm) ↗</a>
+                </div>
+                <p id="p2pTransferStatus" class="wallet-qr-status" role="status"></p>
+              </form>
+            </article>
 
-              <button class="button primary" type="submit" style="margin-top: 8px;">Transfer from Wallet ↗</button>
-              <p id="p2pStatus" class="wallet-qr-status" role="status"></p>
-            </form>
-          </article>
+            <!-- 3. Withdraw Money (7-Day Payout to Owner DM) -->
+            <article class="wallet-panel" id="withdraw">
+              <div class="wallet-panel-heading">
+                <div>
+                  <p class="eyebrow">Payout Request · Up to 7 Days</p>
+                  <h2>Withdraw Money</h2>
+                </div>
+                <span aria-hidden="true">🏦</span>
+              </div>
+              <p>Withdraw to your <strong>UPI ID</strong> or <strong>Bank Account</strong>. Requests are sent to the ARRAI Admin for payout within 7 days.</p>
 
-          <!-- Direct Verified UPI QR Card -->
-          <article class="wallet-panel">
-            <div class="wallet-panel-heading">
-              <div>
-                <p class="eyebrow">Direct UPI Gateway</p>
-                <h2>Scan &amp; Pay · ABHISHEK RAI</h2>
-              </div>
-              <span aria-hidden="true">⚡</span>
-            </div>
-            <div class="arrai-upi-card" style="margin: 8px auto 0;">
-              <div class="arrai-upi-header">
-                <strong>ABHISHEK RAI</strong>
-                <span class="arrai-upi-badge">✓ Verified UPI</span>
-              </div>
-              <div style="display:flex; gap:6px; justify-content:center; margin:6px 0 10px;">
-                <button type="button" class="button primary" data-upi-pick="kuzu@ptyes" style="padding:5px 10px; font-size:0.72rem;" onclick="const c=this.closest('.arrai-upi-card');const u='kuzu@ptyes';c.querySelector('img').src='https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=H&data='+encodeURIComponent('upi://pay?pa='+u+'&pn=ABHISHEK%20RAI&cu=INR');c.querySelector('.arrai-upi-id-pill').textContent=u;c.querySelector('[data-upi-pay]').href='upi://pay?pa='+u+'&pn=ABHISHEK%20RAI&cu=INR';c.querySelector('[data-upi-copy]').dataset.upi=u;">★ Primary: kuzu@ptyes</button>
-                <button type="button" class="button" data-upi-pick="raizade@fam" style="padding:5px 10px; font-size:0.72rem;" onclick="const c=this.closest('.arrai-upi-card');const u='raizade@fam';c.querySelector('img').src='https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=H&data='+encodeURIComponent('upi://pay?pa='+u+'&pn=ABHISHEK%20RAI&cu=INR');c.querySelector('.arrai-upi-id-pill').textContent=u;c.querySelector('[data-upi-pay]').href='upi://pay?pa='+u+'&pn=ABHISHEK%20RAI&cu=INR';c.querySelector('[data-upi-copy]').dataset.upi=u;">Secondary: raizade@fam</button>
-              </div>
-              <div class="arrai-upi-qr-frame">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=H&data=upi%3A%2F%2Fpay%3Fpa%3Dkuzu%40ptyes%26pn%3DABHISHEK%2520RAI%26cu%3DINR" alt="UPI QR Code for ABHISHEK RAI (kuzu@ptyes)" />
-                <span class="arrai-upi-qr-center">AR</span>
-              </div>
-              <div class="arrai-upi-id-pill">kuzu@ptyes</div>
-              <p style="font-size:0.78rem; color:#94a3b8; margin:0 0 10px 0;">Works with Google Pay, PhonePe, Paytm, BHIM &amp; FamPay</p>
-              <div class="arrai-upi-actions">
-                <button type="button" class="button" data-upi-copy data-upi="kuzu@ptyes" onclick="const u=this.dataset.upi||'kuzu@ptyes';navigator.clipboard?.writeText(u).then(()=>window.cuteNotice?.('UPI ID '+u+' copied!'))">📋 Copy UPI ID</button>
-                <a class="button primary" data-upi-pay href="upi://pay?pa=kuzu@ptyes&pn=ABHISHEK%20RAI&cu=INR">⚡ Pay Now ↗</a>
-              </div>
-            </div>
-          </article>
-
-          <!-- 3. Recharges & Utility Bill Payments -->
-          <article class="wallet-panel">
-            <div class="wallet-panel-heading">
-              <div>
-                <p class="eyebrow">PhonePe / GPay Style</p>
-                <h2>Recharge &amp; Bill Payments</h2>
-              </div>
-              <span aria-hidden="true">⚡</span>
-            </div>
-            <p>Pay utility bills and recharge mobile networks directly from your wallet balance.</p>
-
-            <form id="utilityBillForm" class="wallet-form">
-              <label>Service Category
-                <select id="billCategory">
-                  <option value="mobile">Mobile Prepaid / Postpaid Recharge</option>
-                  <option value="electricity">Electricity Bill</option>
-                  <option value="dth">DTH / Cable TV</option>
-                  <option value="fastag">FASTag Recharge</option>
-                  <option value="broadband">Broadband &amp; Wi-Fi</option>
-                </select>
-              </label>
-
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                <label>Operator / Board
-                  <select id="billOperator">
-                    <option value="jio">Jio Prepaid</option>
-                    <option value="airtel">Airtel Telecom</option>
-                    <option value="vi">Vodafone Idea (Vi)</option>
-                    <option value="bsnl">BSNL Mobile</option>
-                    <option value="electricity_board">State Electricity Board</option>
+              <form id="withdrawForm" class="wallet-form">
+                <label>Withdrawal Amount (₹, Min ₹10)
+                  <input id="wdAmount" type="number" min="10" step="1" required placeholder="e.g. 500" />
+                </label>
+                <label>Payout Method
+                  <select id="wdMethod">
+                    <option value="upi">UPI ID</option>
+                    <option value="bank">Bank Account (IMPS / NEFT)</option>
                   </select>
                 </label>
-                <label>Consumer / Mobile No.
-                  <input id="billConsumerNo" placeholder="e.g. 9876543210" required />
+                <div id="wdUpiFields">
+                  <label>Your UPI ID *
+                    <input id="wdUpi" type="text" placeholder="e.g. yourname@okaxis" />
+                  </label>
+                </div>
+                <div id="wdBankFields" hidden>
+                  <label>Account Holder Name *
+                    <input id="wdHolder" type="text" placeholder="Name as per bank" />
+                  </label>
+                  <label>Bank Account Number *
+                    <input id="wdAcc" type="text" placeholder="Account number" />
+                  </label>
+                  <label>IFSC Code *
+                    <input id="wdIfsc" type="text" maxlength="15" placeholder="e.g. SBIN0001234" />
+                  </label>
+                </div>
+                <label>4-Digit Wallet PIN *
+                  <input id="wdPin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="••••" />
                 </label>
-              </div>
+                <button type="submit" class="button primary" style="width:100%; justify-content:center;">Request Withdrawal (7 Days) ↗</button>
+                <p id="wdStatus" class="wallet-qr-status" role="status"></p>
+              </form>
+            </article>
+          </section>
 
-              <div style="display: grid; grid-template-columns: 130px 1fr; gap: 10px;">
-                <label>Amount (₹)
-                  <input id="billAmount" type="number" min="10" max="50000" placeholder="₹ 299" required />
-                </label>
-                <label>Plan Details
-                  <input id="billPlanNote" placeholder="e.g. 1.5 GB/day (28 Days) + Unlimited Voice" />
-                </label>
-              </div>
-
-              <button class="button primary" type="submit" style="margin-top: 8px;">Pay Bill / Recharge ⚡</button>
-              <p id="billStatus" class="wallet-qr-status" role="status"></p>
-            </form>
-          </article>
-
-          <!-- 4. Instant Digital Loan & Micro-Credit Sandbox -->
-          <article class="wallet-panel">
+          <!-- Transaction History -->
+          <section class="wallet-panel wallet-history" style="margin-top: 24px;">
             <div class="wallet-panel-heading">
               <div>
-                <p class="eyebrow">ARRAI Credit</p>
-                <h2>Micro-Loan &amp; Credit Line</h2>
+                <p class="eyebrow">Ledger Records</p>
+                <h2>Recent Wallet Activity</h2>
               </div>
-              <span aria-hidden="true">💳</span>
+              <span id="entryCount">0 entries</span>
             </div>
-            <p>Instant credit line up to <strong>₹50,000</strong> with 0% interest for 30 days. Disbursed directly to wallet.</p>
-
-            <div style="padding: 16px; border-radius: 14px; background: rgba(12, 22, 40, 0.8); border: 1px solid var(--line); margin: 12px 0;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <span style="font-size: 0.8rem; color: var(--muted);">Pre-Approved Credit Limit:</span>
-                <strong style="color: #86efac; font-size: 1.2rem;">₹50,000.00</strong>
-              </div>
-              <label>Select Loan Amount (₹)
-                <input id="loanSlider" type="range" min="1000" max="50000" step="1000" value="10000" style="width: 100%; accent-color: var(--sky);" />
-                <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); margin-top: 4px;">
-                  <span>₹1,000</span>
-                  <span id="loanAmountDisplay" style="color: #fff; font-weight: 700;">₹10,000</span>
-                  <span>₹50,000</span>
-                </div>
-              </label>
-              <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); margin-top: 10px;">
-                <span>Tenure: <strong>30 Days (Interest-Free)</strong></span>
-                <span>Processing Fee: <strong>₹0 (Waived)</strong></span>
-              </div>
+            <div id="walletTransactions" class="wallet-transactions">
+              <p class="wallet-empty">No entries yet. Add money via Razorpay to get started.</p>
             </div>
-
-            <button class="button primary" id="btnDisburseLoan" type="button" style="width: 100%; justify-content: center;">
-              Disburse Credit to Wallet Balance ✦
-            </button>
-            <p id="loanStatus" class="wallet-qr-status" role="status"></p>
-          </article>
-        </section>
-
-        <!-- Integrated Net Banking & Bank Transfer Panel -->
-        <section id="netbankingSection" style="margin: 28px 0; padding: 24px; border-radius: 18px; background: linear-gradient(135deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.95)); border: 1px solid rgba(56, 189, 248, 0.35);">
-          <span class="eyebrow">All-In-One Payment Hub</span>
-          <h3 style="margin: 4px 0 6px; color: #fff;">🏦 Net Banking (SBI, HDFC, ICICI, Axis &amp; Kotak)</h3>
-          <p style="color: var(--muted); font-size: 0.85rem; margin: 0 0 14px;">Select your bank to pay via Razorpay NetBanking or instant IMPS/NEFT directly inside ARRAI Payment.</p>
-          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
-            <button type="button" class="button" onclick="const i=document.querySelector('#topupAmount'); if(i){i.value=500; i.dispatchEvent(new Event('input'));} document.querySelector('#topupForm')?.scrollIntoView({behavior:'smooth'}); window.cuteNotice?.('SBI NetBanking ready in Add Money / Razorpay 🏦');">🏦 SBI</button>
-            <button type="button" class="button" onclick="const i=document.querySelector('#topupAmount'); if(i){i.value=500; i.dispatchEvent(new Event('input'));} document.querySelector('#topupForm')?.scrollIntoView({behavior:'smooth'}); window.cuteNotice?.('HDFC NetBanking ready in Add Money / Razorpay 🏦');">🏛 HDFC</button>
-            <button type="button" class="button" onclick="const i=document.querySelector('#topupAmount'); if(i){i.value=500; i.dispatchEvent(new Event('input'));} document.querySelector('#topupForm')?.scrollIntoView({behavior:'smooth'}); window.cuteNotice?.('ICICI NetBanking ready in Add Money / Razorpay 🏦');">🔷 ICICI</button>
-            <button type="button" class="button" onclick="const i=document.querySelector('#topupAmount'); if(i){i.value=500; i.dispatchEvent(new Event('input'));} document.querySelector('#topupForm')?.scrollIntoView({behavior:'smooth'}); window.cuteNotice?.('Axis Bank NetBanking ready in Add Money / Razorpay 🏦');">🔺 Axis</button>
-            <button type="button" class="button" onclick="const i=document.querySelector('#topupAmount'); if(i){i.value=500; i.dispatchEvent(new Event('input'));} document.querySelector('#topupForm')?.scrollIntoView({behavior:'smooth'}); window.cuteNotice?.('Kotak NetBanking ready in Add Money / Razorpay 🏦');">❤️ Kotak</button>
-          </div>
-          <small style="color:var(--sky);">All UPI (`kuzu@ptyes` / `raizade@fam`), Mobile &amp; DTH Recharges, Wallet, Cards, and Net Banking are unified on this single page.</small>
-        </section>
-
-        <!-- Spend Wallet Balance Anywhere Panel -->
-          <article class="wallet-panel wallet-split">
-            <div class="wallet-panel-heading">
-              <div>
-                <p class="eyebrow">Spend Anywhere</p>
-                <h2>Use Wallet Balance</h2>
-              </div>
-              <span aria-hidden="true">🛍️</span>
-            </div>
-            <p>Spend your wallet funds on services, unlocks, and digital perks across arrai.in:</p>
-
-            <div class="wallet-spend-grid">
-              <div class="wallet-spend-card">
-                <div>
-                  <span class="price">₹499</span>
-                  <h3>🌟 ARRAI VIP Pass</h3>
-                  <p>Unlock golden badge, priority in community, and exclusive chat features.</p>
-                </div>
-                <button type="button" class="button primary" data-spend="499" data-spend-name="ARRAI VIP Pass Purchase">Buy VIP Pass</button>
-              </div>
-
-              <div class="wallet-spend-card">
-                <div>
-                  <span class="price">₹99</span>
-                  <h3>📖 Story Chapter Unlock</h3>
-                  <p>Unlock early-access canon chapters in the ARRAI Story Vault.</p>
-                </div>
-                <button type="button" class="button primary" data-spend="99" data-spend-name="Exclusive Story Arc Unlock">Unlock Lore Arc</button>
-              </div>
-
-              <div class="wallet-spend-card">
-                <div>
-                  <span class="price">₹250</span>
-                  <h3>☕ Studio Tip &amp; Boost</h3>
-                  <p>Support creator Abhishek Rai with an on-chain digital coffee.</p>
-                </div>
-                <button type="button" class="button primary" data-spend="250" data-spend-name="Studio Tip to Abhishek Rai">Send Tip</button>
-              </div>
-            </div>
-
-            <!-- Custom Transfer / Custom Spend -->
-            <form id="customSpendForm" class="wallet-form" style="margin-top: 20px; border-top: 1px dashed var(--line); padding-top: 16px;">
-              <p class="eyebrow">Custom Spend / Transfer</p>
-              <div style="display: grid; grid-template-columns: 120px 1fr; gap: 10px;">
-                <label>Amount (₹)
-                  <input id="customSpendAmount" type="number" min="1" max="100000" placeholder="₹ Amount" required />
-                </label>
-                <label>Purpose / Recipient
-                  <input id="customSpendNote" maxlength="80" placeholder="e.g. Member Transfer or Service Payment" required />
-                </label>
-              </div>
-              <button class="button" type="submit">Deduct &amp; Spend from Wallet ↗</button>
-            </form>
-          </article>
-
-          <!-- Manual Record Entry -->
-          <article class="wallet-panel wallet-entry-panel">
-            <div class="wallet-panel-heading">
-              <div>
-                <p class="eyebrow">Custom Ledger</p>
-                <h2>Manual Record Entry</h2>
-              </div>
-              <span aria-hidden="true">＋</span>
-            </div>
-            <form id="entryForm" class="wallet-form">
-              <label>Entry type
-                <select id="entryType" name="type">
-                  <option value="income">Credit / Income (＋)</option>
-                  <option value="expense">Debit / Expense (−)</option>
-                </select>
-              </label>
-              <label>Amount (₹)
-                <input name="amount" type="number" min="0.01" max="10000000" step="0.01" inputmode="decimal" placeholder="0.00" required />
-              </label>
-              <label>Category
-                <select name="category">
-                  <option>Top-up</option>
-                  <option>General</option>
-                  <option>Services</option>
-                  <option>Stories</option>
-                  <option>Shopping</option>
-                  <option>Food</option>
-                  <option>Travel</option>
-                  <option>Other</option>
-                </select>
-              </label>
-              <label>Description
-                <input name="description" maxlength="100" placeholder="What was this for?" required />
-              </label>
-              <button class="button primary" type="submit"><span aria-hidden="true">＋</span> Save to Wallet Ledger</button>
-            </form>
-          </article>
-
-          <!-- Spending Analytics -->
-          <article class="wallet-panel wallet-analytics">
-            <div class="wallet-panel-heading">
-              <div>
-                <p class="eyebrow">Analytics</p>
-                <h2>Spending by Category</h2>
-              </div>
-              <span aria-hidden="true">↗</span>
-            </div>
-            <div id="spendingChart" class="wallet-chart" aria-live="polite"></div>
-            <p id="walletInsight" class="wallet-insight"></p>
-          </article>
-        </section>
-
-        <!-- AR Wallet AI Guide -->
-        <section class="wallet-panel" style="margin-top: 24px;" aria-label="AR Wallet AI Guide">
-          <div class="wallet-panel-heading">
-            <div>
-              <p class="eyebrow">AI Finance Helper</p>
-              <h2>AR Wallet AI Guide</h2>
-            </div>
-            <span aria-hidden="true">✦</span>
-          </div>
-          <p>Ask questions about your recorded balance, spending categories, monthly burn rate, or recent wallet entries.</p>
-          <div class="wallet-quick-chips" style="margin: 10px 0;">
-            <button type="button" class="wallet-chip wallet-ai-prompt" data-wallet-question="Summarize my recorded wallet balance and this month's totals.">Summarize balance</button>
-            <button type="button" class="wallet-chip wallet-ai-prompt" data-wallet-question="Which category did I spend the most on this month?">Top spending category</button>
-            <button type="button" class="wallet-chip wallet-ai-prompt" data-wallet-question="Show my recent recorded entries.">Recent entries</button>
-          </div>
-          <form id="walletAiForm" class="wallet-form" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-            <input id="walletAiInput" maxlength="500" required placeholder="Ask about your wallet balance, spending trends, or entries…" style="flex: 1 1 240px;" />
-            <button class="button primary" id="walletAiSubmit" type="submit">Ask Guide ✦</button>
-          </form>
-          <p id="walletAiReply" class="wallet-insight" role="status" aria-live="polite" style="margin-top: 12px;"></p>
-        </section>
-
-        <!-- Transaction History -->
-        <section class="wallet-panel wallet-history" style="margin-top: 24px;">
-          <div class="wallet-panel-heading">
-            <div>
-              <p class="eyebrow">Ledger Records</p>
-              <h2>Recent Wallet Activity</h2>
-            </div>
-            <span id="entryCount">0 entries</span>
-          </div>
-          <div id="walletTransactions" class="wallet-transactions">
-            <p class="wallet-empty">No entries yet. Add money to get started.</p>
-          </div>
-        </section>
-      </div>
+          </section>
+        </div>
       </div>
     </main>
 

@@ -169,6 +169,7 @@ async function loadProfilePage() {
                <a class="button" href="payment.html">💳 Payment &amp; Wallet</a>
                <button type="button" class="button" id="profileLogoutBtn" style="border-color:rgba(244,63,94,0.45); color:#fda4af;">🚪 Sign Out</button>`
             : `<button type="button" class="button primary" id="profileFollowBtn">Follow +</button>
+               <button type="button" class="button" id="profilePayBtn" style="border-color:rgba(16,185,129,0.5); color:#6ee7b7;">💳 Pay</button>
                <a class="button" href="/dm.html?with=${encodeURIComponent(targetId)}">Message <b>↗</b></a>`}
         </div>
         ${isOwnProfile ? `<div id="profileWalletSummary" style="margin-top:12px; padding:10px 14px; border-radius:12px; border:1px solid var(--line); background:rgba(15,23,42,0.55); display:inline-flex; gap:10px; align-items:center;"><small style="color:var(--muted);">Checking universal wallet…</small></div>
@@ -201,7 +202,8 @@ async function loadProfilePage() {
           <label style="display:flex; align-items:center; gap:8px; padding-top:22px;"><input type="checkbox" name="show_bio_public" ${person.show_bio_public !== false ? "checked" : ""} /> Show bio publicly</label>
           <label style="display:flex; align-items:center; gap:8px; padding-top:22px;"><input type="checkbox" name="show_socials_public" ${person.show_socials_public !== false ? "checked" : ""} /> Show social links publicly</label>
         </div>
-        <p class="eyebrow" style="margin-top:6px;">Social Media Links</p>
+        <p class="eyebrow" style="margin-top:6px;">Payment &amp; Social Links</p>
+        <label>📱 My UPI ID (for receiving direct UPI / QR payments)<input name="upi_id" placeholder="e.g. yourname@okaxis" value="${profileEscape(socials.upi_id || socials.wallet?.upiId || "")}" /></label>
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
           ${SOCIAL_PLATFORMS.map((p) => `<label>${p.icon} ${p.label}<input name="social_${p.key}" placeholder="${p.placeholder}" value="${profileEscape(socials[p.key] || "")}" /></label>`).join("")}
         </div>
@@ -306,6 +308,9 @@ async function loadProfilePage() {
       const fd = new FormData(editForm);
       const nextUsername = String(fd.get("username") || "").trim().toLowerCase();
       const socialLinks = {};
+      if (socials.wallet) socialLinks.wallet = socials.wallet;
+      const upiVal = String(fd.get("upi_id") || "").trim();
+      if (upiVal) socialLinks.upi_id = upiVal;
       SOCIAL_PLATFORMS.forEach((p) => {
         const val = String(fd.get(`social_${p.key}`) || "").trim();
         if (val) socialLinks[p.key] = val;
@@ -340,6 +345,43 @@ async function loadProfilePage() {
   card.querySelector("#copyProfileUrlBtn")?.addEventListener("click", async () => {
     const shareUrl = `${location.origin}/${person.username}`;
     try { await navigator.clipboard.writeText(shareUrl); window.cuteNotice?.(`Copied ${shareUrl}`); } catch {}
+  });
+
+  card.querySelector("#profilePayBtn")?.addEventListener("click", () => {
+    const recipientUpi = String(socials.upi_id || socials.wallet?.upiId || "").trim();
+    const walletTarget = socials.wallet?.address || `${person.username}@arrai`;
+    const upiUri = recipientUpi
+      ? `upi://pay?pa=${encodeURIComponent(recipientUpi)}&pn=${encodeURIComponent(person.display_name || person.username)}&cu=INR`
+      : "";
+    const modal = document.createElement("div");
+    modal.className = "reader-modal-backdrop";
+    modal.style.display = "grid";
+    modal.innerHTML = `<div class="reader-modal-card" style="max-width:420px; width:92vw; text-align:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;text-align:left;">
+        <div><p class="eyebrow">Two Simple Options</p><h3 style="margin:0;">Pay ${profileEscape(person.display_name || person.username)}</h3></div>
+        <button type="button" class="text-button" id="closePayModal">✕</button>
+      </div>
+      <div style="display:grid; gap:12px;">
+        <a href="/payment?to=${encodeURIComponent(person.username)}#send" class="button primary" style="justify-content:center; padding:12px;">💳 Pay from ARRAI Wallet (${profileEscape(walletTarget)}) ↗</a>
+        ${recipientUpi ? `
+          <div style="padding:12px; border-radius:14px; border:1px solid var(--line); background:rgba(15,23,42,0.75);">
+            <p class="eyebrow" style="margin-bottom:8px;">Option 2 · Direct UPI / QR</p>
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(upiUri)}" alt="UPI QR" style="width:160px;height:160px;border-radius:12px;background:#fff;padding:8px;margin:0 auto 10px;display:block;" />
+            <p style="font-size:0.82rem;color:#86efac;margin:0 0 10px;">UPI ID: <code>${profileEscape(recipientUpi)}</code></p>
+            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+              <a href="${upiUri}" class="button primary" style="padding:8px 14px;font-size:0.82rem;">📱 Open UPI App ↗</a>
+              <button type="button" class="button" id="copyRecipientUpiBtn" style="padding:8px 14px;font-size:0.82rem;">📋 Copy UPI ID</button>
+            </div>
+          </div>
+        ` : `<p style="font-size:0.8rem;color:var(--muted);margin:4px 0 0;">This user hasn't linked a UPI ID yet — use ARRAI Wallet above.</p>`}
+      </div>
+    </div>`;
+    document.body.append(modal);
+    modal.querySelector("#closePayModal")?.addEventListener("click", () => modal.remove());
+    modal.querySelector("#copyRecipientUpiBtn")?.addEventListener("click", () => {
+      navigator.clipboard?.writeText(recipientUpi).then(() => window.cuteNotice?.(`Copied ${recipientUpi} ✓`));
+    });
+    modal.addEventListener("click", (e) => { if (e.target === modal) modal.remove(); });
   });
 
   // Followers / Following Modal Viewer
