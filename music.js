@@ -474,23 +474,9 @@ async function fetchAudius(endpoint, label) {
 
 async function fetchFallbackItunes(term, mergeWithExisting = false) {
   try {
-    const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&limit=24`);
-    const data = await res.json();
-    const itRows = (data.results || [])
-      .filter((r) => r.previewUrl)
-      .map((r) => ({
-        id: `it-${r.trackId}`,
-        title: r.trackName || "Untitled",
-        artist: r.artistName || "Artist",
-        team: r.primaryGenreName || "Music",
-        duration: Math.round((r.trackTimeMillis || 0) / 1000),
-        description: r.collectionName || "Music",
-        artwork: (r.artworkUrl100 || "").replace("100x100", "300x300"),
-        media_url: r.previewUrl,
-        source: "audius",
-      }));
-    globalTracks = mergeWithExisting ? [...globalTracks, ...itRows] : itRows;
-    if (status) status.textContent = `${globalTracks.length} tracks ready for "${term}" ✦`;
+    const fullRows = await fetchFullSaavn(term, "search", 1, 24);
+    globalTracks = mergeWithExisting ? dedupeAndRankTracks([...globalTracks, ...fullRows], term) : fullRows;
+    if (status) status.textContent = `${globalTracks.length} full-length tracks ready for "${term}" ✦`;
     renderArtistStrip(globalTracks);
     render();
   } catch {}
