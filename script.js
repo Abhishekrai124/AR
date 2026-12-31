@@ -1179,9 +1179,34 @@ window.arraiMusic = {
       sessionStorage.setItem(musicPlaylistKey, JSON.stringify(compact));
     } catch {}
   },
-  step(delta = 1) {
+  async step(delta = 1) {
     try {
-      const list = JSON.parse(sessionStorage.getItem(musicPlaylistKey) || "[]");
+      let list = JSON.parse(sessionStorage.getItem(musicPlaylistKey) || "[]");
+      if (list.length <= 1) {
+        try {
+          const r = await fetch("/api/music?mode=new&n=15");
+          const d = r.ok ? await r.json() : null;
+          if (Array.isArray(d?.tracks) && d.tracks.length) {
+            list = d.tracks.map((t) => ({ url: t.media_url, title: t.title, artist: t.artist, artwork: t.artwork || "" }));
+          }
+        } catch {}
+        if (list.length <= 1) {
+          try {
+            const ar = await fetch("https://discoveryprovider.audius.co/v1/tracks/trending?limit=15&app_name=ARRAI");
+            const ad = ar.ok ? await ar.json() : null;
+            const rows = (ad?.data || []).filter((x) => x.id && (x.duration || 0) >= 50);
+            if (rows.length) {
+              list = rows.map((x) => ({
+                url: `https://discoveryprovider.audius.co/v1/tracks/${encodeURIComponent(x.id)}/stream?app_name=ARRAI`,
+                title: x.title || "Untitled",
+                artist: x.user?.name || "Artist",
+                artwork: x.artwork?.["480x480"] || x.artwork?.["150x150"] || "",
+              }));
+            }
+          } catch {}
+        }
+        if (list.length) window.arraiMusic.setPlaylist(list);
+      }
       if (!list.length) return;
       const curIdx = list.findIndex((t) => t.url === (musicState?.url || musicAudio.src));
       const nextIdx = curIdx < 0 ? 0 : (curIdx + delta + list.length) % list.length;

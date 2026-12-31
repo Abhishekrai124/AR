@@ -1387,6 +1387,13 @@
       st.lastPlayed = item;
       st.recent = [item, ...st.recent.filter((r) => r.media_url !== item.media_url)].slice(0, 24);
       try { localStorage.setItem("arrai_music_stats_v1", JSON.stringify(st)); } catch {}
+      const homeCards = [...homeMusicGrid.querySelectorAll(".hm-play-btn")].map((b) => ({
+        url: b.dataset.url,
+        title: b.dataset.title,
+        artist: b.dataset.artist,
+        artwork: b.dataset.art || "",
+      }));
+      window.arraiMusic?.setPlaylist?.(homeCards);
       window.arraiMusic?.play({ url: btn.dataset.url, title: btn.dataset.title, artist: btn.dataset.artist, artwork: btn.dataset.art });
     });
   }
