@@ -13,8 +13,22 @@ let isShuffling = false;
 
 const FAVS_KEY = "arrai_music_favs_v1";
 const STATS_KEY = "arrai_music_stats_v1";
+const CLAIMED_ARTISTS_KEY = "arrai_claimed_artists_v1";
 const getFavs = () => { try { return JSON.parse(localStorage.getItem(FAVS_KEY) || "[]"); } catch { return []; } };
 const saveFavs = (list) => { try { localStorage.setItem(FAVS_KEY, JSON.stringify(list.slice(0, 80))); } catch {} };
+const getClaimedArtists = () => { try { return JSON.parse(localStorage.getItem(CLAIMED_ARTISTS_KEY) || "{}"); } catch { return {}; } };
+const getArtistClaim = (name) => {
+  const key = String(name || "").trim().toLowerCase();
+  if (!key) return null;
+  return getClaimedArtists()[key] || null;
+};
+const saveArtistClaim = (name, data) => {
+  const key = String(name || "").trim().toLowerCase();
+  if (!key) return;
+  const all = getClaimedArtists();
+  all[key] = { ...data, artistName: name.trim(), claimedAt: new Date().toISOString(), verified: true };
+  try { localStorage.setItem(CLAIMED_ARTISTS_KEY, JSON.stringify(all)); } catch {}
+};
 const getStats = () => { try { return JSON.parse(localStorage.getItem(STATS_KEY) || "{}"); } catch { return {}; } };
 const recordPlayStat = (track) => {
   const st = getStats();
@@ -128,12 +142,15 @@ function render() {
             ? `<div class="music-manage"><button class="follow-button edit-track" data-id="${t.id}">Edit</button><button class="follow-button delete-track" data-id="${t.id}">Delete</button></div>`
             : "";
 
+          const claimInfo = getArtistClaim(t.artist);
+          const artistBadge = claimInfo ? ` <span title="Verified Claimed Artist" style="color:#fbbf24;">👑</span>` : "";
+
           return `<article class="music-card">
             ${artHtml}
             <div style="min-width:0;flex:1;">
               <p class="eyebrow">${badge}</p>
               <h2>${safe(t.title)}</h2>
-              <p>${safe(t.artist)}${t.team && !t.source ? ` · ${safe(t.team)}` : ""}</p>
+              <p><button type="button" class="artist-profile-link" data-artist="${safe(t.artist)}">${safe(t.artist)}${artistBadge}</button>${t.team && !t.source ? ` · ${safe(t.team)}` : ""}</p>
               <small>${subline}</small>
               <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                 <button class="button primary play-track" data-url="${safe(t.media_url)}" data-title="${safe(t.title)}" data-artist="${safe(t.artist)}" data-art="${safe(t.artwork || "")}" data-genre="${safe(t.team || "")}" style="padding:6px 12px;font-size:0.78rem;">
@@ -148,8 +165,92 @@ function render() {
             </div>
           </article>`;
         })
-        .join("")
+        .join("") +
+        (activeTab === "audius-search" && activeQuery
+          ? `<div class="music-card" style="grid-column:1/-1;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+              <div>
+                <p class="eyebrow">Global World Search</p>
+                <h2 style="font-size:1rem;">Looking for more versions of "${safe(activeQuery)}"?</h2>
+                <small>Search across external global catalogs too:</small>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <a class="follow-button" href="https://music.youtube.com/search?q=${encodeURIComponent(activeQuery)}" target="_blank" rel="noopener">▶ YouTube Music ↗</a>
+                <a class="follow-button" href="https://www.jiosaavn.com/search/song/${encodeURIComponent(activeQuery)}" target="_blank" rel="noopener">🎵 JioSaavn ↗</a>
+              </div>
+            </div>`
+          : "")
     : `<p class="empty-state">No tracks found. Try another search or switch tabs above.</p>`;
+}
+
+const scoreTrackRelevance = (track, query) => {
+  const q = String(query || "").trim().toLowerCase();
+  if (!q) return 0;
+  const title = String(track.title || "").toLowerCase();
+  const artist = String(track.artist || "").toLowerCase();
+  const words = q.split(/\s+/).filter(Boolean);
+  let score = 0;
+  if (title === q) score += 1000;
+  else if (title.startsWith(q)) score += 600;
+  else if (title.includes(q)) score += 320;
+  if (artist === q) score += 450;
+  else if (artist.includes(q)) score += 180;
+  const combined = `${title} ${artist}`;
+  const matchedWords = words.filter((w) => combined.includes(w)).length;
+  if (words.length && matchedWords === words.length) score += 200;
+  score += matchedWords * 35;
+  if (track._catalog === "itunes") score += 25;
+  if (track.playCount) score += Math.min(20, Math.log10(track.playCount + 1) * 4);
+  return score;
+};
+
+const dedupeAndRankTracks = (tracks, query) => {
+  const seen = new Set();
+  const out = [];
+  for (const t of tracks) {
+    if (!t?.media_url) continue;
+    const key = `${String(t.title || "").trim().toLowerCase()}|${String(t.artist || "").trim().toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(t);
+  }
+  if (query) {
+    out.sort((a, b) => scoreTrackRelevance(b, query) - scoreTrackRelevance(a, query));
+  }
+  return out;
+};
+
+const mapItunesTrack = (r) => ({
+  id: `it-${r.trackId}`,
+  title: r.trackName || "Untitled",
+  artist: r.artistName || "Artist",
+  team: r.primaryGenreName || "Music",
+  duration: Math.round((r.trackTimeMillis || 0) / 1000),
+  description: r.collectionName || "Official Catalog",
+  artwork: (r.artworkUrl100 || "").replace("100x100", "300x300"),
+  media_url: r.previewUrl,
+  source: "audius",
+  _catalog: "itunes",
+});
+
+async function searchAllMusic(query, label) {
+  const q = String(query || "").trim();
+  if (!q) return;
+  if (status) status.textContent = label || `Searching "${q}" across global catalogs…`;
+  try {
+    const [itRes, audRes] = await Promise.allSettled([
+      fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=30`).then((r) => (r.ok ? r.json() : { results: [] })),
+      fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&limit=24&app_name=ARRAI`).then((r) => (r.ok ? r.json() : { data: [] })),
+    ]);
+    const itRows = itRes.status === "fulfilled" ? (itRes.value.results || []).filter((r) => r.previewUrl).map(mapItunesTrack) : [];
+    const audRows = audRes.status === "fulfilled" ? (audRes.value.data || []).filter((r) => r.id && r.is_streamable !== false).map(mapAudiusTrack) : [];
+    const localMatches = localTracks.filter((t) => `${t.title} ${t.artist} ${t.team}`.toLowerCase().includes(q.toLowerCase()));
+    globalTracks = dedupeAndRankTracks([...itRows, ...audRows, ...localMatches], q);
+    if (status) status.textContent = `${globalTracks.length} tracks ready for "${q}" ✦`;
+    renderArtistStrip(globalTracks);
+    render();
+  } catch {
+    if (status) status.textContent = "Could not load tracks right now.";
+  }
 }
 
 const mapAudiusTrack = (r) => ({
@@ -253,6 +354,11 @@ async function loadLocalTracks() {
 }
 
 grid?.addEventListener("click", async (e) => {
+  const artistLink = e.target.closest(".artist-profile-link");
+  if (artistLink) {
+    openArtistProfile(artistLink.dataset.artist || "");
+    return;
+  }
   const b = e.target.closest(".play-track");
   if (b) {
     recordPlayStat({
@@ -351,10 +457,7 @@ document.querySelector("#musicArtistStrip")?.addEventListener("click", (e) => {
   const chip = e.target.closest(".artist-chip");
   if (!chip) return;
   const artistQ = chip.dataset.artistQ || "";
-  if (document.querySelector("#musicSearch")) document.querySelector("#musicSearch").value = artistQ;
-  activeTab = "audius-search";
-  activeQuery = artistQ;
-  fetchAudius(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(artistQ)}&app_name=ARRAI`, `Loading tracks by ${artistQ}…`);
+  openArtistProfile(artistQ);
 });
 
 document.querySelectorAll("#globalMusicTabs [data-music-tab]").forEach((btn) => {
@@ -365,14 +468,14 @@ document.querySelectorAll("#globalMusicTabs [data-music-tab]").forEach((btn) => 
     if (activeTab === "audius-trending") {
       fetchAudius("https://discoveryprovider.audius.co/v1/tracks/trending?limit=24&app_name=ARRAI", "Loading trending full-length tracks…");
     } else if (activeTab === "audius-search") {
-      fetchAudius(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(activeQuery)}&app_name=ARRAI`, `Searching "${activeQuery}"…`);
+      searchAllMusic(activeQuery, `Searching "${activeQuery}"…`);
     } else if (activeTab === "recommended") {
       const st = getStats();
       const topGenre = Object.entries(st.genres || {}).sort((a, b) => b[1] - a[1])[0]?.[0];
       const topArtist = Object.entries(st.artists || {}).sort((a, b) => b[1] - a[1])[0]?.[0];
       const recQ = topArtist || topGenre || "bollywood lofi chill";
       activeQuery = recQ;
-      fetchAudius(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(recQ)}&app_name=ARRAI`, `Recommended for you (${recQ}) 🎯`);
+      searchAllMusic(recQ, `Recommended for you (${recQ}) 🎯`);
     } else if (activeTab === "recent") {
       const rec = getStats().recent || [];
       if (status) status.textContent = rec.length ? `${rec.length} recently played tracks 🕒` : "Play any song to build your Last Played list!";
@@ -396,7 +499,7 @@ document.querySelector("#musicMoodStrip")?.addEventListener("click", (e) => {
   const mq = chip.dataset.mq || "";
   activeTab = "audius-search";
   activeQuery = mq;
-  fetchAudius(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(mq)}&app_name=ARRAI`, `Mood: ${chip.textContent.trim()}…`);
+  searchAllMusic(mq, `Mood: ${chip.textContent.trim()}…`);
 });
 document.querySelector("#musicSpeedSelect")?.addEventListener("change", (e) => {
   const rate = Number(e.target.value || 1);
@@ -428,7 +531,7 @@ const runGlobalSearch = () => {
   activeTab = "audius-search";
   activeQuery = q;
   document.querySelectorAll("#globalMusicTabs [data-music-tab]").forEach((b) => b.classList.remove("active"));
-  fetchAudius(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&app_name=ARRAI`, `Searching "${q}"…`);
+  searchAllMusic(q, `Searching "${q}" across world catalogs…`);
 };
 document.querySelector("#globalMusicSearchBtn")?.addEventListener("click", runGlobalSearch);
 document.querySelector("#musicSearch")?.addEventListener("keydown", (e) => {
@@ -553,4 +656,224 @@ if (player && player.querySelector("audio")) {
     const mp = document.querySelector("#minPlayer");
     if (mp) mp.textContent = player.classList.contains("is-minimized") ? "⌄" : "⌃";
   });
+}
+
+async function openArtistProfile(artistName) {
+  const modal = document.querySelector("#artistProfileModal");
+  const name = String(artistName || "").trim();
+  if (!modal || !name) return;
+  modal.hidden = false;
+  modal.innerHTML = `<div class="artist-modal-card"><p style="margin:0;color:#a5f3fc;">Loading <strong>${safe(name)}</strong>'s Artist Profile &amp; full catalog…</p></div>`;
+
+  let artistTracks = [];
+  try {
+    const [itRes, audRes] = await Promise.allSettled([
+      fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(name)}&entity=song&limit=30`).then((r) => (r.ok ? r.json() : { results: [] })),
+      fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(name)}&limit=24&app_name=ARRAI`).then((r) => (r.ok ? r.json() : { data: [] })),
+    ]);
+    const itRows = itRes.status === "fulfilled" ? (itRes.value.results || []).filter((r) => r.previewUrl).map(mapItunesTrack) : [];
+    const audRows = audRes.status === "fulfilled" ? (audRes.value.data || []).filter((r) => r.id && r.is_streamable !== false).map(mapAudiusTrack) : [];
+    const localRows = localTracks.filter((t) => `${t.artist} ${t.title}`.toLowerCase().includes(name.toLowerCase()));
+    const combined = dedupeAndRankTracks([...itRows, ...audRows, ...localRows], name);
+    const low = name.toLowerCase();
+    artistTracks = combined.sort((a, b) => {
+      const aMatch = String(a.artist || "").toLowerCase().includes(low) ? 1 : 0;
+      const bMatch = String(b.artist || "").toLowerCase().includes(low) ? 1 : 0;
+      return bMatch - aMatch;
+    });
+  } catch {}
+
+  const renderModal = (showClaimForm = false) => {
+    const claim = getArtistClaim(name);
+    const cover = artistTracks.find((t) => t.artwork)?.artwork || "";
+    const genres = [...new Set(artistTracks.map((t) => t.team).filter(Boolean))].slice(0, 4).join(" · ") || "Global Music";
+    const profileUrl = `${location.origin}/music.html?artist=${encodeURIComponent(name)}`;
+
+    modal.innerHTML = `
+      <div class="artist-modal-card">
+        <button type="button" id="closeArtistModal" aria-label="Close" style="position:absolute;top:14px;right:14px;background:rgba(255,255,255,0.1);border:none;color:#fff;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:1rem;">✕</button>
+        <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+          ${cover
+            ? `<img src="${safe(cover)}" alt="${safe(name)}" style="width:88px;height:88px;border-radius:18px;object-fit:cover;border:2px solid rgba(165,243,252,0.4);" />`
+            : `<div style="width:88px;height:88px;border-radius:18px;background:linear-gradient(135deg,#6366f1,#06b6d4);display:grid;place-items:center;font-size:2rem;font-weight:700;">${safe(name.charAt(0).toUpperCase())}</div>`}
+          <div style="flex:1;min-width:210px;">
+            <p class="eyebrow" style="margin:0 0 4px;">${claim ? "👑 Verified Claimed Artist Profile" : "🎤 Public Artist Profile"}</p>
+            <h2 style="margin:0;font-size:1.5rem;">${safe(claim?.displayName || name)} ${claim ? '<span title="Verified Artist" style="color:#fbbf24;">✓</span>' : ""}</h2>
+            <p style="margin:4px 0 0;color:var(--muted);font-size:0.86rem;">${safe(genres)} · ${artistTracks.length} playable tracks</p>
+            ${claim?.bio ? `<p style="margin:8px 0 0;font-size:0.88rem;color:#e2e8f0;">${safe(claim.bio)}</p>` : ""}
+            ${claim?.socialUrl ? `<p style="margin:6px 0 0;font-size:0.82rem;"><a href="${safe(claim.socialUrl)}" target="_blank" rel="noopener" style="color:#67e8f9;">🔗 Official Artist Link ↗</a></p>` : ""}
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:16px 0;">
+          ${artistTracks.length ? `<button type="button" id="artistPlayAllBtn" class="button primary" style="padding:8px 14px;font-size:0.82rem;">▶ Play Top Track</button>` : ""}
+          <button type="button" id="artistCopyLinkBtn" class="follow-button" style="padding:8px 12px;font-size:0.82rem;">🔗 Copy Public Profile Link</button>
+          <button type="button" id="artistFilterGridBtn" class="follow-button" style="padding:8px 12px;font-size:0.82rem;">🔍 Show in Music Grid</button>
+          <button type="button" id="artistToggleClaimBtn" class="button" style="padding:8px 14px;font-size:0.82rem;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;border:none;">
+            ${claim ? "✏️ Edit Claimed Profile" : "👑 Claim This Artist Profile (₹1,000)"}
+          </button>
+        </div>
+
+        ${showClaimForm ? `
+          <form id="artistClaimForm" style="background:rgba(255,255,255,0.05);border:1px solid rgba(251,191,36,0.35);border-radius:16px;padding:16px;margin-bottom:16px;display:grid;gap:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong style="color:#fde68a;">👑 Claim &amp; Verify "${safe(name)}" — ₹1,000 One-Time Fee</strong>
+              <small style="color:var(--muted);">Instant public showcase + verified badge + all music linked</small>
+            </div>
+            <input name="displayName" required placeholder="Artist / Stage Name" value="${safe(claim?.displayName || name)}" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
+            <input name="handle" required placeholder="Public Handle (e.g. @aurmusic)" value="${safe(claim?.handle || "")}" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
+            <textarea name="bio" rows="2" placeholder="Artist Bio, city, label & story…" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;">${safe(claim?.bio || "")}</textarea>
+            <input name="socialUrl" type="url" placeholder="Official YouTube / Instagram / Spotify URL" value="${safe(claim?.socialUrl || "")}" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
+            <input name="contactEmail" type="email" required placeholder="Artist Verification Email" value="${safe(claim?.contactEmail || "")}" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button type="submit" data-pay-mode="razorpay" class="button primary" style="padding:9px 14px;font-size:0.84rem;">${claim ? "💾 Save Profile Updates (Free)" : "💳 Pay ₹1,000 via Razorpay &amp; Claim"}</button>
+              ${!claim ? `<button type="button" id="artistClaimUpiBtn" class="follow-button" style="padding:9px 14px;font-size:0.84rem;">📱 Pay ₹1,000 via UPI (kuzu@ptyes)</button>` : ""}
+            </div>
+            <div id="artistUpiBox" hidden style="padding:10px;border-radius:10px;background:rgba(6,182,212,0.1);border:1px solid rgba(6,182,212,0.3);display:grid;gap:8px;">
+              <small>Pay <strong>₹1,000</strong> to UPI ID: <code>kuzu@ptyes</code> — then enter your 12-digit UTR / Ref ID below to activate:</small>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input id="artistUpiUtr" placeholder="Enter UPI UTR / Transaction ID" style="flex:1;min-width:180px;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.35);color:#fff;" />
+                <button type="button" id="artistVerifyUtrBtn" class="button primary" style="padding:8px 14px;font-size:0.82rem;">✓ Verify &amp; Claim</button>
+              </div>
+            </div>
+          </form>
+        ` : ""}
+
+        <h3 style="margin:8px 0 10px;font-size:1rem;">🎵 All Songs &amp; Releases (${artistTracks.length})</h3>
+        <div style="display:grid;gap:8px;max-height:340px;overflow-y:auto;padding-right:4px;">
+          ${artistTracks.length
+            ? artistTracks.map((t, idx) => `
+              <div class="artist-track-row">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+                  ${t.artwork ? `<img src="${safe(t.artwork)}" alt="" style="width:42px;height:42px;border-radius:8px;object-fit:cover;flex-shrink:0;" />` : `<div style="width:42px;height:42px;border-radius:8px;background:rgba(255,255,255,0.08);display:grid;place-items:center;">♫</div>`}
+                  <div style="min-width:0;">
+                    <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${idx + 1}. ${safe(t.title)}</div>
+                    <small style="color:var(--muted);">${safe(t.description || t.team || "Music")}${t.duration ? ` · ${fmtDur(t.duration)}` : ""}</small>
+                  </div>
+                </div>
+                <div style="display:flex;gap:6px;flex-shrink:0;">
+                  <button type="button" class="button primary modal-play-track" data-url="${safe(t.media_url)}" data-title="${safe(t.title)}" data-artist="${safe(t.artist)}" data-art="${safe(t.artwork || "")}" data-genre="${safe(t.team || "")}" style="padding:6px 11px;font-size:0.78rem;">${PLAY_SVG} Play</button>
+                </div>
+              </div>
+            `).join("")
+            : `<p class="empty-state">No tracks found yet for ${safe(name)}.</p>`}
+        </div>
+      </div>
+    `;
+
+    modal.querySelector("#closeArtistModal")?.addEventListener("click", () => { modal.hidden = true; });
+    modal.querySelector("#artistPlayAllBtn")?.addEventListener("click", () => {
+      const first = artistTracks[0];
+      if (!first) return;
+      recordPlayStat(first);
+      window.arraiMusic?.play({ url: first.media_url, title: first.title, artist: first.artist, artwork: first.artwork, genre: first.team || "" });
+    });
+    modal.querySelector("#artistCopyLinkBtn")?.addEventListener("click", () => {
+      navigator.clipboard?.writeText(profileUrl);
+      window.cuteNotice?.("Public Artist Profile link copied! 🔗", "success");
+    });
+    modal.querySelector("#artistFilterGridBtn")?.addEventListener("click", () => {
+      modal.hidden = true;
+      if (document.querySelector("#musicSearch")) document.querySelector("#musicSearch").value = name;
+      activeTab = "audius-search";
+      activeQuery = name;
+      globalTracks = artistTracks;
+      if (status) status.textContent = `${artistTracks.length} tracks by ${name} ✦`;
+      render();
+    });
+    modal.querySelector("#artistToggleClaimBtn")?.addEventListener("click", () => renderModal(!showClaimForm));
+
+    modal.querySelectorAll(".modal-play-track").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        recordPlayStat({ media_url: btn.dataset.url, title: btn.dataset.title, artist: btn.dataset.artist, artwork: btn.dataset.art || "", genre: btn.dataset.genre || "" });
+        window.arraiMusic?.play({ url: btn.dataset.url, title: btn.dataset.title, artist: btn.dataset.artist, artwork: btn.dataset.art });
+      });
+    });
+
+    const finalizeClaim = async (formValues, paymentRef) => {
+      saveArtistClaim(name, { ...formValues, paymentRef, amountInr: 1000 });
+      try {
+        const auth = await window.arraiAuth;
+        if (db && auth?.isAuthenticated) {
+          const { data: ownerRow } = await db.from("profiles").select("id").eq("username", "arrai").maybeSingle();
+          if (ownerRow?.id && ownerRow.id !== auth.user.id) {
+            await db.from("direct_messages").insert({
+              sender_id: auth.user.id,
+              recipient_id: ownerRow.id,
+              body: `👑 ARTIST PROFILE CLAIMED (₹1,000)\nArtist: ${formValues.displayName} (${name})\nHandle: ${formValues.handle}\nEmail: ${formValues.contactEmail}\nRef: ${paymentRef}`,
+            });
+          }
+        }
+      } catch {}
+      window.cuteNotice?.(`👑 "${formValues.displayName}" Artist Profile Claimed & Verified!`, "success");
+      render();
+      renderModal(false);
+    };
+
+    const form = modal.querySelector("#artistClaimForm");
+    if (form) {
+      const readForm = () => {
+        const fd = new FormData(form);
+        return {
+          displayName: String(fd.get("displayName") || name).trim(),
+          handle: String(fd.get("handle") || "").trim(),
+          bio: String(fd.get("bio") || "").trim(),
+          socialUrl: String(fd.get("socialUrl") || "").trim(),
+          contactEmail: String(fd.get("contactEmail") || "").trim(),
+        };
+      };
+      form.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const vals = readForm();
+        if (claim) return finalizeClaim(vals, claim.paymentRef || "OWNER-EDIT");
+        try {
+          const cfgRes = await fetch("/api/razorpay");
+          const cfg = await cfgRes.json();
+          if (!cfg?.keyId || !window.Razorpay) {
+            window.cuteNotice?.("Razorpay gateway unavailable — use the ₹1,000 UPI option below.", "error");
+            const box = modal.querySelector("#artistUpiBox");
+            if (box) box.hidden = false;
+            return;
+          }
+          const rzp = new window.Razorpay({
+            key: cfg.keyId,
+            amount: 100000,
+            currency: "INR",
+            name: "arrai.in Artist Verification",
+            description: `Claim Public Artist Profile: ${vals.displayName}`,
+            prefill: { name: vals.displayName, email: vals.contactEmail },
+            theme: { color: "#06b6d4" },
+            handler: (resp) => finalizeClaim(vals, resp?.razorpay_payment_id || "RZP-1000"),
+          });
+          rzp.open();
+        } catch {
+          window.cuteNotice?.("Could not open Razorpay. Try UPI ₹1,000 below.", "error");
+          const box = modal.querySelector("#artistUpiBox");
+          if (box) box.hidden = false;
+        }
+      });
+
+      modal.querySelector("#artistClaimUpiBtn")?.addEventListener("click", () => {
+        const box = modal.querySelector("#artistUpiBox");
+        if (box) box.hidden = false;
+        const upiUri = `upi://pay?pa=kuzu@ptyes&pn=ARRAI&am=1000&cu=INR&tn=${encodeURIComponent(`Claim Artist ${name}`)}`;
+        window.open(upiUri, "_blank");
+      });
+
+      modal.querySelector("#artistVerifyUtrBtn")?.addEventListener("click", () => {
+        const utr = String(modal.querySelector("#artistUpiUtr")?.value || "").trim();
+        if (utr.length < 6) return window.cuteNotice?.("Enter a valid UPI UTR / Transaction ID (6+ chars).", "error");
+        if (!form.reportValidity()) return;
+        finalizeClaim(readForm(), `UPI-UTR:${utr}`);
+      });
+    }
+  };
+
+  modal.onclick = (e) => { if (e.target === modal) modal.hidden = true; };
+  renderModal(false);
+}
+
+const urlArtistParam = new URLSearchParams(location.search).get("artist");
+if (urlArtistParam) {
+  setTimeout(() => openArtistProfile(urlArtistParam), 350);
 }

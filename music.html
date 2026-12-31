@@ -9,6 +9,15 @@
     <link rel="apple-touch-icon" href="assets/app-icon.svg" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="stylesheet" href="style.css" />
+    <style>
+      .artist-profile-link { background: none; border: none; color: #a5f3fc; font: inherit; font-weight: 600; padding: 0; cursor: pointer; text-decoration: underline dotted rgba(165,243,252,0.5); text-underline-offset: 3px; }
+      .artist-profile-link:hover { color: #fff; text-decoration-style: solid; }
+      .music-artist-modal[hidden] { display: none !important; }
+      .music-artist-modal { position: fixed; inset: 0; z-index: 9999; background: rgba(4, 8, 18, 0.82); backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+      .artist-modal-card { width: min(760px, 100%); max-height: 90vh; overflow-y: auto; background: linear-gradient(160deg, rgba(16, 24, 48, 0.98), rgba(10, 14, 28, 0.98)); border: 1px solid rgba(165, 243, 252, 0.25); border-radius: 22px; padding: 22px; color: #f8fafc; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65); position: relative; }
+      .artist-track-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); }
+      .artist-track-row:hover { background: rgba(255,255,255,0.08); }
+    </style>
   </head>
   <body class="music-page">
     <div class="ambient one"></div>
@@ -100,11 +109,13 @@
         </form>
       </section>
     </main>
+    <div id="artistProfileModal" class="music-artist-modal" hidden></div>
     <footer>
       <a class="brand" href="/">ar<span>rai</span>.in</a>
       <p>© 2026 Abhishek Rai. All rights reserved.</p>
       <div><a href="/privacy">Privacy</a><a href="/privacy#terms">Terms</a></div>
     </footer>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase.js"></script>
     <script src="script.js"></script>
