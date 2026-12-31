@@ -72,6 +72,12 @@
       .book-toc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
       .book-toc-item { text-align: left; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(15,23,42,0.65); color: var(--ink); cursor: pointer; font: inherit; font-size: 0.84rem; }
       .book-toc-item:hover { border-color: var(--sky); }
+      .online-books-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+      .online-book-card { display: flex; gap: 10px; padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: rgba(15,23,42,0.72); align-items: flex-start; transition: transform 0.2s ease, border-color 0.2s ease; }
+      .online-book-card:hover { transform: translateY(-2px); border-color: rgba(103,232,249,0.55); }
+      .online-book-card img { width: 58px; height: 84px; object-fit: cover; border-radius: 8px; flex-shrink: 0; background: #0f172a; }
+      .book-3d-showcase { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 14px 18px; border-radius: 18px; border: 1px solid rgba(103,232,249,0.25); background: rgba(10,18,36,0.75); }
+      .book-3d-cover { width: 92px; height: 132px; border-radius: 8px 12px 12px 8px; object-fit: cover; box-shadow: -6px 6px 0 rgba(255,255,255,0.16), -10px 12px 26px rgba(0,0,0,0.65); transition: transform 0.15s ease; transform-style: preserve-3d; cursor: grab; background: linear-gradient(135deg,#0ea5e9,#6366f1); }
 
       @media (max-width: 780px) {
         .book-spread { grid-template-columns: 1fr; }
@@ -102,16 +108,44 @@
     <main class="book-studio-wrap">
       <section class="page-hero" style="padding: 16px 0 4px;">
         <p class="eyebrow">✦ Interactive 3D Book Studio</p>
-        <h1>Read &amp; publish<br /><em>page-flipping books.</em></h1>
-        <p>Upload any `.txt` or `.md` manuscript—or paste text in any language (Hindi, English, Punjabi, Urdu, or more). Sections and pages are formatted automatically.</p>
+        <h1>Search &amp; read global<br /><em>3D flipping books.</em></h1>
+        <p>Search millions of online books (Open Library &amp; Project Gutenberg), inspect covers in 3D, upload your own `.txt`/`.md`, or listen with Read-Aloud in any language.</p>
+      </section>
+
+      <section class="social-card" style="padding:16px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input id="onlineBookSearchInput" class="social-input" type="search" placeholder="Search any book, author, topic (e.g. Sherlock Holmes, Gita, Sci-Fi, Hindi, 1984)…" style="flex:1;min-width:220px;margin:0;" />
+          <button type="button" class="button primary" id="onlineBookSearchBtn">🔍 Search Global Books</button>
+        </div>
+        <div id="onlineBookTopics" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+          <button type="button" class="wallet-chip active" data-book-q="classic adventure fiction">📚 Classics</button>
+          <button type="button" class="wallet-chip" data-book-q="science fiction space">🚀 Sci-Fi</button>
+          <button type="button" class="wallet-chip" data-book-q="india philosophy gita">🇮🇳 India &amp; Philosophy</button>
+          <button type="button" class="wallet-chip" data-book-q="sherlock holmes mystery">🕵️ Mystery</button>
+          <button type="button" class="wallet-chip" data-book-q="anime manga fantasy">🎴 Fantasy &amp; Anime</button>
+          <button type="button" class="wallet-chip" data-book-q="self improvement habits">💡 Mindset</button>
+        </div>
+        <small id="onlineBookStatus" style="display:block;color:var(--muted);margin-top:8px;">Loading curated global books…</small>
+        <div id="onlineBookShelf" class="online-books-grid"></div>
+      </section>
+
+      <section class="book-3d-showcase" id="book3dShowcase">
+        <img id="book3dCoverImg" class="book-3d-cover" src="assets/app-icon.svg" alt="3D Book Cover" />
+        <div style="flex:1;min-width:200px;">
+          <p class="eyebrow" style="margin:0 0 4px;">Interactive 3D Edition</p>
+          <h2 id="bookActiveTitle" style="margin:0;font-size:1.2rem;">ARRAI Chronicles — Sample Edition</h2>
+          <small id="bookActiveAuthor" style="color:var(--muted);display:block;margin-top:4px;">Move cursor or finger over the cover to tilt in 3D · Use arrow keys or buttons below to flip pages.</small>
+        </div>
       </section>
 
       <section class="book-toolbar">
         <div class="book-toolbar-group">
           <input type="file" id="bookFileInput" accept=".txt,.md,text/plain" hidden />
-          <button type="button" class="button primary" id="bookUploadBtn">📄 Upload Text / Book File</button>
-          <button type="button" class="button" id="bookPasteToggle">✍️ Paste / Write Text</button>
+          <button type="button" class="button primary" id="bookUploadBtn">📄 Upload File</button>
+          <button type="button" class="button" id="bookPasteToggle">✍️ Paste / Write</button>
           <button type="button" class="button" id="bookTocToggle">📑 Sections</button>
+          <button type="button" class="button" id="bookSpeakBtn">🔊 Read Aloud</button>
+          <button type="button" class="button" id="bookBookmarkBtn">📌 Bookmark</button>
         </div>
         <div class="book-toolbar-group">
           <select id="bookThemeSelect" class="social-input" style="padding:7px 12px; width:auto;" aria-label="Book theme">
@@ -361,6 +395,169 @@
 
         renderToc();
         renderSpread();
+
+        // 3D Cover Tilt Interaction
+        const cover3d = document.querySelector("#book3dCoverImg");
+        if (cover3d) {
+          cover3d.addEventListener("mousemove", (e) => {
+            const r = cover3d.getBoundingClientRect();
+            const dx = ((e.clientX - r.left) / r.width - 0.5) * 28;
+            const dy = ((e.clientY - r.top) / r.height - 0.5) * -28;
+            cover3d.style.transform = `perspective(700px) rotateX(${dy.toFixed(1)}deg) rotateY(${dx.toFixed(1)}deg) scale(1.06)`;
+          });
+          cover3d.addEventListener("mouseleave", () => {
+            cover3d.style.transform = "perspective(700px) rotateX(0deg) rotateY(-12deg)";
+          });
+        }
+
+        // Read Aloud (TTS) & Bookmark
+        let speaking = false;
+        const speakBtn = document.querySelector("#bookSpeakBtn");
+        speakBtn?.addEventListener("click", () => {
+          if (!("speechSynthesis" in window)) return window.cuteNotice?.("Read-Aloud is not supported in this browser.");
+          if (speaking) {
+            speechSynthesis.cancel();
+            speaking = false;
+            speakBtn.textContent = "🔊 Read Aloud";
+            return;
+          }
+          const page = parsed.pages[spreadIndex];
+          if (!page?.text) return;
+          const utt = new SpeechSynthesisUtterance(`${page.title || ""} ${page.text}`);
+          utt.onend = () => { speaking = false; speakBtn.textContent = "🔊 Read Aloud"; };
+          speechSynthesis.cancel();
+          speechSynthesis.speak(utt);
+          speaking = true;
+          speakBtn.textContent = "⏹ Stop Voice";
+        });
+        document.querySelector("#bookBookmarkBtn")?.addEventListener("click", () => {
+          try {
+            localStorage.setItem("arrai_book_bookmark_v1", JSON.stringify({ title: bookData.title, spreadIndex }));
+            window.cuteNotice?.(`Bookmarked Page ${spreadIndex + 1} 📌`, "success");
+          } catch {}
+        });
+
+        // Check incoming story/book transfer from Stories page
+        try {
+          const xfer = JSON.parse(localStorage.getItem("arrai_open_book_transfer_v1") || "null");
+          if (xfer?.title && xfer?.raw) {
+            localStorage.removeItem("arrai_open_book_transfer_v1");
+            loadNewBook(xfer.title, xfer.raw);
+            if (document.querySelector("#bookActiveTitle")) document.querySelector("#bookActiveTitle").textContent = xfer.title;
+            if (xfer.cover && cover3d) cover3d.src = xfer.cover;
+          }
+        } catch {}
+
+        // Online Global Books Search (Gutendex Full-Text Public Domain + Open Library Catalog)
+        const shelfEl = document.querySelector("#onlineBookShelf");
+        const obStatus = document.querySelector("#onlineBookStatus");
+        const searchGlobalBooks = async (query = "classic adventure fiction") => {
+          const q = String(query || "").trim();
+          if (!q || !shelfEl) return;
+          if (obStatus) obStatus.textContent = `Searching global books for "${q}"…`;
+          shelfEl.innerHTML = "";
+          try {
+            const [gutRes, olRes] = await Promise.allSettled([
+              fetch(`https://gutendex.com/books?search=${encodeURIComponent(q)}`).then((r) => (r.ok ? r.json() : { results: [] })),
+              fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=10`).then((r) => (r.ok ? r.json() : { docs: [] })),
+            ]);
+            const gutBooks = gutRes.status === "fulfilled"
+              ? (gutRes.value.results || []).slice(0, 8).map((b) => ({
+                  title: b.title || "Untitled",
+                  author: (b.authors || []).map((a) => a.name).join(", ") || "Classic Author",
+                  cover: b.formats?.["image/jpeg"] || "",
+                  textUrl: b.formats?.["text/plain; charset=utf-8"] || b.formats?.["text/plain; charset=us-ascii"] || b.formats?.["text/plain"] || "",
+                  webUrl: `https://www.gutenberg.org/ebooks/${b.id}`,
+                  summary: (b.subjects || []).slice(0, 3).join(" · ") || "Full Public Domain Book",
+                  source: "Gutenberg Full Text",
+                }))
+              : [];
+            const olBooks = olRes.status === "fulfilled"
+              ? (olRes.value.docs || []).slice(0, 8).map((d) => ({
+                  title: d.title || "Untitled",
+                  author: (d.author_name || []).slice(0, 2).join(", ") || "Author",
+                  cover: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : "",
+                  textUrl: "",
+                  webUrl: d.key ? `https://openlibrary.org${d.key}` : "https://openlibrary.org",
+                  summary: `${d.first_publish_year ? `Published ${d.first_publish_year} · ` : ""}${(d.subject || []).slice(0, 2).join(", ") || "Open Library Edition"}`,
+                  source: "Open Library",
+                  olKey: d.key || "",
+                }))
+              : [];
+
+            const combined = [...gutBooks, ...olBooks];
+            if (!combined.length) {
+              if (obStatus) obStatus.textContent = `No books found for "${q}". Try another title or author.`;
+              return;
+            }
+            if (obStatus) obStatus.textContent = `Found ${combined.length} global books for "${q}" — click "Read in 3D" on any book!`;
+            shelfEl.innerHTML = combined.map((b, i) => `
+              <article class="online-book-card">
+                <img src="${esc(b.cover || "assets/app-icon.svg")}" alt="${esc(b.title)}" loading="lazy" />
+                <div style="min-width:0;flex:1;">
+                  <small style="color:#67e8f9;font-size:0.68rem;">${esc(b.source)}</small>
+                  <strong style="display:block;font-size:0.86rem;line-height:1.25;">${esc(b.title)}</strong>
+                  <small style="color:var(--muted);display:block;margin:2px 0 6px;">${esc(b.author)}</small>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="button primary ob-read-3d" data-ob-idx="${i}" style="padding:4px 9px;font-size:0.72rem;">📖 Read in 3D</button>
+                    <a class="follow-button" href="${esc(b.webUrl)}" target="_blank" rel="noopener" style="padding:4px 8px;font-size:0.72rem;">🌐 View</a>
+                  </div>
+                </div>
+              </article>
+            `).join("");
+
+            shelfEl.querySelectorAll(".ob-read-3d").forEach((btn) => {
+              btn.addEventListener("click", async () => {
+                const bk = combined[Number(btn.dataset.obIdx)];
+                if (!bk) return;
+                btn.textContent = "Loading…";
+                if (document.querySelector("#bookActiveTitle")) document.querySelector("#bookActiveTitle").textContent = bk.title;
+                if (document.querySelector("#bookActiveAuthor")) document.querySelector("#bookActiveAuthor").textContent = `By ${bk.author} · ${bk.summary}`;
+                if (cover3d) cover3d.src = bk.cover || "assets/app-icon.svg";
+
+                let fullText = `# ${bk.title}\nBy ${bk.author}\n\n${bk.summary}\n\nSource: ${bk.webUrl}`;
+                if (bk.textUrl) {
+                  try {
+                    const txtRes = await fetch(bk.textUrl);
+                    if (txtRes.ok) {
+                      const rawTxt = await txtRes.text();
+                      fullText = `# ${bk.title}\nBy ${bk.author}\n\n` + rawTxt.slice(0, 120000);
+                    }
+                  } catch {}
+                } else if (bk.olKey) {
+                  try {
+                    const wRes = await fetch(`https://openlibrary.org${bk.olKey}.json`);
+                    if (wRes.ok) {
+                      const w = await wRes.json();
+                      const desc = typeof w.description === "string" ? w.description : w.description?.value || "";
+                      if (desc) fullText = `# ${bk.title}\nBy ${bk.author}\n\n# Overview\n${desc}\n\n# Edition Info\n${bk.summary}\n\nRead full edition online: ${bk.webUrl}`;
+                    }
+                  } catch {}
+                }
+                loadNewBook(bk.title, fullText);
+                document.querySelector("#bookSpread")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                btn.textContent = "📖 Read in 3D";
+                window.cuteNotice?.(`Loaded "${bk.title}" into 3D Reader! 📖`, "success");
+              });
+            });
+          } catch {
+            if (obStatus) obStatus.textContent = "Could not reach online book catalog right now.";
+          }
+        };
+
+        document.querySelector("#onlineBookSearchBtn")?.addEventListener("click", () => {
+          searchGlobalBooks(document.querySelector("#onlineBookSearchInput")?.value);
+        });
+        document.querySelector("#onlineBookSearchInput")?.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") { e.preventDefault(); searchGlobalBooks(e.target.value); }
+        });
+        document.querySelectorAll("#onlineBookTopics [data-book-q]").forEach((b) => {
+          b.addEventListener("click", () => {
+            document.querySelectorAll("#onlineBookTopics [data-book-q]").forEach((x) => x.classList.toggle("active", x === b));
+            searchGlobalBooks(b.dataset.bookQ);
+          });
+        });
+        searchGlobalBooks("classic adventure fiction");
       })();
     </script>
   </body>

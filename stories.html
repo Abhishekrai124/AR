@@ -130,6 +130,29 @@
           <div class="wiki-grid story-grid" id="storyGrid">
             <!-- Dynamically populated by stories.js -->
           </div>
+
+          <!-- Global Stories Library (Short to Epic Level) -->
+          <div class="wiki-section-heading" id="globalStories" style="margin-top: 54px;">
+            <div>
+              <p class="eyebrow">🌍 Global Stories Collection</p>
+              <h2>Short Tales to Epic Novels</h2>
+            </div>
+            <span class="wiki-count" id="globalStoryCount">Curated + Live Online</span>
+          </div>
+
+          <div class="social-card" style="padding:16px;margin-bottom:16px;display:grid;gap:10px;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <input id="globalStorySearch" class="social-input" type="search" placeholder="Search global stories (Hindi, Sci-Fi, Mystery, Folklore, Epic)…" style="flex:1;min-width:200px;margin:0;" />
+              <button type="button" id="globalStorySearchBtn" class="button primary">🔍 Search Global Stories</button>
+            </div>
+            <div id="globalStoryLevels" style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="wallet-chip active" data-slevel="all">✦ All Levels</button>
+              <button type="button" class="wallet-chip" data-slevel="short">⚡ Short (2–5 min)</button>
+              <button type="button" class="wallet-chip" data-slevel="medium">📖 Medium (10–20 min)</button>
+              <button type="button" class="wallet-chip" data-slevel="epic">📚 Epic / Long (30m+)</button>
+            </div>
+          </div>
+          <div id="globalStoriesGrid" class="wiki-grid story-grid"></div>
         </section>
       </div>
 
@@ -291,5 +314,200 @@
     <script src="supabase.js"></script>
     <script src="stories.js"></script>
     <script src="script.js"></script>
+    <script>
+      (() => {
+        const CURATED_STORIES = [
+          {
+            id: "gs-1",
+            level: "short",
+            lang: "Hindi / Hinglish",
+            title: "बारिश की आखिरी चाय (The Last Chai in the Rain)",
+            author: "ARRAI Originals",
+            readTime: "3 min",
+            summary: "A chance meeting at a midnight roadside tapri in Mumbai turns two strangers' bad day into an unforgettable conversation.",
+            body: "# बारिश की आखिरी चाय\nरात के 11:45 बज रहे थे। मुंबई की बारिश थमने का नाम नहीं ले रही थी। आरव भीगा हुआ एक छोटी सी टपरी के नीचे खड़ा था।\n\nतभी सामने से काव्या आई—हाथ में एक टूटा हुआ छाता और चेहरे पर अजीब सी मुस्कान। 'भैया, दो अदरक वाली चाय,' उसने कहा और आरव की तरफ देखकर बोली, 'बारिश में भीगना पसंद है या बस घर जाने का रास्ता भूल गए?'\n\nउस एक कप चाय ने दोनों की थकान मिटा दी। कभी-कभी ज़िंदगी के सबसे अच्छे पल बिना प्लान के ही मिल जाते हैं।"
+          },
+          {
+            id: "gs-2",
+            level: "short",
+            lang: "English · Sci-Fi",
+            title: "Signal 404 from Europa",
+            author: "ARRAI Sci-Fi Desk",
+            readTime: "4 min",
+            summary: "An automated deep-space relay picks up a human lullaby coming from beneath Europa's frozen ocean.",
+            body: "# Signal 404 from Europa\nAt 03:12 UTC, Listening Post 9 flagged an anomaly. It wasn't solar static—it was a 440Hz hum repeating every 19 seconds from 628 million kilometers away.\n\nDr. Elena Vance isolated the waveform and froze. Beneath twenty kilometers of solid ice on Jupiter's moon Europa, something was broadcasting an old Earth lullaby—in clear stereo."
+          },
+          {
+            id: "gs-3",
+            level: "medium",
+            lang: "Hindi · Mystery",
+            title: "हवेली का बंद कमरा (The Locked Room of Haveli)",
+            author: "ARRAI Mystery Vault",
+            readTime: "12 min",
+            summary: "A forgotten clockmaker's diary reveals why the third-floor room of the old Jaipur haveli was sealed for forty years.",
+            body: "# अध्याय 1 · पुरानी चाबी\nजयपुर की उस पुरानी हवेली के तीसरे माले पर एक कमरा पिछले चालीस सालों से बंद था। जब कबीर को दादाजी की पुरानी संदूक से पीतल की चाबी मिली, तो उसने ताला खोलने का फैसला किया।\n\n# अध्याय 2 · रुकी हुई घड़ी\nकमरे के अंदर धूल की मोटी परत थी, लेकिन मेज़ पर रखी एक पॉकेट वॉच अब भी टिक-टिक कर रही थी—और उसके पीछे एक नक्शा खुदा हुआ था।"
+          },
+          {
+            id: "gs-4",
+            level: "medium",
+            lang: "English · Fantasy",
+            title: "The Lantern Bearer of Kyoto",
+            author: "ARRAI Anime Lore",
+            readTime: "15 min",
+            summary: "Every autumn festival, one paper lantern floats against the wind—guiding lost memories back to their owners.",
+            body: "# Chapter 1 · The Counter-Wind Lantern\nWhen the autumn bells rang across Kyoto's wooden bridges, Ren noticed a crimson lantern drifting upstream against the night breeze.\n\n# Chapter 2 · Echoes in the Shrine\nWhoever caught the lantern could hear one forgotten memory spoken clearly in the wind—and Ren knew exactly whose voice he was searching for."
+          },
+          {
+            id: "gs-5",
+            level: "epic",
+            lang: "Global Classic · Epic",
+            title: "Around the World in Eighty Days (Full Classic)",
+            author: "Jules Verne",
+            readTime: "45+ min",
+            summary: "Phileas Fogg wagers his entire fortune that he can circumnavigate the globe in 80 days.",
+            gutendexId: 103,
+            body: "# Chapter I · Phileas Fogg and Passepartout\nMr. Phileas Fogg lived, in 1872, at No. 7, Savile Row, Burlington Gardens, the house in which Sheridan died in 1814. He was one of the most noticeable members of the Reform Club, though he seemed always to avoid attracting attention..."
+          },
+          {
+            id: "gs-6",
+            level: "epic",
+            lang: "Global Classic · Mystery",
+            title: "The Adventures of Sherlock Holmes (Full Classic)",
+            author: "Arthur Conan Doyle",
+            readTime: "60+ min",
+            summary: "Twelve iconic detective mysteries solved by Sherlock Holmes and Dr. John Watson in Victorian London.",
+            gutendexId: 1661,
+            body: "# A Scandal in Bohemia\nTo Sherlock Holmes she is always THE woman. I have seldom heard him mention her under any other name. In his eyes she eclipses and predominates the whole of her sex..."
+          }
+        ];
+
+        const gridEl = document.querySelector("#globalStoriesGrid");
+        const countEl = document.querySelector("#globalStoryCount");
+        let activeLevel = "all";
+        let liveStories = [];
+
+        const esc = (s) => { const d = document.createElement("div"); d.textContent = s || ""; return d.innerHTML; };
+
+        const openStoryIn3dBook = (story) => {
+          try {
+            localStorage.setItem("arrai_open_book_transfer_v1", JSON.stringify({
+              title: story.title,
+              raw: story.body || `# ${story.title}\nBy ${story.author}\n\n${story.summary}`,
+              cover: story.cover || "",
+            }));
+            location.href = "/book";
+          } catch {
+            location.href = "/book";
+          }
+        };
+
+        const renderGlobalStories = () => {
+          if (!gridEl) return;
+          const q = (document.querySelector("#globalStorySearch")?.value || "").trim().toLowerCase();
+          const all = [...CURATED_STORIES, ...liveStories];
+          const filtered = all.filter((s) => {
+            const lvlOk = activeLevel === "all" || s.level === activeLevel;
+            const qOk = !q || `${s.title} ${s.author} ${s.summary} ${s.lang}`.toLowerCase().includes(q);
+            return lvlOk && qOk;
+          });
+          if (countEl) countEl.textContent = `${filtered.length} Stories Ready`;
+          gridEl.innerHTML = filtered.length
+            ? filtered.map((s, idx) => `
+              <article class="wiki-card" style="display:grid;gap:8px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <span class="wiki-pill">${s.level === "short" ? "⚡ Short" : s.level === "medium" ? "📖 Medium" : "📚 Epic"} · ${esc(s.readTime)}</span>
+                  <small style="color:var(--muted);">${esc(s.lang)}</small>
+                </div>
+                <h3 style="margin:0;">${esc(s.title)}</h3>
+                <small style="color:#67e8f9;">By ${esc(s.author)}</small>
+                <p style="margin:0;color:var(--muted);font-size:0.86rem;">${esc(s.summary)}</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+                  <button type="button" class="button primary gs-read-btn" data-gs-idx="${idx}" style="padding:6px 12px;font-size:0.78rem;">📖 Read Story</button>
+                  <button type="button" class="follow-button gs-3d-btn" data-gs-idx="${idx}" style="padding:6px 12px;font-size:0.78rem;">✨ 3D Book Mode</button>
+                </div>
+              </article>
+            `).join("")
+            : `<p class="empty-state">No matching stories found. Click "Search Global Stories" to fetch online!</p>`;
+
+          gridEl.querySelectorAll(".gs-read-btn").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const st = filtered[Number(btn.dataset.gsIdx)];
+              if (!st) return;
+              if (st.textUrl && !st._loadedFull) {
+                btn.textContent = "Loading…";
+                try {
+                  const r = await fetch(st.textUrl);
+                  if (r.ok) {
+                    st.body = `# ${st.title}\nBy ${st.author}\n\n` + (await r.text()).slice(0, 90000);
+                    st._loadedFull = true;
+                  }
+                } catch {}
+                btn.textContent = "📖 Read Story";
+              }
+              const modal = document.querySelector("#readerModal");
+              if (modal) {
+                document.querySelector("#readerBadge").textContent = `${st.level.toUpperCase()} · ${st.readTime}`;
+                document.querySelector("#readerTitle").textContent = st.title;
+                const bodyEl = modal.querySelector(".reader-body, #readerBody");
+                if (bodyEl) bodyEl.innerHTML = `<p style="color:#67e8f9;margin-top:0;">By ${esc(st.author)} · ${esc(st.lang)}</p><div style="white-space:pre-wrap;line-height:1.8;">${esc(st.body)}</div>`;
+                modal.hidden = false;
+                modal.style.display = "flex";
+              }
+            });
+          });
+          gridEl.querySelectorAll(".gs-3d-btn").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const st = filtered[Number(btn.dataset.gsIdx)];
+              if (!st) return;
+              if (st.textUrl && !st._loadedFull) {
+                btn.textContent = "Loading…";
+                try {
+                  const r = await fetch(st.textUrl);
+                  if (r.ok) st.body = `# ${st.title}\nBy ${st.author}\n\n` + (await r.text()).slice(0, 90000);
+                } catch {}
+              }
+              openStoryIn3dBook(st);
+            });
+          });
+        };
+
+        const searchOnlineStories = async () => {
+          const q = (document.querySelector("#globalStorySearch")?.value || "").trim() || "short stories";
+          if (countEl) countEl.textContent = `Searching global stories for "${q}"…`;
+          try {
+            const res = await fetch(`https://gutendex.com/books?search=${encodeURIComponent(q)}`);
+            const data = await res.json();
+            liveStories = (data.results || []).slice(0, 12).map((b) => ({
+              id: `gut-${b.id}`,
+              level: (b.subjects || []).join(" ").toLowerCase().includes("short") ? "short" : "epic",
+              lang: (b.languages || ["en"]).join(", ").toUpperCase(),
+              title: b.title || "Untitled Story",
+              author: (b.authors || []).map((a) => a.name).join(", ") || "Global Author",
+              readTime: "20–45 min",
+              cover: b.formats?.["image/jpeg"] || "",
+              textUrl: b.formats?.["text/plain; charset=utf-8"] || b.formats?.["text/plain; charset=us-ascii"] || "",
+              summary: (b.subjects || []).slice(0, 3).join(" · ") || "Full Global Edition",
+              body: `# ${b.title}\nBy ${(b.authors || []).map((a) => a.name).join(", ") || "Global Author"}\n\nSubjects: ${(b.subjects || []).join(", ")}`,
+            }));
+          } catch {}
+          renderGlobalStories();
+        };
+
+        document.querySelectorAll("#globalStoryLevels [data-slevel]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            document.querySelectorAll("#globalStoryLevels [data-slevel]").forEach((b) => b.classList.toggle("active", b === btn));
+            activeLevel = btn.dataset.slevel;
+            renderGlobalStories();
+          });
+        });
+        document.querySelector("#globalStorySearchBtn")?.addEventListener("click", searchOnlineStories);
+        document.querySelector("#globalStorySearch")?.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") { e.preventDefault(); searchOnlineStories(); }
+        });
+        document.querySelector("#globalStorySearch")?.addEventListener("input", renderGlobalStories);
+
+        renderGlobalStories();
+      })();
+    </script>
   </body>
 </html>
