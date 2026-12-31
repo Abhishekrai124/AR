@@ -2103,8 +2103,8 @@ const applyMasterProfileToForms = (profile) => {
     let node;
     while ((node = walker.nextNode())) {
       const parent = node.parentElement;
-      if (!parent || parent.closest("script, style, textarea, input, #arraiBubbleMenu")) continue;
-      const isUserIdentityEl = Boolean(parent.closest(".profile-page-hero h1, .dm-person b, .chat-row b, .profile-link, .person-row b"));
+      if (!parent || parent.closest("script, style, textarea, input, #arraiBubbleMenu, #profilePage, #profileDetails")) continue;
+      const isUserIdentityEl = Boolean(parent.closest(".dm-person b, .chat-row b, .profile-link, .person-row b"));
       let txt = node.nodeValue;
       let changed = false;
       for (const [re, rep] of replacements) {
@@ -2114,13 +2114,16 @@ const applyMasterProfileToForms = (profile) => {
       if (changed) node.nodeValue = txt;
     }
     document.querySelectorAll('a[href^="mailto:"], a[href^="tel:"], a[href*="wa.me/917009446821"]').forEach((a) => {
+      if (a.closest("#profilePage")) return;
       if (/abhishekrai6897/i.test(a.href)) a.href = "mailto:support@arrai.in";
       if (/7009446821/.test(a.href)) { a.href = "/contact"; a.removeAttribute("target"); }
     });
     document.querySelectorAll('a[href*="upi://pay"]').forEach((a) => {
+      if (a.closest("#profilePage")) return;
       if (/ABHISHEK/i.test(a.href)) a.href = a.href.replace(/ABHISHEK(%20|\s)+RAI/gi, "ARRAI");
     });
     document.querySelectorAll("img[alt]").forEach((img) => {
+      if (img.closest("#profilePage")) return;
       if (/Abhishek/i.test(img.alt)) img.alt = img.alt.replace(/Abhishek\s*Rai/gi, "arrai.in");
     });
   };
