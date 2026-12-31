@@ -1111,6 +1111,7 @@ window.arraiMusic = {
     document.querySelectorAll(".ambient.one, .ambient.two").forEach((amb) => {
       amb.style.filter = "hue-rotate(25deg) saturate(1.25)";
     });
+    window.arraiSyncVibeColor?.(musicState.artwork, `${musicState.title} ${musicState.artist} ${track.genre || ""}`);
     const lyricsBox = musicPlayer.querySelector("#playerLyricsBox");
     if (lyricsBox) {
       lyricsBox.textContent = `Loading lyrics for ${musicState.title}…`;

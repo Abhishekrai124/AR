@@ -691,6 +691,97 @@
       }
     }, true);
 
+    /* ----------------------------------------------------------------------
+       7. Home Cute/Flirt Lines & Media-Reactive Site Color Chameleon (11s Auto-Reset)
+       ---------------------------------------------------------------------- */
+    const FLIRT_LINES = [
+      "तुम्हारी स्माइल देख के तो सर्वर भी ब्लश करने लगा 🥺💘",
+      "Aaj toh lagta hai kisi ke dil mein rent-free rehne ka mood hai 👀💗",
+      "Kya yaar, itne cute ho kar bhi akele gaane sun rahe ho? 😌✨",
+      "WiFi slow chal sakta hai, par tumhara charm full 5G pe hai ⚡💖",
+      "Ek cup chai aur tumhari baatein—bas aur kya chahiye zindagi mein ☕💞",
+    ];
+    const flirtTxtEl = document.querySelector("#homeFlirtText");
+    let flirtIdx = 0;
+    document.querySelector("#homeNextFlirtBtn")?.addEventListener("click", () => {
+      flirtIdx = (flirtIdx + 1) % FLIRT_LINES.length;
+      if (flirtTxtEl) flirtTxtEl.textContent = FLIRT_LINES[flirtIdx];
+    });
+
+    const VIBE_COLOR_KEY = "arrai_live_vibe_color_v1";
+    let vibeResetTimer = null;
+
+    const applySiteVibeColor = (hex) => {
+      if (!hex) {
+        document.documentElement.style.removeProperty("--accent");
+        document.body.style.boxShadow = "";
+        document.querySelectorAll(".ambient.one, .ambient.two").forEach((a) => { a.style.background = ""; a.style.filter = ""; });
+        return;
+      }
+      document.documentElement.style.setProperty("--accent", hex);
+      document.body.style.transition = "box-shadow 1s ease";
+      document.body.style.boxShadow = `inset 0 0 140px ${hex}44`;
+      document.querySelectorAll(".ambient.one, .ambient.two").forEach((a) => {
+        a.style.transition = "background 1s ease";
+        a.style.background = `radial-gradient(circle, ${hex}55, transparent 70%)`;
+      });
+    };
+
+    const scheduleVibeReset = () => {
+      if (vibeResetTimer) clearTimeout(vibeResetTimer);
+      vibeResetTimer = setTimeout(() => {
+        sessionStorage.removeItem(VIBE_COLOR_KEY);
+        applySiteVibeColor("");
+      }, 11000);
+    };
+
+    window.arraiSyncVibeColor = (artworkUrl, textHint = "") => {
+      const pickByText = (txt) => {
+        const l = String(txt || "").toLowerCase();
+        if (/green|forest|nature|rain|emerald|neon|arijit|peace/.test(l)) return "#10b981";
+        if (/love|romantic|pink|sakura|heart|dil|pyaar|tu hai kahan/.test(l)) return "#ec4899";
+        if (/party|gold|aujla|diljit|punjabi|fire|sun/.test(l)) return "#f59e0b";
+        if (/night|lofi|purple|dark|sad|midnight/.test(l)) return "#8b5cf6";
+        return "#06b6d4";
+      };
+      const commitColor = (hex) => {
+        try { sessionStorage.setItem(VIBE_COLOR_KEY, hex); } catch {}
+        applySiteVibeColor(hex);
+        const isHome = location.pathname === "/" || location.pathname.endsWith("/index.html");
+        if (isHome) scheduleVibeReset();
+      };
+      if (artworkUrl && /^https?:\/\//.test(artworkUrl)) {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          try {
+            const c = document.createElement("canvas");
+            c.width = 4; c.height = 4;
+            const ctx = c.getContext("2d");
+            ctx.drawImage(img, 0, 0, 4, 4);
+            const d = ctx.getImageData(1, 1, 1, 1).data;
+            const hex = `#${[d[0], d[1], d[2]].map((x) => x.toString(16).padStart(2, "0")).join("")}`;
+            commitColor(hex);
+          } catch {
+            commitColor(pickByText(textHint));
+          }
+        };
+        img.onerror = () => commitColor(pickByText(textHint));
+        img.src = artworkUrl;
+      } else {
+        commitColor(pickByText(textHint));
+      }
+    };
+
+    try {
+      const savedVibe = sessionStorage.getItem(VIBE_COLOR_KEY);
+      if (savedVibe) {
+        applySiteVibeColor(savedVibe);
+        const isHome = location.pathname === "/" || location.pathname.endsWith("/index.html");
+        if (isHome) scheduleVibeReset();
+      }
+    } catch {}
+
     document.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
