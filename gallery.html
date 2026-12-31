@@ -1600,6 +1600,24 @@
           const off = gallerySearchPage * 14;
           if (!append) window.cuteNotice?.(`Searching "${q}" worldwide across pics, videos, songs & live streams… 🔍`);
           try {
+            const pipedMirrors = [
+              "https://api.piped.private.coffee",
+              "https://pipedapi.adminforge.de",
+              "https://pipedapi.kavin.rocks",
+            ];
+            const fetchPipedAny = async (queryStr) => {
+              for (const base of pipedMirrors) {
+                try {
+                  const r = await fetch(`${base}/search?q=${encodeURIComponent(queryStr)}&filter=videos`);
+                  if (r.ok) {
+                    const d = await r.json();
+                    if (Array.isArray(d?.items) && d.items.length) return d;
+                  }
+                } catch {}
+              }
+              return { items: [] };
+            };
+
             const tasks = [
               fetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(relTerm)}&gsrnamespace=6&gsrlimit=14&gsroffset=${off}&prop=imageinfo&iiprop=url|mime&iiurlwidth=900&format=json&origin=*`).then((r) => (r.ok ? r.json() : {})),
               fetch(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}+AND+mediatype:(movies)&fl[]=identifier,title,description&rows=6&page=${pageNum}&output=json`).then((r) => (r.ok ? r.json() : {})),
@@ -1607,16 +1625,28 @@
               fetch(`https://de1.api.radio-browser.info/json/stations/byname/${encodeURIComponent(q)}?limit=5&offset=${gallerySearchPage * 5}&hidebroken=true`).then((r) => (r.ok ? r.json() : [])),
               fetch(`/api/music?q=${encodeURIComponent(q)}&p=${pageNum}&n=6`).then((r) => (r.ok ? r.json() : { tracks: [] })),
               fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(relTerm)}&page_size=12&page=${pageNum}`).then((r) => (r.ok ? r.json() : { results: [] })),
-              fetch(`https://pipedapi.kavin.rocks/search?q=${encodeURIComponent(q)}&filter=videos`).then((r) => (r.ok ? r.json() : { items: [] })).catch(() => ({ items: [] })),
+              fetchPipedAny(q),
               fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=8&page=${pageNum}${matureUnlocked ? "" : "&sfw=true"}`).then((r) => (r.ok ? r.json() : { data: [] })).catch(() => ({ data: [] })),
+              fetch(`https://api.dailymotion.com/videos?search=${encodeURIComponent(q)}&limit=8&page=${pageNum}&family_filter=${matureUnlocked ? 0 : 1}&fields=id,title,duration,embed_url`).then((r) => (r.ok ? r.json() : { list: [] })).catch(() => ({ list: [] })),
             ];
             if (matureUnlocked && isMatureTerm(q)) {
               tasks.push(fetch("https://api.waifu.pics/many/nsfw/waifu", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ exclude: [] }) }).then((r) => (r.ok ? r.json() : { files: [] })).catch(() => ({ files: [] })));
               tasks.push(fetch("https://api.waifu.im/search?is_nsfw=true&many=true").then((r) => (r.ok ? r.json() : { images: [] })).catch(() => ({ images: [] })));
             }
-            const [wikiRes, iaRes, audRes, radioRes, saavnRes, ovRes, pipedRes, jikanRes, nsfwRes, waifuImRes] = await Promise.allSettled(tasks);
+            const [wikiRes, iaRes, audRes, radioRes, saavnRes, ovRes, pipedRes, jikanRes, dmRes, nsfwRes, waifuImRes] = await Promise.allSettled(tasks);
 
             let added = 0;
+
+            if (dmRes?.status === "fulfilled" && Array.isArray(dmRes.value?.list)) {
+              dmRes.value.list.forEach((dv) => {
+                if (!dv?.embed_url) return;
+                const title = String(dv.title || q).slice(0, 60);
+                if (!matureUnlocked && isMatureTerm(title)) return;
+                const dur = dv.duration ? ` · ${Math.floor(dv.duration / 60)}:${String(dv.duration % 60).padStart(2, "0")}` : "";
+                appendExternalPin({ src: dv.embed_url, title, category: "live-wallpaper", media: "yt", badgeText: `📺 Video${dur}` });
+                added++;
+              });
+            }
 
             if (pipedRes?.status === "fulfilled" && Array.isArray(pipedRes.value?.items)) {
               pipedRes.value.items.slice(0, 8).forEach((v) => {
