@@ -2728,4 +2728,11 @@ const applyMasterProfileToForms = (profile) => {
   setTimeout(() => {
     document.querySelector("#bubbleEditPageBtn")?.addEventListener("click", toggleLiveEdit);
   }, 300);
+
+  if (!document.querySelector('script[src*="arrai-customer-hub.js"]')) {
+    const hubScript = document.createElement("script");
+    hubScript.src = "arrai-customer-hub.js";
+    hubScript.defer = true;
+    document.body.appendChild(hubScript);
+  }
 })();
