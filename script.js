@@ -1048,7 +1048,7 @@ const musicPlayer = document.createElement("aside");
 musicPlayer.className = "music-player";
 musicPlayer.id = "musicPlayer";
 musicPlayer.hidden = true;
-musicPlayer.innerHTML = '<div class="music-player-top"><img id="playerArt" src="assets/app-icon.svg" alt=""><div class="music-player-track"><b id="playerTitle">—</b><small id="playerArtist">—</small><small id="playerResume" hidden></small></div><div class="music-player-actions"><button id="stopPlayerBtn" type="button" aria-label="Stop music" title="Stop" style="padding:4px 9px;border-radius:8px;border:1px solid rgba(244,63,94,0.45);background:rgba(244,63,94,0.16);color:#fda4af;cursor:pointer;font-size:0.74rem;font-weight:700;">⏹ Stop</button><button id="closePlayer" type="button" aria-label="Close music player" title="Close" style="padding:4px 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.7);color:#f8fafc;cursor:pointer;font-size:0.82rem;">✕</button></div></div><audio id="audioPlayer" controls preload="metadata"></audio>';
+musicPlayer.innerHTML = '<div class="music-player-top"><img id="playerArt" src="assets/app-icon.svg" alt=""><div class="music-player-track"><b id="playerTitle">—</b><small id="playerArtist">—</small><small id="playerResume" hidden></small></div><div class="music-player-actions"><button id="globalBack10Btn" type="button" title="Back 10s" style="padding:4px 7px;border-radius:8px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.7);color:#f8fafc;cursor:pointer;font-size:0.74rem;">⏪</button><button id="globalFwd10Btn" type="button" title="Forward 10s" style="padding:4px 7px;border-radius:8px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.7);color:#f8fafc;cursor:pointer;font-size:0.74rem;">⏩</button><button id="stopPlayerBtn" type="button" aria-label="Stop music" title="Stop" style="padding:4px 9px;border-radius:8px;border:1px solid rgba(244,63,94,0.45);background:rgba(244,63,94,0.16);color:#fda4af;cursor:pointer;font-size:0.74rem;font-weight:700;">⏹ Stop</button><button id="closePlayer" type="button" aria-label="Close music player" title="Close" style="padding:4px 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.7);color:#f8fafc;cursor:pointer;font-size:0.82rem;">✕</button></div></div><audio id="audioPlayer" controls preload="auto"></audio>';
 document.body.append(musicPlayer);
 const musicAudio = musicPlayer.querySelector("#audioPlayer");
 let musicState = null;
@@ -1126,6 +1126,15 @@ document.addEventListener("click", (event) => {
 window.addEventListener("pagehide", () => saveMusicState(Boolean(musicState?.wasPlaying)), { once: true });
 musicPlayer.querySelector("#closePlayer")?.addEventListener("click", () => window.arraiMusic.stop());
 musicPlayer.querySelector("#stopPlayerBtn")?.addEventListener("click", () => window.arraiMusic.stop());
+musicPlayer.querySelector("#globalBack10Btn")?.addEventListener("click", () => {
+  if (musicAudio && Number.isFinite(musicAudio.currentTime)) musicAudio.currentTime = Math.max(0, musicAudio.currentTime - 10);
+});
+musicPlayer.querySelector("#globalFwd10Btn")?.addEventListener("click", () => {
+  if (musicAudio && Number.isFinite(musicAudio.currentTime)) musicAudio.currentTime = Math.min(musicAudio.duration || musicAudio.currentTime + 10, musicAudio.currentTime + 10);
+});
+window.addEventListener("beforeunload", () => {
+  if (musicState && !musicAudio.paused) saveMusicState(true);
+});
 try {
   const saved = JSON.parse(sessionStorage.getItem(musicStateKey) || "null");
   if (saved?.url) {

@@ -59,12 +59,13 @@
             <button type="button" class="gallery-filter-btn" data-filter="mature-18" style="border-color:rgba(244,63,94,0.42); color:#fda4af;">🔞 18+ Vault</button>
           </div>
           <div id="pinterestDiscoveryBar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;">
-            <input id="gallerySearchInput" type="search" placeholder="Search ANY wallpaper, anime, car, nature, aesthetic…" style="flex:1;min-width:200px;padding:8px 12px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:#091120;color:#fff;font-size:0.84rem;outline:none;" />
+            <input id="gallerySearchInput" type="search" placeholder="Search ANY wallpaper, anime, car, nature, or user upload…" style="flex:1;min-width:200px;padding:8px 12px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:#091120;color:#fff;font-size:0.84rem;outline:none;" />
             <button type="button" class="button primary" id="gallerySearchBtn" style="padding:8px 14px;font-size:0.8rem;">🔍 Search Online</button>
             <button type="button" class="gallery-filter-btn" id="loadAnimePinsBtn">🎴 Anime Pins +</button>
             <button type="button" class="gallery-filter-btn" id="loadHdWallsBtn">🌌 HD Wallpapers +</button>
             <button type="button" class="gallery-filter-btn" id="loadVideoLoopsBtn">🎬 Loops +</button>
           </div>
+          <div id="gallerySearchHistory" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;"></div>
 
           <section class="gallery-upload-studio" id="galleryUploadStudio" hidden>
             <div class="gallery-upload-head">
@@ -1465,19 +1466,49 @@
           } catch { window.cuteNotice?.("Could not load animated loops right now.", "error"); }
         });
 
-        // Universal Online Pinboard Search (Filters curated pins + searches Wikimedia Commons / Anime online)
+        // Universal Online Pinboard Search (Filters curated pins + User Uploads + searches online + Search History)
+        const GAL_HIST_KEY = "arrai_gallery_search_hist_v1";
+        const renderGalleryHist = () => {
+          const box = document.querySelector("#gallerySearchHistory");
+          if (!box) return;
+          let hist = [];
+          try { hist = JSON.parse(localStorage.getItem(GAL_HIST_KEY) || "[]"); } catch {}
+          box.innerHTML = hist.length
+            ? `<small style="color:var(--muted);font-size:0.72rem;">Recent:</small>` +
+              hist.map((h) => `<button type="button" class="gallery-filter-btn gal-hist-chip" data-q="${String(h).replace(/"/g, "&quot;")}" style="padding:3px 9px;font-size:0.72rem;">${String(h).replace(/</g, "&lt;")}</button>`).join("")
+            : "";
+        };
+        renderGalleryHist();
+        document.querySelector("#gallerySearchHistory")?.addEventListener("click", (e) => {
+          const btn = e.target.closest(".gal-hist-chip");
+          if (!btn) return;
+          const inp = document.querySelector("#gallerySearchInput");
+          if (inp) { inp.value = btn.dataset.q || ""; runGalleryOnlineSearch(); }
+        });
+
         const runGalleryOnlineSearch = async () => {
           const q = (document.querySelector("#gallerySearchInput")?.value || "").trim();
+          const uploadsGrid = document.querySelector("#communityUploadsGrid");
           if (!q) {
             grid?.querySelectorAll(".masonry-pin").forEach((pin) => { pin.style.display = "inline-block"; });
+            uploadsGrid?.querySelectorAll(".masonry-pin").forEach((pin) => { pin.style.display = "inline-block"; });
             return;
           }
+          try {
+            let hist = JSON.parse(localStorage.getItem(GAL_HIST_KEY) || "[]");
+            hist = [q, ...hist.filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 8);
+            localStorage.setItem(GAL_HIST_KEY, JSON.stringify(hist));
+            renderGalleryHist();
+          } catch {}
+
           const lower = q.toLowerCase();
-          grid?.querySelectorAll(".masonry-pin").forEach((pin) => {
-            const txt = (pin.textContent + " " + (pin.dataset.category || "")).toLowerCase();
-            pin.style.display = txt.includes(lower) ? "inline-block" : "none";
+          [grid, uploadsGrid].forEach((zone) => {
+            zone?.querySelectorAll(".masonry-pin").forEach((pin) => {
+              const txt = (pin.textContent + " " + (pin.dataset.category || "")).toLowerCase();
+              pin.style.display = txt.includes(lower) ? "inline-block" : "none";
+            });
           });
-          window.cuteNotice?.(`Searching online for "${q}"… 🔍`);
+          window.cuteNotice?.(`Searching "${q}" across uploads & online… 🔍`);
           try {
             const wikiRes = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrnamespace=6&gsrlimit=14&prop=imageinfo&iiprop=url|mime&iiurlwidth=900&format=json&origin=*`);
             const wikiData = await wikiRes.json();
@@ -1494,7 +1525,7 @@
               });
               added++;
             });
-            window.cuteNotice?.(added ? `Found ${added} online pins for "${q}" ✨` : `Filtered pins for "${q}"`, "success");
+            window.cuteNotice?.(added ? `Found ${added} pins for "${q}" ✨` : `Filtered pins for "${q}"`, "success");
           } catch {
             window.cuteNotice?.("Online search unavailable right now.", "error");
           }
