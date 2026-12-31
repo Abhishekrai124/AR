@@ -46,12 +46,45 @@ const safe = (v) => {
   return e.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 };
 
+const ARTIST_ALIASES = {
+  aujla: "Karan Aujla",
+  karan: "Karan Aujla",
+  sidhu: "Sidhu Moose Wala",
+  moosewala: "Sidhu Moose Wala",
+  arijit: "Arijit Singh",
+  dhillon: "AP Dhillon",
+  ap: "AP Dhillon",
+  diljit: "Diljit Dosanjh",
+  dosanjh: "Diljit Dosanjh",
+  shreya: "Shreya Ghoshal",
+  anuv: "Anuv Jain",
+  honeysingh: "Yo Yo Honey Singh",
+  honey: "Yo Yo Honey Singh",
+  badshah: "Badshah",
+  shubh: "Shubh",
+  weeknd: "The Weeknd",
+  weekend: "The Weeknd",
+  taylor: "Taylor Swift",
+  yoasobi: "YOASOBI",
+  lofi: "lofi chill beats",
+  anime: "anime ost",
+};
+const normalizeMusicQuery = (raw) => {
+  const q = String(raw || "").trim();
+  const low = q.toLowerCase();
+  return ARTIST_ALIASES[low] || q;
+};
+
 function renderArtistStrip(tracksList) {
   const strip = document.querySelector("#musicArtistStrip");
   if (!strip) return;
-  const fromTracks = [...new Set((tracksList || []).map((t) => t.artist).filter(Boolean))].slice(0, 6);
-  const featured = ["Arijit Singh", "AP Dhillon", "Diljit Dosanjh", "Alan Walker", "Karan Aujla", "Anime OST", "Lo-Fi"];
-  const all = [...new Set([...fromTracks, ...featured])].slice(0, 10);
+  const fromTracks = [...new Set((tracksList || []).map((t) => t.artist).filter(Boolean))].slice(0, 5);
+  const featured = [
+    "Karan Aujla", "Arijit Singh", "AP Dhillon", "Diljit Dosanjh",
+    "Sidhu Moose Wala", "Shreya Ghoshal", "Anuv Jain", "Badshah",
+    "The Weeknd", "Alan Walker", "YOASOBI", "Taylor Swift"
+  ];
+  const all = [...new Set([...fromTracks, ...featured])].slice(0, 14);
   strip.innerHTML = `<small style="color:var(--muted);font-size:0.74rem;">🎤 Artists:</small>` +
     all.map((a) => `<button type="button" class="wallet-chip artist-chip" data-artist-q="${safe(a)}" style="padding:3px 9px;font-size:0.73rem;">${safe(a)}</button>`).join("");
 }
@@ -140,23 +173,24 @@ async function fetchAudius(endpoint, label) {
     const data = await res.json();
     const rows = (data.data || []).filter((r) => r.id && r.is_streamable !== false);
     globalTracks = rows.map(mapAudiusTrack);
-    if (!globalTracks.length && activeTab === "audius-search" && activeQuery) {
-      return fetchFallbackItunes(activeQuery);
+    if (globalTracks.length < 6 && activeQuery) {
+      await fetchFallbackItunes(activeQuery, true);
+      return;
     }
-    if (status) status.textContent = `${globalTracks.length} full-length tracks ready ✦`;
+    if (status) status.textContent = `${globalTracks.length} tracks ready ✦`;
     renderArtistStrip(globalTracks);
     render();
   } catch {
-    if (activeQuery) return fetchFallbackItunes(activeQuery);
+    if (activeQuery) return fetchFallbackItunes(activeQuery, false);
     if (status) status.textContent = "Could not load tracks right now.";
   }
 }
 
-async function fetchFallbackItunes(term) {
+async function fetchFallbackItunes(term, mergeWithExisting = false) {
   try {
     const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&limit=24`);
     const data = await res.json();
-    globalTracks = (data.results || [])
+    const itRows = (data.results || [])
       .filter((r) => r.previewUrl)
       .map((r) => ({
         id: `it-${r.trackId}`,
@@ -169,6 +203,7 @@ async function fetchFallbackItunes(term) {
         media_url: r.previewUrl,
         source: "audius",
       }));
+    globalTracks = mergeWithExisting ? [...globalTracks, ...itRows] : itRows;
     if (status) status.textContent = `${globalTracks.length} tracks ready for "${term}" ✦`;
     renderArtistStrip(globalTracks);
     render();
@@ -370,10 +405,14 @@ document.querySelector("#musicSpeedSelect")?.addEventListener("change", (e) => {
 });
 
 const runGlobalSearch = () => {
-  const q = (document.querySelector("#musicSearch")?.value || "").trim();
-  if (!q) {
+  const rawQ = (document.querySelector("#musicSearch")?.value || "").trim();
+  if (!rawQ) {
     if (activeTab === "local" || activeTab === "favorites") render();
     return;
+  }
+  const q = normalizeMusicQuery(rawQ);
+  if (q !== rawQ && document.querySelector("#musicSearch")) {
+    document.querySelector("#musicSearch").value = q;
   }
   activeTab = "audius-search";
   activeQuery = q;
@@ -449,12 +488,28 @@ if (player && player.querySelector("audio")) {
   player.dataset.theme = localStorage.getItem("arraiPlayerTheme") || "aurora";
   const themeEl = document.querySelector("#playerTheme");
   if (themeEl) themeEl.value = player.dataset.theme;
-  const playAt = (i) => {
-    const list = getVisibleTracks();
+  const playAt = async (i) => {
+    let list = getVisibleTracks();
     if (!list.length) return;
-    const idx = isShuffling ? Math.floor(Math.random() * list.length) : (i + list.length) % list.length;
+    if (i >= list.length && !isShuffling && !isLooping) {
+      // Infinite Spotify-style Auto-Queue: fetch related tracks seamlessly
+      const cur = window.arraiMusic?.currentTrack;
+      const seed = activeQuery || cur?.artist || "trending hits";
+      try {
+        const res = await fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(seed)}&limit=12&app_name=ARRAI`);
+        const d = await res.json();
+        const extra = (d.data || []).filter((r) => r.id).map(mapAudiusTrack).filter((x) => !list.some((y) => y.media_url === x.media_url));
+        if (extra.length) {
+          globalTracks = [...globalTracks, ...extra];
+          render();
+          list = getVisibleTracks();
+        }
+      } catch {}
+    }
+    const idx = isShuffling ? Math.floor(Math.random() * list.length) : ((i % list.length) + list.length) % list.length;
     const t = list[idx];
-    window.arraiMusic?.play({ url: t.media_url, title: t.title, artist: t.artist, artwork: t.artwork });
+    recordPlayStat(t);
+    window.arraiMusic?.play({ url: t.media_url, title: t.title, artist: t.artist, artwork: t.artwork, genre: t.team || "" });
   };
   document.querySelector("#nextTrack")?.addEventListener("click", () => {
     const list = getVisibleTracks();
