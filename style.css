@@ -4577,29 +4577,55 @@ header nav, .menu-button {
     overflow-x: clip;
   }
   .community-wrap {
-    width: calc(100% - 24px);
+    width: calc(100% - 20px);
+    max-width: 100%;
+    margin: 0 auto;
   }
   .community-hero {
     flex-direction: column;
     align-items: flex-start;
     gap: 14px;
-    padding: 28px 0 18px;
+    padding: 24px 0 16px;
+  }
+  .community-hero h1 {
+    font-size: clamp(1.7rem, 7vw, 2.2rem);
   }
   .community-header-actions {
     width: 100%;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+  }
+  .community-header-actions .text-button {
+    justify-content: center;
+    text-align: center;
+    padding: 9px 10px;
+    font-size: 0.78rem;
   }
   .community-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
-  .community-sidebar,
-  .community-feed,
-  .social-card {
+  .community-feed {
+    order: 1;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .community-sidebar {
+    order: 2;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .social-card,
+  .post-card,
+  .reel-card,
+  .social-input,
+  .post-composer,
+  #communityStoriesCard {
     min-width: 0;
     max-width: 100%;
     box-sizing: border-box;
+    overflow-wrap: anywhere;
   }
   .post-composer > div,
   #loungeForm,

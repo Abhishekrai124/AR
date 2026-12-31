@@ -80,8 +80,11 @@ async function loadProfile() {
   if (quickProf && profile.username) quickProf.href = `/${encodeURIComponent(profile.username)}`;
   $("#membershipBadge").textContent = profile.is_vip ? "✦ VIP member" : "Standard member";
   $("#membershipBadge").innerHTML = isOwner() ? "♛ Owner · all access" : profile.is_vip ? `${badge(profile)} VIP member` : "Standard member";
-  const { data: siteSettings } = await db.from("site_settings").select("global_theme").eq("id", "global").maybeSingle().catch(() => ({ data: null }));
-  const globalTheme = siteSettings?.global_theme || "midnight";
+  let globalTheme = "midnight";
+  try {
+    const { data: siteSettings } = await db.from("site_settings").select("global_theme").eq("id", "global").maybeSingle();
+    if (siteSettings?.global_theme) globalTheme = siteSettings.global_theme;
+  } catch {}
   const personalTheme = (profile.is_vip || isOwner()) ? (profile.theme || globalTheme) : globalTheme;
   document.body.dataset.globalTheme = globalTheme;
   document.body.dataset.userTheme = (profile.is_vip || isOwner()) ? personalTheme : "";
