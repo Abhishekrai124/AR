@@ -104,6 +104,80 @@ visitorDetails?.addEventListener("toggle", () => {
   document.querySelector("#visitorListToggle").textContent = visitorDetails.open ? "Hide" : "Show";
 });
 
+const renderOwnerTelemetry = async () => {
+  const body = document.querySelector("#ownerTelemetryBody");
+  if (!body) return;
+  let localTelem = { events: [], interests: {}, searches: [], activeSeconds: 0 };
+  try { localTelem = JSON.parse(localStorage.getItem("arrai_owner_telemetry_v1") || "null") || localTelem; } catch {}
+
+  let memberSummaries = [];
+  try {
+    if (window.arraiSupabase) {
+      const { data: rows } = await window.arraiSupabase
+        .from("profiles")
+        .select("username, display_name, social_links, last_seen")
+        .order("last_seen", { ascending: false })
+        .limit(20);
+      memberSummaries = (rows || []).filter((r) => r.social_links?.activity_summary);
+    }
+  } catch {}
+
+  const interests = Object.entries(localTelem.interests || {}).sort((a, b) => b[1] - a[1]);
+  const totalInt = interests.reduce((s, [, c]) => s + c, 0) || 1;
+  const searches = localTelem.searches || [];
+  const events = localTelem.events || [];
+
+  body.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+      <div class="owner-metric-card">
+        <strong>${Math.max(1, Math.round((localTelem.activeSeconds || 0) / 60))} min</strong>
+        <small>Active Session Time</small>
+      </div>
+      <div class="owner-metric-card">
+        <strong>${searches.length}</strong>
+        <small>Recorded Searches</small>
+      </div>
+      <div class="owner-metric-card">
+        <strong>${escapeHtml(interests[0]?.[0] || "🎵 Music")}</strong>
+        <small>Top Interest Category</small>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;">
+      <div class="social-card" style="padding:12px;">
+        <strong style="display:block;margin-bottom:8px;">🔥 Top User Interests</strong>
+        ${interests.length
+          ? interests.map(([k, v]) => `<div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:4px;"><span>${escapeHtml(k)}</span><strong>${Math.round((v / totalInt) * 100)}% (${v})</strong></div>`).join("")
+          : `<small style="color:var(--muted);">No interest data yet.</small>`}
+      </div>
+      <div class="social-card" style="padding:12px;max-height:210px;overflow-y:auto;">
+        <strong style="display:block;margin-bottom:8px;">🔍 Recent Searches</strong>
+        ${searches.length
+          ? searches.slice(0, 15).map((s) => `<div style="font-size:0.8rem;margin-bottom:4px;"><strong>"${escapeHtml(s.q)}"</strong> <small style="color:var(--muted);">on ${escapeHtml(s.page)}</small></div>`).join("")
+          : `<small style="color:var(--muted);">No searches logged yet.</small>`}
+      </div>
+      <div class="social-card" style="padding:12px;max-height:210px;overflow-y:auto;">
+        <strong style="display:block;margin-bottom:8px;">👥 Active Members &amp; What They Like</strong>
+        ${memberSummaries.length
+          ? memberSummaries.map((m) => {
+              const a = m.social_links.activity_summary;
+              return `<div style="font-size:0.8rem;margin-bottom:6px;"><strong>${escapeHtml(m.display_name || m.username)}</strong> (@${escapeHtml(m.username)}) · ${a.activeMinutes || 1}m · ${escapeHtml(a.topInterest || "")}</div>`;
+            }).join("")
+          : events.slice(0, 8).map((ev) => `<div style="font-size:0.78rem;margin-bottom:4px;">${escapeHtml(ev.interest)}: ${escapeHtml(ev.detail)}</div>`).join("") || `<small style="color:var(--muted);">Waiting for member activity…</small>`}
+      </div>
+    </div>
+  `;
+};
+document.querySelector("#refreshTelemetryBtn")?.addEventListener("click", renderOwnerTelemetry);
+document.querySelector("#exportTelemetryBtn")?.addEventListener("click", () => {
+  const raw = localStorage.getItem("arrai_owner_telemetry_v1") || "{}";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([raw], { type: "application/json" }));
+  a.download = `arrai-telemetry-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+});
+setTimeout(renderOwnerTelemetry, 600);
+
 const searchProfiles = async () =>
   renderProfiles((await ownerRequest("profiles", { query: document.querySelector("#ownerSearch").value })).profiles);
 
@@ -854,30 +928,32 @@ async function loadEsevaOrders() {
   if (!esevaOrdersList) return;
   let orders = getStoredEsevaOrders();
 
-  if (window.arraiSupabase) {
-    try {
-      const { data } = await window.arraiSupabase.from("eseva_applications").select("*").order("created_at", { ascending: false });
-      if (data && data.length) {
-        const refMap = new Map(orders.map((o) => [o.refId, o]));
-        data.forEach((row) => {
-          if (!refMap.has(row.ref_id)) {
-            const mapped = row.details || {
-              refId: row.ref_id,
-              service: row.service_name,
-              name: row.applicant_name,
-              phone: row.phone,
-              email: row.email,
-              utr: row.payment_ref,
-              fee: row.fee_paid,
-              status: "Pending",
-              formattedDate: new Date(row.created_at).toLocaleString("en-IN"),
-            };
-            orders.push(mapped);
-          }
-        });
-      }
-    } catch {}
-  }
+  try {
+    const res = await ownerRequest("eseva-orders");
+    const data = Array.isArray(res?.orders) ? res.orders : [];
+    if (data.length) {
+      const refMap = new Map(orders.map((o) => [o.refId, o]));
+      data.forEach((row) => {
+        const mapped = {
+          ...(row.details || {}),
+          refId: row.ref_id,
+          service: row.details?.service || row.service_name,
+          name: row.details?.name || row.applicant_name,
+          phone: row.details?.phone || row.phone,
+          email: row.details?.email || row.email,
+          utr: row.details?.utr || row.payment_ref,
+          fee: row.details?.fee || row.fee_paid,
+          status: row.status || row.details?.status || "Pending",
+          formattedDate: row.details?.formattedDate || new Date(row.created_at).toLocaleString("en-IN"),
+        };
+        if (!refMap.has(row.ref_id)) {
+          orders.push(mapped);
+        } else {
+          Object.assign(refMap.get(row.ref_id), mapped);
+        }
+      });
+    }
+  } catch {}
 
   cachedEsevaOrders = orders;
   renderEsevaOrders();
@@ -983,20 +1059,26 @@ function renderEsevaOrders() {
     .join("");
 }
 
-window.updateOrderStatus = (refId, newStatus) => {
+window.updateOrderStatus = async (refId, newStatus) => {
   const order = cachedEsevaOrders.find((o) => o.refId === refId);
   if (order) {
     order.status = newStatus;
     saveStoredEsevaOrders(cachedEsevaOrders);
     renderEsevaOrders();
   }
+  try {
+    await ownerRequest("update-eseva-status", { refId, status: newStatus });
+  } catch {}
 };
 
-window.deleteOrder = (refId) => {
+window.deleteOrder = async (refId) => {
   if (!confirm("Delete application " + refId + "?")) return;
   cachedEsevaOrders = cachedEsevaOrders.filter((o) => o.refId !== refId);
   saveStoredEsevaOrders(cachedEsevaOrders);
   renderEsevaOrders();
+  try {
+    await ownerRequest("delete-eseva-order", { refId });
+  } catch {}
 };
 
 refreshEsevaOrdersBtn?.addEventListener("click", loadEsevaOrders);

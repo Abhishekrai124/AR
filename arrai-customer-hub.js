@@ -782,6 +782,83 @@
       }
     } catch {}
 
+    /* ----------------------------------------------------------------------
+       8. Site-Wide User Telemetry (Searches, Views, Active Time & Interests)
+       ---------------------------------------------------------------------- */
+    const TELEM_KEY = "arrai_owner_telemetry_v1";
+    const inferInterest = (path, detail = "") => {
+      const txt = `${path} ${detail}`.toLowerCase();
+      if (/music|song|audio|artist|play/.test(txt)) return "🎵 Music";
+      if (/gallery|anime|wallpaper|video|pin/.test(txt)) return "🎴 Gallery & Anime";
+      if (/community|dm|chat|profile|post/.test(txt)) return "💬 Community & DM";
+      if (/book|story|stories|chapter|read/.test(txt)) return "📖 Books & Stories";
+      if (/payment|wallet|esewa|sewa|recharge/.test(txt)) return "💳 Wallet & E-Sewa";
+      return "🌐 Explore / Home";
+    };
+
+    window.arraiTrackEvent = (type, detail = "") => {
+      try {
+        const dbObj = readJson(TELEM_KEY, { events: [], interests: {}, searches: [], activeSeconds: 0, pageViews: {} });
+        const page = location.pathname || "/";
+        const interest = inferInterest(page, detail);
+        dbObj.interests[interest] = (dbObj.interests[interest] || 0) + 1;
+        dbObj.pageViews[page] = (dbObj.pageViews[page] || 0) + 1;
+        if (type === "search" && detail) {
+          dbObj.searches.unshift({ q: String(detail).slice(0, 80), page, ts: new Date().toISOString() });
+          dbObj.searches = dbObj.searches.slice(0, 50);
+        }
+        dbObj.events.unshift({
+          type,
+          detail: String(detail || page).slice(0, 90),
+          page,
+          interest,
+          ts: new Date().toISOString(),
+        });
+        dbObj.events = dbObj.events.slice(0, 80);
+        writeJson(TELEM_KEY, dbObj);
+      } catch {}
+    };
+
+    window.arraiTrackEvent("visit", location.pathname);
+
+    setInterval(async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const dbObj = readJson(TELEM_KEY, { events: [], interests: {}, searches: [], activeSeconds: 0, pageViews: {} });
+        dbObj.activeSeconds = (dbObj.activeSeconds || 0) + 15;
+        writeJson(TELEM_KEY, dbObj);
+        const sb = window.arraiSupabase;
+        const auth = await window.arraiAuth;
+        if (sb && auth?.isAuthenticated && dbObj.activeSeconds % 60 === 0) {
+          const topInt = Object.entries(dbObj.interests || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || "🌐 Explore";
+          const { data: prof } = await sb.from("profiles").select("social_links").eq("id", auth.user.id).maybeSingle();
+          const sl = {
+            ...(prof?.social_links || {}),
+            activity_summary: {
+              activeMinutes: Math.round(dbObj.activeSeconds / 60),
+              topInterest: topInt,
+              lastPage: location.pathname,
+              recentSearches: (dbObj.searches || []).slice(0, 6),
+              updatedAt: new Date().toISOString(),
+            },
+          };
+          await sb.from("profiles").update({ social_links: sl }).eq("id", auth.user.id);
+        }
+      } catch {}
+    }, 15000);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.target?.matches('input[type="search"]') && e.target.value.trim()) {
+        window.arraiTrackEvent("search", e.target.value.trim());
+      }
+    }, true);
+    document.addEventListener("click", (e) => {
+      const playBtn = e.target.closest(".play-track, .hm-play-btn, .modal-play-track, .gs-read-btn, .ob-read-3d");
+      if (playBtn) {
+        window.arraiTrackEvent("media", playBtn.dataset.title || playBtn.textContent.trim());
+      }
+    }, true);
+
     document.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
