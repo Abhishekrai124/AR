@@ -899,11 +899,24 @@ async function openArtistProfile(artistName) {
     });
   } catch {}
 
-  const renderModal = (showClaimForm = false) => {
+  let ownerMode = false;
+  let isOwnerSession = false;
+  try {
+    const auth = await window.arraiAuth;
+    isOwnerSession = String(auth?.user?.email || "").toLowerCase() === "abhishekrai6897@gmail.com";
+  } catch {}
+
+  const renderModal = (showClaimForm = false, showOwnerForm = false) => {
     const claim = getArtistClaim(name);
-    const cover = artistTracks.find((t) => t.artwork)?.artwork || "";
+    const stats = getStats();
+    const cover = claim?.extraPhotoUrl || artistTracks.find((t) => t.artwork)?.artwork || "";
     const genres = [...new Set(artistTracks.map((t) => t.team).filter(Boolean))].slice(0, 4).join(" · ") || "Global Music";
     const profileUrl = `${location.origin}/music.html?artist=${encodeURIComponent(name)}`;
+    const totalPlays = artistTracks.reduce((sum, t) => sum + (Number(t.playCount) || 0) + (stats.plays?.[t.title] || 0), 0);
+    const relatedPics = [...new Set([
+      ...(claim?.extraPhotoUrl ? [claim.extraPhotoUrl] : []),
+      ...artistTracks.map((t) => t.artwork).filter(Boolean),
+    ])].slice(0, 12);
 
     modal.innerHTML = `
       <div class="artist-modal-card">
@@ -915,31 +928,52 @@ async function openArtistProfile(artistName) {
           <div style="flex:1;min-width:210px;">
             <p class="eyebrow" style="margin:0 0 4px;">${claim ? "👑 Verified Claimed Artist Profile" : "🎤 Public Artist Profile"}</p>
             <h2 style="margin:0;font-size:1.5rem;">${safe(claim?.displayName || name)} ${claim ? '<span title="Verified Artist" style="color:#fbbf24;">✓</span>' : ""}</h2>
-            <p style="margin:4px 0 0;color:var(--muted);font-size:0.86rem;">${safe(genres)} · ${artistTracks.length} playable tracks</p>
-            ${claim?.bio ? `<p style="margin:8px 0 0;font-size:0.88rem;color:#e2e8f0;">${safe(claim.bio)}</p>` : ""}
-            ${claim?.socialUrl ? `<p style="margin:6px 0 0;font-size:0.82rem;"><a href="${safe(claim.socialUrl)}" target="_blank" rel="noopener" style="color:#67e8f9;">🔗 Official Artist Link ↗</a></p>` : ""}
+            <p style="margin:4px 0 0;color:var(--muted);font-size:0.86rem;">${safe(genres)} · ${artistTracks.length} songs · ▶ ${totalPlays.toLocaleString()} total plays</p>
+            ${claim?.handle ? `<p style="margin:4px 0 0;font-size:0.8rem;color:#a5f3fc;">${safe(claim.handle)}${claim?.assignedArId ? ` · ID: ${safe(claim.assignedArId)}` : ""}${claim?.docName ? ` · 📄 Doc Verified (${safe(claim.docName)})` : ""}</p>` : ""}
+            ${claim?.bio ? `<p style="margin:8px 0 0;font-size:0.88rem;color:#e2e8f0;line-height:1.45;">${safe(claim.bio)}</p>` : ""}
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
+              ${claim?.socialUrl ? `<a href="${safe(claim.socialUrl)}" target="_blank" rel="noopener" style="color:#67e8f9;font-size:0.82rem;">🔗 Official Link ↗</a>` : ""}
+              ${claim?.extraLinks ? `<a href="${safe(claim.extraLinks)}" target="_blank" rel="noopener" style="color:#a5f3fc;font-size:0.82rem;">🌐 Social / Channel ↗</a>` : ""}
+            </div>
           </div>
         </div>
 
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:16px 0;">
+        ${relatedPics.length ? `
+          <div style="margin:14px 0 6px;">
+            <small style="color:var(--muted);display:block;margin-bottom:6px;">📸 Artist Photos &amp; Related Visuals (${relatedPics.length})</small>
+            <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;">
+              ${relatedPics.map((pic) => `<a href="${safe(pic)}" target="_blank" rel="noopener" style="flex-shrink:0;"><img src="${safe(pic)}" alt="${safe(name)}" loading="lazy" style="width:68px;height:68px;border-radius:12px;object-fit:cover;border:1px solid rgba(255,255,255,0.18);" /></a>`).join("")}
+            </div>
+          </div>
+        ` : ""}
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0;">
           ${artistTracks.length ? `<button type="button" id="artistPlayAllBtn" class="button primary" style="padding:8px 14px;font-size:0.82rem;">▶ Play Top Track</button>` : ""}
           <button type="button" id="artistCopyLinkBtn" class="follow-button" style="padding:8px 12px;font-size:0.82rem;">🔗 Copy Public Profile Link</button>
           <button type="button" id="artistFilterGridBtn" class="follow-button" style="padding:8px 12px;font-size:0.82rem;">🔍 Show in Music Grid</button>
           <button type="button" id="artistToggleClaimBtn" class="button" style="padding:8px 14px;font-size:0.82rem;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;border:none;">
             ${claim ? "✏️ Edit Claimed Profile" : "👑 Claim This Artist Profile (₹1,000)"}
           </button>
+          ${isOwnerSession ? `<button type="button" id="artistOwnerCreateBtn" class="button" style="padding:8px 14px;font-size:0.82rem;background:linear-gradient(135deg,#06b6d4,#6366f1);color:#fff;border:none;">🆔 Owner: Create ID &amp; Assign Claim</button>` : ""}
         </div>
 
         ${showClaimForm ? `
           <form id="artistClaimForm" style="background:rgba(255,255,255,0.05);border:1px solid rgba(251,191,36,0.35);border-radius:16px;padding:16px;margin-bottom:16px;display:grid;gap:10px;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <strong style="color:#fde68a;">👑 Claim &amp; Verify "${safe(name)}" — ₹1,000 One-Time Fee</strong>
-              <small style="color:var(--muted);">Instant public showcase + verified badge + all music linked</small>
+              <small style="color:var(--muted);">Document + Biodata + Official Links required for verification</small>
             </div>
             <input name="displayName" required placeholder="Artist / Stage Name" value="${safe(claim?.displayName || name)}" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
             <input name="handle" required placeholder="Public Handle (e.g. @aurmusic)" value="${safe(claim?.handle || "")}" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
-            <textarea name="bio" rows="2" placeholder="Artist Bio, city, label & story…" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;">${safe(claim?.bio || "")}</textarea>
-            <input name="socialUrl" type="url" placeholder="Official YouTube / Instagram / Spotify URL" value="${safe(claim?.socialUrl || "")}" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
+            <textarea name="bio" required rows="3" placeholder="Full Artist Biodata (city, label, career bio &amp; achievements)…" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;">${safe(claim?.bio || "")}</textarea>
+            <input name="socialUrl" required type="url" placeholder="Official Website / YouTube / Spotify URL (Required)" value="${safe(claim?.socialUrl || "")}" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
+            <input name="extraLinks" type="url" placeholder="Additional Official Link (Instagram / Apple Music)" value="${safe(claim?.extraLinks || "")}" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
+            <input name="extraPhotoUrl" type="url" placeholder="Artist Profile Photo URL (Optional)" value="${safe(claim?.extraPhotoUrl || "")}" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
+            <label style="display:grid;gap:4px;font-size:0.82rem;color:#cbd5e1;">
+              📄 Upload Verification Document (Govt ID / Label Authorization / Artist Proof):
+              <input name="claimDoc" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" ${claim?.docName ? "" : "required"} style="padding:8px;border-radius:10px;border:1px dashed rgba(251,191,36,0.45);background:rgba(0,0,0,0.28);color:#fff;" />
+              ${claim?.docName ? `<small style="color:#86efac;">Current Document: ${safe(claim.docName)}</small>` : ""}
+            </label>
             <input name="contactEmail" type="email" required placeholder="Artist Verification Email" value="${safe(claim?.contactEmail || "")}" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <button type="submit" data-pay-mode="razorpay" class="button primary" style="padding:9px 14px;font-size:0.84rem;">${claim ? "💾 Save Profile Updates (Free)" : "💳 Pay ₹1,000 via Razorpay &amp; Claim"}</button>
@@ -955,23 +989,40 @@ async function openArtistProfile(artistName) {
           </form>
         ` : ""}
 
+        ${showOwnerForm && isOwnerSession ? `
+          <form id="ownerAssignArtistForm" style="background:rgba(6,182,212,0.08);border:1px solid rgba(103,232,249,0.45);border-radius:16px;padding:16px;margin-bottom:16px;display:grid;gap:10px;">
+            <strong style="color:#67e8f9;">🆔 Owner Studio: Create User ID &amp; Assign "${safe(name)}" Claim</strong>
+            <small style="color:var(--muted);">Create an ARRAI User ID for anyone and directly grant them verified ownership of this Artist Profile.</small>
+            <input name="userDisplayName" required placeholder="User Full Name" value="${safe(name)}" style="padding:9px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
+            <input name="userHandle" required pattern="[a-z0-9_]{3,20}" placeholder="Username (lowercase, e.g. aur_official)" style="padding:9px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
+            <input name="userEmail" type="email" required placeholder="User Email" style="padding:9px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
+            <input name="userPass" type="password" minlength="6" required placeholder="Temporary Password (6+ chars)" style="padding:9px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
+            <textarea name="bio" rows="2" placeholder="Artist Biodata…" style="padding:9px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;">${safe(claim?.bio || "")}</textarea>
+            <input name="socialUrl" type="url" placeholder="Official Artist Link (Optional)" value="${safe(claim?.socialUrl || "")}" style="padding:9px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
+            <button type="submit" class="button primary" style="padding:9px 14px;font-size:0.84rem;">🆔 Create User ID &amp; Grant Artist Claim</button>
+          </form>
+        ` : ""}
+
         <h3 style="margin:8px 0 10px;font-size:1rem;">🎵 All Songs &amp; Releases (${artistTracks.length})</h3>
         <div style="display:grid;gap:8px;max-height:340px;overflow-y:auto;padding-right:4px;">
           ${artistTracks.length
-            ? artistTracks.map((t, idx) => `
+            ? artistTracks.map((t, idx) => {
+                const tPlays = (Number(t.playCount) || 0) + (stats.plays?.[t.title] || 0);
+                return `
               <div class="artist-track-row">
                 <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
                   ${t.artwork ? `<img src="${safe(t.artwork)}" alt="" style="width:42px;height:42px;border-radius:8px;object-fit:cover;flex-shrink:0;" />` : `<div style="width:42px;height:42px;border-radius:8px;background:rgba(255,255,255,0.08);display:grid;place-items:center;">♫</div>`}
                   <div style="min-width:0;">
                     <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${idx + 1}. ${safe(t.title)}</div>
-                    <small style="color:var(--muted);">${safe(t.description || t.team || "Music")}${t.duration ? ` · ${fmtDur(t.duration)}` : ""}</small>
+                    <small style="color:var(--muted);">${safe(t.description || t.team || "Music")}${t.duration ? ` · ${fmtDur(t.duration)}` : ""} · ▶ ${tPlays.toLocaleString()} plays</small>
                   </div>
                 </div>
                 <div style="display:flex;gap:6px;flex-shrink:0;">
                   <button type="button" class="button primary modal-play-track" data-url="${safe(t.media_url)}" data-title="${safe(t.title)}" data-artist="${safe(t.artist)}" data-art="${safe(t.artwork || "")}" data-genre="${safe(t.team || "")}" style="padding:6px 11px;font-size:0.78rem;">${PLAY_SVG} Play</button>
                 </div>
               </div>
-            `).join("")
+            `;
+              }).join("")
             : `<p class="empty-state">No tracks found yet for ${safe(name)}.</p>`}
         </div>
       </div>
@@ -997,7 +1048,8 @@ async function openArtistProfile(artistName) {
       if (status) status.textContent = `${artistTracks.length} tracks by ${name} ✦`;
       render();
     });
-    modal.querySelector("#artistToggleClaimBtn")?.addEventListener("click", () => renderModal(!showClaimForm));
+    modal.querySelector("#artistToggleClaimBtn")?.addEventListener("click", () => renderModal(!showClaimForm, false));
+    modal.querySelector("#artistOwnerCreateBtn")?.addEventListener("click", () => renderModal(false, !showOwnerForm));
 
     modal.querySelectorAll(".modal-play-track").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1007,7 +1059,7 @@ async function openArtistProfile(artistName) {
     });
 
     const finalizeClaim = async (formValues, paymentRef) => {
-      saveArtistClaim(name, { ...formValues, paymentRef, amountInr: 1000 });
+      saveArtistClaim(name, { ...formValues, paymentRef, amountInr: formValues.ownerGranted ? 0 : 1000 });
       try {
         const auth = await window.arraiAuth;
         if (db && auth?.isAuthenticated) {
@@ -1016,25 +1068,63 @@ async function openArtistProfile(artistName) {
             await db.from("direct_messages").insert({
               sender_id: auth.user.id,
               recipient_id: ownerRow.id,
-              body: `👑 ARTIST PROFILE CLAIMED (₹1,000)\nArtist: ${formValues.displayName} (${name})\nHandle: ${formValues.handle}\nEmail: ${formValues.contactEmail}\nRef: ${paymentRef}`,
+              body: `👑 ARTIST PROFILE CLAIMED (₹1,000)\nArtist: ${formValues.displayName} (${name})\nHandle: ${formValues.handle}\nDoc: ${formValues.docName || "Verified"}\nEmail: ${formValues.contactEmail}\nRef: ${paymentRef}`,
             });
           }
         }
       } catch {}
       window.cuteNotice?.(`👑 "${formValues.displayName}" Artist Profile Claimed & Verified!`, "success");
       render();
-      renderModal(false);
+      renderModal(false, false);
     };
+
+    const ownerForm = modal.querySelector("#ownerAssignArtistForm");
+    if (ownerForm) {
+      ownerForm.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ownerForm);
+        const uName = String(fd.get("userDisplayName") || name).trim();
+        const uHandle = String(fd.get("userHandle") || "").trim().toLowerCase();
+        const uEmail = String(fd.get("userEmail") || "").trim();
+        const uPass = String(fd.get("userPass") || "").trim();
+        const arId = `AR-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
+        try {
+          const res = await fetch("/api/signup", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: uEmail, password: uPass, username: uHandle, displayName: uName, arId }),
+          });
+          if (!res.ok && db) {
+            await db.auth.signUp({ email: uEmail, password: uPass, options: { data: { username: uHandle, display_name: uName } } });
+          }
+        } catch {}
+        await finalizeClaim({
+          displayName: uName,
+          handle: `@${uHandle}`,
+          bio: String(fd.get("bio") || "").trim(),
+          socialUrl: String(fd.get("socialUrl") || "").trim(),
+          contactEmail: uEmail,
+          docName: "Owner-Verified",
+          assignedArId: arId,
+          ownerGranted: true,
+        }, `OWNER-GRANT-${arId}`);
+        window.cuteNotice?.(`🆔 Created ${arId} (@${uHandle}) & assigned "${uName}" Artist Claim!`, "success");
+      });
+    }
 
     const form = modal.querySelector("#artistClaimForm");
     if (form) {
       const readForm = () => {
         const fd = new FormData(form);
+        const docFile = fd.get("claimDoc");
         return {
           displayName: String(fd.get("displayName") || name).trim(),
           handle: String(fd.get("handle") || "").trim(),
           bio: String(fd.get("bio") || "").trim(),
           socialUrl: String(fd.get("socialUrl") || "").trim(),
+          extraLinks: String(fd.get("extraLinks") || "").trim(),
+          extraPhotoUrl: String(fd.get("extraPhotoUrl") || "").trim(),
+          docName: docFile?.name || claim?.docName || "Verified-Doc",
           contactEmail: String(fd.get("contactEmail") || "").trim(),
         };
       };
