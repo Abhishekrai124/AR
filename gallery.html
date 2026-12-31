@@ -59,10 +59,11 @@
             <button type="button" class="gallery-filter-btn" data-filter="mature-18" style="border-color:rgba(244,63,94,0.42); color:#fda4af;">🔞 18+ Vault</button>
           </div>
           <div id="pinterestDiscoveryBar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;">
-            <span style="font-size:0.78rem;color:var(--sky);font-weight:700;">✨ Pinterest Live Feed:</span>
-            <button type="button" class="gallery-filter-btn" id="loadAnimePinsBtn">🎴 Load Anime Pins +</button>
-            <button type="button" class="gallery-filter-btn" id="loadHdWallsBtn">🌌 Load HD Wallpapers +</button>
-            <button type="button" class="gallery-filter-btn" id="loadVideoLoopsBtn">🎬 Load Animated Loops +</button>
+            <input id="gallerySearchInput" type="search" placeholder="Search ANY wallpaper, anime, car, nature, aesthetic…" style="flex:1;min-width:200px;padding:8px 12px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:#091120;color:#fff;font-size:0.84rem;outline:none;" />
+            <button type="button" class="button primary" id="gallerySearchBtn" style="padding:8px 14px;font-size:0.8rem;">🔍 Search Online</button>
+            <button type="button" class="gallery-filter-btn" id="loadAnimePinsBtn">🎴 Anime Pins +</button>
+            <button type="button" class="gallery-filter-btn" id="loadHdWallsBtn">🌌 HD Wallpapers +</button>
+            <button type="button" class="gallery-filter-btn" id="loadVideoLoopsBtn">🎬 Loops +</button>
           </div>
 
           <section class="gallery-upload-studio" id="galleryUploadStudio" hidden>
@@ -1462,6 +1463,45 @@
             }));
             window.cuteNotice?.("Added animated loops! 🎬", "success");
           } catch { window.cuteNotice?.("Could not load animated loops right now.", "error"); }
+        });
+
+        // Universal Online Pinboard Search (Filters curated pins + searches Wikimedia Commons / Anime online)
+        const runGalleryOnlineSearch = async () => {
+          const q = (document.querySelector("#gallerySearchInput")?.value || "").trim();
+          if (!q) {
+            grid?.querySelectorAll(".masonry-pin").forEach((pin) => { pin.style.display = "inline-block"; });
+            return;
+          }
+          const lower = q.toLowerCase();
+          grid?.querySelectorAll(".masonry-pin").forEach((pin) => {
+            const txt = (pin.textContent + " " + (pin.dataset.category || "")).toLowerCase();
+            pin.style.display = txt.includes(lower) ? "inline-block" : "none";
+          });
+          window.cuteNotice?.(`Searching online for "${q}"… 🔍`);
+          try {
+            const wikiRes = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrnamespace=6&gsrlimit=14&prop=imageinfo&iiprop=url|mime&iiurlwidth=900&format=json&origin=*`);
+            const wikiData = await wikiRes.json();
+            const pages = Object.values(wikiData?.query?.pages || {});
+            let added = 0;
+            pages.forEach((pg) => {
+              const info = pg?.imageinfo?.[0];
+              if (!info?.thumburl && !info?.url) return;
+              if (info.mime && !info.mime.startsWith("image/")) return;
+              appendExternalPin({
+                src: info.thumburl || info.url,
+                title: (pg.title || q).replace(/^File:/i, "").replace(/\.[a-z0-9]+$/i, "").slice(0, 48),
+                category: "nature",
+              });
+              added++;
+            });
+            window.cuteNotice?.(added ? `Found ${added} online pins for "${q}" ✨` : `Filtered pins for "${q}"`, "success");
+          } catch {
+            window.cuteNotice?.("Online search unavailable right now.", "error");
+          }
+        };
+        document.querySelector("#gallerySearchBtn")?.addEventListener("click", runGalleryOnlineSearch);
+        document.querySelector("#gallerySearchInput")?.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") { e.preventDefault(); runGalleryOnlineSearch(); }
         });
       })();
     </script>

@@ -6,14 +6,32 @@ const audio = document.querySelector("#audioPlayer");
 
 let localTracks = [];
 let globalTracks = [];
-let activeTab = "global";
-let activeQuery = "top hits 2026";
+let activeTab = "audius-trending";
+let activeQuery = "";
 let isLooping = false;
 let isShuffling = false;
 
 const FAVS_KEY = "arrai_music_favs_v1";
+const STATS_KEY = "arrai_music_stats_v1";
 const getFavs = () => { try { return JSON.parse(localStorage.getItem(FAVS_KEY) || "[]"); } catch { return []; } };
 const saveFavs = (list) => { try { localStorage.setItem(FAVS_KEY, JSON.stringify(list.slice(0, 80))); } catch {} };
+const getStats = () => { try { return JSON.parse(localStorage.getItem(STATS_KEY) || "{}"); } catch { return {}; } };
+const recordPlayStat = (artist, genre, title) => {
+  const st = getStats();
+  st.plays ||= {};
+  st.genres ||= {};
+  st.artists ||= {};
+  if (title) st.plays[title] = (st.plays[title] || 0) + 1;
+  if (genre) st.genres[genre] = (st.genres[genre] || 0) + 1;
+  if (artist) st.artists[artist] = (st.artists[artist] || 0) + 1;
+  try { localStorage.setItem(STATS_KEY, JSON.stringify(st)); } catch {}
+};
+
+const fmtDur = (sec) => {
+  const s = Math.max(0, Math.round(Number(sec) || 0));
+  if (!s) return "";
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
 
 const PLAY_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>`;
 
@@ -22,6 +40,16 @@ const safe = (v) => {
   e.textContent = v || "";
   return e.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 };
+
+function renderArtistStrip(tracksList) {
+  const strip = document.querySelector("#musicArtistStrip");
+  if (!strip) return;
+  const fromTracks = [...new Set((tracksList || []).map((t) => t.artist).filter(Boolean))].slice(0, 6);
+  const featured = ["Arijit Singh", "AP Dhillon", "Diljit Dosanjh", "Alan Walker", "Karan Aujla", "Anime OST", "Lo-Fi"];
+  const all = [...new Set([...fromTracks, ...featured])].slice(0, 10);
+  strip.innerHTML = `<small style="color:var(--muted);font-size:0.74rem;">🎤 Artists:</small>` +
+    all.map((a) => `<button type="button" class="wallet-chip artist-chip" data-artist-q="${safe(a)}" style="padding:3px 9px;font-size:0.73rem;">${safe(a)}</button>`).join("");
+}
 
 function getVisibleTracks() {
   const q = (document.querySelector("#musicSearch")?.value || "").trim().toLowerCase();
@@ -36,6 +64,7 @@ function render() {
   const rows = getVisibleTracks();
   if (!grid) return;
   const favUrls = new Set(getFavs().map((f) => f.media_url));
+  const stats = getStats();
   grid.innerHTML = rows.length
     ? rows
         .map((t) => {
@@ -43,16 +72,20 @@ function render() {
           const artHtml = t.artwork
             ? `<img src="${safe(t.artwork)}" alt="${safe(t.title)}" loading="lazy" style="width:68px;height:68px;border-radius:12px;object-fit:cover;flex-shrink:0;" />`
             : `<div class="music-art">♫</div>`;
-          const badge = t.source === "global"
-            ? "Global Stream · Third-Party CDN"
+          const dur = t.duration ? ` · ${fmtDur(t.duration)}` : "";
+          const badge = t.source === "audius"
+            ? `${safe(t.team || "Full Track")}${dur}`
             : t.source === "radio"
-              ? `Live Radio · ${safe(t.team || "24/7")}`
+              ? `Live FM · ${safe(t.team || "24/7")}`
               : t.media_type?.startsWith("video")
                 ? "Music Video"
                 : "ARRAI Creator Track";
+          const localPlays = stats.plays?.[t.title] || 0;
+          const totalPlays = (Number(t.playCount) || 0) + localPlays;
+          const playLabel = totalPlays > 0 ? ` · ▶ ${totalPlays.toLocaleString()} plays` : "";
           const subline = t.source
-            ? safe(t.description || "Streamed directly from external audio server")
-            : `Uploaded by @${safe(t.uploader?.username || "member")}`;
+            ? `${safe(t.description || "Full-Length Audio")}${playLabel}`
+            : `Uploaded by @${safe(t.uploader?.username || "member")}${playLabel}`;
           const ownerActions = !t.source && t.owner_id === window.currentMusicUser
             ? `<div class="music-manage"><button class="follow-button edit-track" data-id="${t.id}">Edit</button><button class="follow-button delete-track" data-id="${t.id}">Delete</button></div>`
             : "";
@@ -65,7 +98,7 @@ function render() {
               <p>${safe(t.artist)}${t.team && !t.source ? ` · ${safe(t.team)}` : ""}</p>
               <small>${subline}</small>
               <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <button class="button primary play-track" data-url="${safe(t.media_url)}" data-title="${safe(t.title)}" data-artist="${safe(t.artist)}" data-art="${safe(t.artwork || "")}" style="padding:6px 12px;font-size:0.78rem;">
+                <button class="button primary play-track" data-url="${safe(t.media_url)}" data-title="${safe(t.title)}" data-artist="${safe(t.artist)}" data-art="${safe(t.artwork || "")}" data-genre="${safe(t.team || "")}" style="padding:6px 12px;font-size:0.78rem;">
                   ${PLAY_SVG} Play
                 </button>
                 <button type="button" class="follow-button fav-track" data-url="${safe(t.media_url)}" data-title="${safe(t.title)}" data-artist="${safe(t.artist)}" data-art="${safe(t.artwork || "")}" data-source="${safe(t.source || "local")}">${isFav ? "❤️ Saved" : "🤍 Save"}</button>
@@ -81,38 +114,67 @@ function render() {
     : `<p class="empty-state">No tracks found. Try another search or switch tabs above.</p>`;
 }
 
-async function fetchGlobalMusic(term) {
-  if (status) status.textContent = `Searching global music for "${term}"…`;
+const mapAudiusTrack = (r) => ({
+  id: `aud-${r.id}`,
+  title: r.title || "Untitled",
+  artist: r.user?.name || r.user?.handle || "Artist",
+  team: r.genre || "Music",
+  duration: r.duration || 0,
+  playCount: r.play_count || 0,
+  description: r.mood || r.genre || "Original Track",
+  artwork: r.artwork?.["480x480"] || r.artwork?.["150x150"] || "",
+  media_url: `https://discoveryprovider.audius.co/v1/tracks/${encodeURIComponent(r.id)}/stream?app_name=ARRAI`,
+  source: "audius",
+});
+
+async function fetchAudius(endpoint, label) {
+  if (status) status.textContent = label;
+  try {
+    const res = await fetch(endpoint);
+    if (!res.ok) throw new Error("Music catalog busy.");
+    const data = await res.json();
+    const rows = (data.data || []).filter((r) => r.id && r.is_streamable !== false);
+    globalTracks = rows.map(mapAudiusTrack);
+    if (!globalTracks.length && activeTab === "audius-search" && activeQuery) {
+      return fetchFallbackItunes(activeQuery);
+    }
+    if (status) status.textContent = `${globalTracks.length} full-length tracks ready ✦`;
+    renderArtistStrip(globalTracks);
+    render();
+  } catch {
+    if (activeQuery) return fetchFallbackItunes(activeQuery);
+    if (status) status.textContent = "Could not load tracks right now.";
+  }
+}
+
+async function fetchFallbackItunes(term) {
   try {
     const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&limit=24`);
-    if (!res.ok) throw new Error("Global music service busy.");
     const data = await res.json();
     globalTracks = (data.results || [])
       .filter((r) => r.previewUrl)
       .map((r) => ({
         id: `it-${r.trackId}`,
         title: r.trackName || "Untitled",
-        artist: r.artistName || "Unknown Artist",
+        artist: r.artistName || "Artist",
         team: r.primaryGenreName || "Music",
-        description: r.collectionName || "Global Music Stream",
+        duration: Math.round((r.trackTimeMillis || 0) / 1000),
+        description: r.collectionName || "Music",
         artwork: (r.artworkUrl100 || "").replace("100x100", "300x300"),
         media_url: r.previewUrl,
-        source: "global",
+        source: "audius",
       }));
-    if (status) status.textContent = `${globalTracks.length} global tracks ready (0 MB stored on arrai.in) ✦`;
+    if (status) status.textContent = `${globalTracks.length} tracks ready for "${term}" ✦`;
+    renderArtistStrip(globalTracks);
     render();
-  } catch (err) {
-    if (status) status.textContent = err.message || "Could not load global tracks.";
-    globalTracks = [];
-    render();
-  }
+  } catch {}
 }
 
 async function fetchLiveRadio(tag = "hindi") {
-  if (status) status.textContent = "Tuning into live 24/7 global radio stations…";
+  if (status) status.textContent = "Tuning into live 24/7 radio stations…";
   try {
     const res = await fetch(`https://de1.api.radio-browser.info/json/stations/bytag/${encodeURIComponent(tag)}?limit=20&hidebroken=true&order=votes&reverse=true`);
-    if (!res.ok) throw new Error("Radio directory unavailable.");
+    if (!res.ok) throw new Error("Radio unavailable.");
     const data = await res.json();
     globalTracks = (data || [])
       .filter((s) => s.url_resolved || s.url)
@@ -120,8 +182,8 @@ async function fetchLiveRadio(tag = "hindi") {
         id: `rad-${s.stationuuid}`,
         title: s.name || "Live Station",
         artist: s.country || "Global FM",
-        team: s.bitrate ? `${s.bitrate} kbps` : "Live Stream",
-        description: (s.tags || "24/7 Internet Radio").split(",").slice(0, 3).join(" · "),
+        team: s.bitrate ? `${s.bitrate} kbps` : "Live FM",
+        description: (s.tags || "24/7 Live Radio").split(",").slice(0, 3).join(" · "),
         artwork: s.favicon || "",
         media_url: s.url_resolved || s.url,
         source: "radio",
@@ -153,7 +215,9 @@ async function loadLocalTracks() {
 grid?.addEventListener("click", async (e) => {
   const b = e.target.closest(".play-track");
   if (b) {
+    recordPlayStat(b.dataset.artist, b.dataset.genre, b.dataset.title);
     window.arraiMusic?.play({ url: b.dataset.url, title: b.dataset.title, artist: b.dataset.artist, artwork: b.dataset.art });
+    render();
     return;
   }
   const favBtn = e.target.closest(".fav-track");
@@ -169,7 +233,7 @@ grid?.addEventListener("click", async (e) => {
         title: favBtn.dataset.title,
         artist: favBtn.dataset.artist,
         artwork: favBtn.dataset.art,
-        source: favBtn.dataset.source || "global",
+        source: favBtn.dataset.source || "local",
       });
       window.cuteNotice?.("Added to Favorites ❤️", "success");
     }
@@ -190,12 +254,13 @@ grid?.addEventListener("click", async (e) => {
   }
   const dlBtn = e.target.closest(".dl-track");
   if (dlBtn) {
+    window.cuteNotice?.("Downloading track… ↓");
     try {
       const res = await fetch(dlBtn.dataset.url);
       const blob = await res.blob();
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `${(dlBtn.dataset.title || "track").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.m4a`;
+      a.download = `${(dlBtn.dataset.title || "track").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.mp3`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     } catch {
@@ -234,14 +299,35 @@ grid?.addEventListener("click", async (e) => {
   }
 });
 
+document.querySelector("#musicArtistStrip")?.addEventListener("click", (e) => {
+  const chip = e.target.closest(".artist-chip");
+  if (!chip) return;
+  const artistQ = chip.dataset.artistQ || "";
+  if (document.querySelector("#musicSearch")) document.querySelector("#musicSearch").value = artistQ;
+  activeTab = "audius-search";
+  activeQuery = artistQ;
+  fetchAudius(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(artistQ)}&app_name=ARRAI`, `Loading tracks by ${artistQ}…`);
+});
+
 document.querySelectorAll("#globalMusicTabs [data-music-tab]").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll("#globalMusicTabs [data-music-tab]").forEach((b) => b.classList.toggle("active", b === btn));
-    activeTab = btn.dataset.musicTab || "global";
-    activeQuery = btn.dataset.query || "top hits";
-    if (activeTab === "global") fetchGlobalMusic(activeQuery);
-    else if (activeTab === "radio") fetchLiveRadio(activeQuery || "hindi");
-    else if (activeTab === "favorites") {
+    activeTab = btn.dataset.musicTab || "audius-trending";
+    activeQuery = btn.dataset.query || "";
+    if (activeTab === "audius-trending") {
+      fetchAudius("https://discoveryprovider.audius.co/v1/tracks/trending?limit=24&app_name=ARRAI", "Loading trending full-length tracks…");
+    } else if (activeTab === "audius-search") {
+      fetchAudius(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(activeQuery)}&app_name=ARRAI`, `Searching "${activeQuery}"…`);
+    } else if (activeTab === "recommended") {
+      const st = getStats();
+      const topGenre = Object.entries(st.genres || {}).sort((a, b) => b[1] - a[1])[0]?.[0];
+      const topArtist = Object.entries(st.artists || {}).sort((a, b) => b[1] - a[1])[0]?.[0];
+      const recQ = topArtist || topGenre || "bollywood lofi chill";
+      activeQuery = recQ;
+      fetchAudius(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(recQ)}&app_name=ARRAI`, `Recommended for you (${recQ}) 🎯`);
+    } else if (activeTab === "radio") {
+      fetchLiveRadio(activeQuery || "hindi");
+    } else if (activeTab === "favorites") {
       const favs = getFavs();
       if (status) status.textContent = `${favs.length} saved favorite tracks ❤️`;
       render();
@@ -258,9 +344,10 @@ const runGlobalSearch = () => {
     if (activeTab === "local" || activeTab === "favorites") render();
     return;
   }
-  activeTab = "global";
+  activeTab = "audius-search";
+  activeQuery = q;
   document.querySelectorAll("#globalMusicTabs [data-music-tab]").forEach((b) => b.classList.remove("active"));
-  fetchGlobalMusic(q);
+  fetchAudius(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&app_name=ARRAI`, `Searching "${q}"…`);
 };
 document.querySelector("#globalMusicSearchBtn")?.addEventListener("click", runGlobalSearch);
 document.querySelector("#musicSearch")?.addEventListener("keydown", (e) => {
@@ -315,18 +402,18 @@ window.arraiAuth
       if (btn) btn.textContent = "Sign in to upload ↗";
     }
     loadLocalTracks();
-    fetchGlobalMusic(activeQuery);
+    fetchAudius("https://discoveryprovider.audius.co/v1/tracks/trending?limit=24&app_name=ARRAI", "Loading trending full-length tracks…");
   })
   .catch(() => {
     loadLocalTracks();
-    fetchGlobalMusic(activeQuery);
+    fetchAudius("https://discoveryprovider.audius.co/v1/tracks/trending?limit=24&app_name=ARRAI", "Loading trending full-length tracks…");
   });
 
 if (player && player.querySelector("audio")) {
   const playerEnhancements = document.createElement("div");
   playerEnhancements.className = "player-enhancements";
   playerEnhancements.innerHTML =
-    '<button type="button" id="prevTrack" title="Previous">⏮</button><button type="button" id="nextTrack" title="Next">⏭</button><button type="button" id="loopTrack" title="Loop">🔁</button><button type="button" id="shuffleTrack" title="Shuffle">🔀</button><select id="playerTheme"><option value="aurora">Aurora</option><option value="sakura">Sakura</option><option value="ocean">Ocean</option><option value="gold">Gold</option><option value="midnight">Midnight</option></select><button type="button" id="minPlayer" title="Minimize">⌃</button>';
+    '<div style="display:flex;gap:6px;align-items:center;"><button type="button" id="prevTrack" title="Previous">⏮</button><button type="button" id="nextTrack" title="Next">⏭</button><button type="button" id="loopTrack" title="Loop">🔁</button><button type="button" id="shuffleTrack" title="Shuffle">🔀</button></div><div style="display:flex;gap:6px;align-items:center;"><select id="playerTheme"><option value="aurora">Aurora</option><option value="sakura">Sakura</option><option value="ocean">Ocean</option><option value="gold">Gold</option><option value="midnight">Midnight</option></select><button type="button" id="minPlayer" title="Minimize">⌃</button></div>';
   player.querySelector("audio").before(playerEnhancements);
   player.dataset.theme = localStorage.getItem("arraiPlayerTheme") || "aurora";
   const themeEl = document.querySelector("#playerTheme");
@@ -369,18 +456,4 @@ if (player && player.querySelector("audio")) {
     const mp = document.querySelector("#minPlayer");
     if (mp) mp.textContent = player.classList.contains("is-minimized") ? "⌄" : "⌃";
   });
-  let drag = { x: 0, y: 0, active: false };
-  player.addEventListener("pointerdown", (e) => {
-    if (e.target.closest("button,select,a,audio")) return;
-    drag = { x: e.clientX - player.offsetLeft, y: e.clientY - player.offsetTop, active: true };
-    player.setPointerCapture(e.pointerId);
-  });
-  player.addEventListener("pointermove", (e) => {
-    if (!drag.active) return;
-    player.style.left = `${Math.max(6, Math.min(innerWidth - player.offsetWidth - 6, e.clientX - drag.x))}px`;
-    player.style.top = `${Math.max(6, Math.min(innerHeight - player.offsetHeight - 6, e.clientY - drag.y))}px`;
-    player.style.right = "auto";
-    player.style.bottom = "auto";
-  });
-  player.addEventListener("pointerup", () => { drag.active = false; });
 }

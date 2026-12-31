@@ -48,15 +48,17 @@
           <a class="button" href="#musicUpload">＋ Upload</a>
         </div>
         <div id="globalMusicTabs" style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="wallet-chip active" data-music-tab="global" data-query="top hits 2026">🌍 Global Hits</button>
-          <button type="button" class="wallet-chip" data-music-tab="global" data-query="arijit singh hindi bollywood">🇮🇳 Hindi &amp; Bollywood</button>
-          <button type="button" class="wallet-chip" data-music-tab="global" data-query="lofi chill beats">🎧 Lo-Fi Focus</button>
-          <button type="button" class="wallet-chip" data-music-tab="global" data-query="anime ost opening">🎌 Anime OST</button>
-          <button type="button" class="wallet-chip" data-music-tab="global" data-query="punjabi hits ap dhillon">🔥 Punjabi</button>
+          <button type="button" class="wallet-chip active" data-music-tab="audius-trending" data-query="">🔥 Trending Full Songs</button>
+          <button type="button" class="wallet-chip" data-music-tab="audius-search" data-query="hindi bollywood">🇮🇳 Hindi &amp; Bollywood</button>
+          <button type="button" class="wallet-chip" data-music-tab="audius-search" data-query="lofi chill">🎧 Lo-Fi Focus</button>
+          <button type="button" class="wallet-chip" data-music-tab="audius-search" data-query="anime ost">🎌 Anime OST</button>
+          <button type="button" class="wallet-chip" data-music-tab="audius-search" data-query="punjabi">🔥 Punjabi</button>
+          <button type="button" class="wallet-chip" data-music-tab="recommended" data-query="">🎯 For You</button>
           <button type="button" class="wallet-chip" data-music-tab="radio" data-query="hindi">📻 Live 24/7 Radio</button>
           <button type="button" class="wallet-chip" data-music-tab="favorites" data-query="">❤️ Favorites</button>
           <button type="button" class="wallet-chip" data-music-tab="local" data-query="">🎵 ARRAI Uploads</button>
         </div>
+        <div id="musicArtistStrip" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"></div>
       </section>
       <section id="musicStatus" class="community-status">Loading music room…</section>
       <section id="musicGrid" class="music-grid"></section>
