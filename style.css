@@ -4627,6 +4627,19 @@ header nav, .menu-button {
     box-sizing: border-box;
     overflow-wrap: anywhere;
   }
+  .community-page img,
+  .community-page video,
+  .community-page audio {
+    max-width: 100%;
+    height: auto;
+  }
+  .community-page .my-profile {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .community-page .comment-form {
+    flex-wrap: wrap;
+  }
   .post-composer > div,
   #loungeForm,
   #communityPulseBar {
