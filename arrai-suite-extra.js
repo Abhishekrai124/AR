@@ -1339,25 +1339,31 @@
         const rec = getHmStats().recent || [];
         return renderHomeTracks(rec, "No recently played songs yet — play any track below or in Music Room!");
       }
-      homeMusicGrid.innerHTML = '<p class="empty-state">Loading tracks…</p>';
+      homeMusicGrid.innerHTML = '<p class="empty-state">गाने लोड हो रहे हैं…</p>';
       try {
         const st = getHmStats();
         const topArtist = Object.entries(st.artists || {}).sort((a, b) => b[1] - a[1])[0]?.[0];
         const topGenre = Object.entries(st.genres || {}).sort((a, b) => b[1] - a[1])[0]?.[0];
-        const url = tab === "trending"
-          ? "https://discoveryprovider.audius.co/v1/tracks/trending?limit=8&app_name=ARRAI"
-          : `https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(searchQ || topArtist || topGenre || "bollywood chill")}&app_name=ARRAI`;
-        const res = await fetch(url);
-        const data = await res.json();
-        const rows = (data.data || []).filter((r) => r.id).slice(0, 6).map((r) => ({
-          title: r.title || "Untitled",
-          artist: r.user?.name || "Artist",
-          artwork: r.artwork?.["150x150"] || "",
-          media_url: `https://discoveryprovider.audius.co/v1/tracks/${encodeURIComponent(r.id)}/stream?app_name=ARRAI`,
-        }));
-        renderHomeTracks(rows, "No matching songs found.");
+        const q = searchQ || topArtist || topGenre || "new hindi bollywood hits";
+        const [saavnRes, audRes] = await Promise.allSettled([
+          fetch(`/api/music?mode=${tab === "trending" ? "new" : "search"}&q=${encodeURIComponent(tab === "trending" && !searchQ ? "" : q)}&n=8`).then((r) => (r.ok ? r.json() : { tracks: [] })),
+          fetch(tab === "trending"
+            ? "https://discoveryprovider.audius.co/v1/tracks/trending?limit=8&app_name=ARRAI"
+            : `https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&limit=8&app_name=ARRAI`).then((r) => (r.ok ? r.json() : { data: [] })),
+        ]);
+        const saavnRows = saavnRes.status === "fulfilled" && Array.isArray(saavnRes.value?.tracks) ? saavnRes.value.tracks : [];
+        const audRows = audRes.status === "fulfilled"
+          ? (audRes.value.data || []).filter((r) => r.id && (r.duration || 0) >= 50).map((r) => ({
+              title: r.title || "Untitled",
+              artist: r.user?.name || "Artist",
+              artwork: r.artwork?.["150x150"] || "",
+              media_url: `https://discoveryprovider.audius.co/v1/tracks/${encodeURIComponent(r.id)}/stream?app_name=ARRAI`,
+            }))
+          : [];
+        const rows = [...saavnRows, ...audRows].slice(0, 6);
+        renderHomeTracks(rows, "कोई गाना नहीं मिला, कुछ और सर्च करो!");
       } catch {
-        renderHomeTracks(getHmStats().recent || [], "Tap Open Full Music Room to browse tracks.");
+        renderHomeTracks(getHmStats().recent || [], "पूरा म्यूजिक रूम खोलने के लिए ऊपर क्लिक करें।");
       }
     };
     loadHmTab("recommended");
