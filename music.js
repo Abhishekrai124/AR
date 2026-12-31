@@ -99,13 +99,58 @@ const ARTIST_ALIASES = {
   honey: "Yo Yo Honey Singh",
   badshah: "Badshah",
   shubh: "Shubh",
+  aur: "AUR",
+  talha: "Talha Anjum",
+  anjum: "Talha Anjum",
+  atif: "Atif Aslam",
+  nusrat: "Nusrat Fateh Ali Khan",
+  rahat: "Rahat Fateh Ali Khan",
+  sonu: "Sonu Nigam",
+  kk: "KK",
+  mohit: "Mohit Chauhan",
+  rahman: "A.R. Rahman",
+  anirudh: "Anirudh Ravichander",
+  pritam: "Pritam",
+  jubin: "Jubin Nautiyal",
+  darshan: "Darshan Raval",
+  bpraak: "B Praak",
+  guru: "Guru Randhawa",
+  harrdy: "Harrdy Sandhu",
+  parmish: "Parmish Verma",
+  raftaar: "Raftaar",
+  krsna: "KR$NA",
+  divine: "DIVINE",
+  king: "King",
+  pawan: "Pawan Singh",
+  khesari: "Khesari Lal Yadav",
   weeknd: "The Weeknd",
   weekend: "The Weeknd",
   taylor: "Taylor Swift",
+  billie: "Billie Eilish",
+  drake: "Drake",
+  ed: "Ed Sheeran",
+  coldplay: "Coldplay",
+  bts: "BTS",
+  blackpink: "BLACKPINK",
   yoasobi: "YOASOBI",
+  ado: "Ado",
   lofi: "lofi chill beats",
   anime: "anime ost",
 };
+const FEATURED_ARTISTS = [
+  "Arijit Singh", "AUR", "Karan Aujla", "Diljit Dosanjh", "AP Dhillon", "Sidhu Moose Wala", "Shubh",
+  "Talha Anjum", "Atif Aslam", "Rahat Fateh Ali Khan", "Nusrat Fateh Ali Khan", "Shreya Ghoshal",
+  "Sonu Nigam", "KK", "Mohit Chauhan", "A.R. Rahman", "Pritam", "Anirudh Ravichander",
+  "Anuv Jain", "Prateek Kuhad", "Darshan Raval", "Jubin Nautiyal", "B Praak", "Armaan Malik",
+  "Vishal Mishra", "Sachet Tandon", "Badshah", "Yo Yo Honey Singh", "Raftaar", "KR$NA",
+  "DIVINE", "Seedhe Maut", "King", "MC Stan", "Emiway Bantai", "Guru Randhawa",
+  "Harrdy Sandhu", "Parmish Verma", "Gippy Grewal", "Ammy Virk", "Babbu Maan", "Satinder Sartaaj",
+  "Pawan Singh", "Khesari Lal Yadav", "Alka Yagnik", "Udit Narayan", "Kumar Sanu", "Lata Mangeshkar",
+  "Kishore Kumar", "Neha Kakkar", "Sunidhi Chauhan", "Shankar Mahadevan", "The Weeknd", "Taylor Swift",
+  "Billie Eilish", "Drake", "Ed Sheeran", "Alan Walker", "Imagine Dragons", "Coldplay",
+  "Bruno Mars", "Justin Bieber", "Dua Lipa", "BTS", "BLACKPINK", "YOASOBI", "Ado", "Kenshi Yonezu"
+];
+let showAllArtists = false;
 const normalizeMusicQuery = (raw) => {
   const q = String(raw || "").trim();
   const low = q.toLowerCase();
@@ -115,15 +160,16 @@ const normalizeMusicQuery = (raw) => {
 function renderArtistStrip(tracksList) {
   const strip = document.querySelector("#musicArtistStrip");
   if (!strip) return;
-  const fromTracks = [...new Set((tracksList || []).map((t) => t.artist).filter(Boolean))].slice(0, 5);
-  const featured = [
-    "Karan Aujla", "Arijit Singh", "AP Dhillon", "Diljit Dosanjh",
-    "Sidhu Moose Wala", "Shreya Ghoshal", "Anuv Jain", "Badshah",
-    "The Weeknd", "Alan Walker", "YOASOBI", "Taylor Swift"
-  ];
-  const all = [...new Set([...fromTracks, ...featured])].slice(0, 14);
-  strip.innerHTML = `<small style="color:var(--muted);font-size:0.74rem;">🎤 Artists:</small>` +
-    all.map((a) => `<button type="button" class="wallet-chip artist-chip" data-artist-q="${safe(a)}" style="padding:3px 9px;font-size:0.73rem;">${safe(a)}</button>`).join("");
+  const fromTracks = [...new Set((tracksList || []).map((t) => String(t.artist || "").split(",")[0].trim()).filter(Boolean))].slice(0, 6);
+  const pool = [...new Set([...fromTracks, ...FEATURED_ARTISTS])];
+  const visible = showAllArtists ? pool : pool.slice(0, 16);
+  strip.innerHTML = `<small style="color:var(--muted);font-size:0.74rem;">🎤 Artists (${pool.length}):</small>` +
+    visible.map((a) => `<button type="button" class="wallet-chip artist-chip" data-artist-q="${safe(a)}" style="padding:3px 9px;font-size:0.73rem;">${safe(a)}</button>`).join("") +
+    `<button type="button" id="toggleAllArtistsBtn" class="wallet-chip" style="padding:3px 9px;font-size:0.73rem;border-color:rgba(103,232,249,0.5);color:#67e8f9;">${showAllArtists ? "Show Less ▴" : `All ${pool.length} Artists ▾`}</button>`;
+  strip.querySelector("#toggleAllArtistsBtn")?.addEventListener("click", () => {
+    showAllArtists = !showAllArtists;
+    renderArtistStrip(tracksList);
+  });
 }
 
 function getVisibleTracks() {
@@ -225,7 +271,8 @@ const scoreTrackRelevance = (track, query) => {
   const matchedWords = words.filter((w) => combined.includes(w)).length;
   if (words.length && matchedWords === words.length) score += 200;
   score += matchedWords * 35;
-  if (track._catalog === "itunes") score += 25;
+  if (track._catalog === "saavn") score += 45;
+  if ((Number(track.duration) || 0) >= 60) score += 40;
   if (track.playCount) score += Math.min(20, Math.log10(track.playCount + 1) * 4);
   return score;
 };
@@ -246,37 +293,38 @@ const dedupeAndRankTracks = (tracks, query) => {
   return out;
 };
 
-const mapItunesTrack = (r) => ({
-  id: `it-${r.trackId}`,
-  title: r.trackName || "Untitled",
-  artist: r.artistName || "Artist",
-  team: r.primaryGenreName || "Music",
-  duration: Math.round((r.trackTimeMillis || 0) / 1000),
-  description: r.collectionName || "Official Catalog",
-  artwork: (r.artworkUrl100 || "").replace("100x100", "300x300"),
-  media_url: r.previewUrl,
-  source: "audius",
-  _catalog: "itunes",
-});
+async function fetchFullSaavn(query, mode = "search", page = 1, limit = 24) {
+  try {
+    const res = await fetch(`/api/music?mode=${encodeURIComponent(mode)}&q=${encodeURIComponent(query || "")}&p=${page}&n=${limit}`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data?.tracks) ? data.tracks : [];
+  } catch {
+    return [];
+  }
+}
 
 async function searchAllMusic(query, label, append = false) {
   const q = String(query || "").trim();
   if (!q) return;
   if (!append) pageOffset = 0;
   const reg = getRegionProfile();
-  if (status && !append) status.textContent = label || `Searching "${q}" across global catalogs…`;
+  if (status && !append) status.textContent = label || `Searching "${q}" (full-length tracks)…`;
   try {
+    const page = pageOffset + 1;
     const off = pageOffset * 24;
-    const [itRes, audRes] = await Promise.allSettled([
-      fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=${reg.country}&media=music&limit=30&offset=${off}`).then((r) => (r.ok ? r.json() : { results: [] })),
+    const [saavnRows, audRes] = await Promise.allSettled([
+      fetchFullSaavn(q, "search", page, 24),
       fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&limit=24&offset=${off}&app_name=ARRAI`).then((r) => (r.ok ? r.json() : { data: [] })),
     ]);
-    const itRows = itRes.status === "fulfilled" ? (itRes.value.results || []).filter((r) => r.previewUrl).map(mapItunesTrack) : [];
-    const audRows = audRes.status === "fulfilled" ? (audRes.value.data || []).filter((r) => r.id && r.is_streamable !== false).map(mapAudiusTrack) : [];
+    const fullRows = saavnRows.status === "fulfilled" ? saavnRows.value : [];
+    const audRows = audRes.status === "fulfilled"
+      ? (audRes.value.data || []).filter((r) => r.id && r.is_streamable !== false && (r.duration || 0) >= 50).map(mapAudiusTrack)
+      : [];
     const localMatches = localTracks.filter((t) => `${t.title} ${t.artist} ${t.team}`.toLowerCase().includes(q.toLowerCase()));
-    const merged = append ? [...globalTracks, ...itRows, ...audRows] : [...itRows, ...audRows, ...localMatches];
+    const merged = append ? [...globalTracks, ...fullRows, ...audRows] : [...fullRows, ...audRows, ...localMatches];
     globalTracks = dedupeAndRankTracks(merged, append ? "" : q);
-    if (status) status.textContent = `${globalTracks.length} tracks ready for "${q}" (${reg.label}) ✦`;
+    if (status) status.textContent = `${globalTracks.length} full-length tracks ready for "${q}" (${reg.label}) ✦`;
     renderArtistStrip(globalTracks);
     render();
   } catch {
@@ -304,54 +352,28 @@ async function fetchNewReleases(append = false) {
   const reg = getRegionProfile();
   if (!append) {
     pageOffset = 0;
-    if (status) status.textContent = `Fetching live New Releases for ${reg.label}…`;
+    if (status) status.textContent = `Fetching full-length New Releases for ${reg.label}…`;
   }
   const q = reg.queries[pageOffset % reg.queries.length];
+  const page = pageOffset + 1;
   const off = pageOffset * 20;
   try {
-    const tasks = [
-      fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=${reg.country}&media=music&limit=25&offset=${off}`).then((r) => (r.ok ? r.json() : { results: [] })),
+    const [saavnHome, saavnQuery, audRes] = await Promise.allSettled([
+      !append ? fetchFullSaavn("", "new", 1, 24) : Promise.resolve([]),
+      fetchFullSaavn(q, "search", page, 24),
       fetch(`https://discoveryprovider.audius.co/v1/tracks/trending?time=week&limit=20&offset=${off}&app_name=ARRAI`).then((r) => (r.ok ? r.json() : { data: [] })),
-    ];
-    if (!append) {
-      tasks.unshift(
-        fetch(`https://itunes.apple.com/${reg.country}/rss/topsongs/limit=25/json`)
-          .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null)
-      );
-    }
-    const results = await Promise.allSettled(tasks);
-    let rssTracks = [];
-    let resOffset = 0;
-    if (!append) {
-      resOffset = 1;
-      const rss = results[0].status === "fulfilled" ? results[0].value : null;
-      const entries = rss?.feed?.entry || [];
-      if (entries.length) {
-        const topTerms = entries.slice(0, 12).map((e) => `${e["im:name"]?.label || ""} ${e["im:artist"]?.label || ""}`.trim()).filter(Boolean);
-        const previews = await Promise.allSettled(
-          topTerms.map((term, idx) =>
-            fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=${reg.country}&media=music&limit=1`)
-              .then((r) => (r.ok ? r.json() : { results: [] }))
-              .then((d) => {
-                const hit = (d.results || [])[0];
-                return hit?.previewUrl ? { ...mapItunesTrack(hit), _chartRank: idx + 1, description: `New Chart #${idx + 1} · ${reg.label}` } : null;
-              })
-          )
-        );
-        rssTracks = previews.filter((p) => p.status === "fulfilled" && p.value).map((p) => p.value);
-      }
-    }
-    const itRes = results[resOffset];
-    const audRes = results[resOffset + 1];
-    const itRows = itRes?.status === "fulfilled" ? (itRes.value.results || []).filter((r) => r.previewUrl).map(mapItunesTrack) : [];
-    const audRows = audRes?.status === "fulfilled" ? (audRes.value.data || []).filter((r) => r.id && r.is_streamable !== false).map(mapAudiusTrack) : [];
+    ]);
+    const homeRows = saavnHome.status === "fulfilled" ? saavnHome.value : [];
+    const queryRows = saavnQuery.status === "fulfilled" ? saavnQuery.value : [];
+    const audRows = audRes.status === "fulfilled"
+      ? (audRes.value.data || []).filter((r) => r.id && r.is_streamable !== false && (r.duration || 0) >= 50).map(mapAudiusTrack)
+      : [];
     const freshUploads = !append ? localTracks.slice(0, 8) : [];
     const combined = append
-      ? [...globalTracks, ...itRows, ...audRows]
-      : [...freshUploads, ...rssTracks, ...itRows, ...audRows];
+      ? [...globalTracks, ...queryRows, ...audRows]
+      : [...freshUploads, ...homeRows, ...queryRows, ...audRows];
     globalTracks = rankTracksByRegionAndPopularity(dedupeAndRankTracks(combined, ""));
-    if (status) status.textContent = `${globalTracks.length} live New Releases & top songs (${reg.label}) 🆕`;
+    if (status) status.textContent = `${globalTracks.length} full-length New Releases (${reg.label}) 🆕`;
     renderArtistStrip(globalTracks);
     render();
   } catch {
@@ -363,24 +385,27 @@ async function fetchMostPlayed(append = false) {
   const reg = getRegionProfile();
   if (!append) {
     pageOffset = 0;
-    if (status) status.textContent = `Ranking Most Played songs for ${reg.label}…`;
+    if (status) status.textContent = `Ranking Most Played full-length songs for ${reg.label}…`;
   }
+  const page = pageOffset + 1;
   const off = pageOffset * 24;
   try {
-    const [audRes, itRes] = await Promise.allSettled([
+    const [saavnRows, audRes] = await Promise.allSettled([
+      fetchFullSaavn(reg.queries[pageOffset % reg.queries.length], "search", page, 24),
       fetch(`https://discoveryprovider.audius.co/v1/tracks/trending?time=allTime&limit=24&offset=${off}&app_name=ARRAI`).then((r) => (r.ok ? r.json() : { data: [] })),
-      fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(reg.queries[pageOffset % reg.queries.length])}&country=${reg.country}&media=music&limit=24&offset=${off}`).then((r) => (r.ok ? r.json() : { results: [] })),
     ]);
-    const audRows = audRes.status === "fulfilled" ? (audRes.value.data || []).filter((r) => r.id && r.is_streamable !== false).map(mapAudiusTrack) : [];
-    const itRows = itRes.status === "fulfilled" ? (itRes.value.results || []).filter((r) => r.previewUrl).map(mapItunesTrack) : [];
+    const fullRows = saavnRows.status === "fulfilled" ? saavnRows.value : [];
+    const audRows = audRes.status === "fulfilled"
+      ? (audRes.value.data || []).filter((r) => r.id && r.is_streamable !== false && (r.duration || 0) >= 50).map(mapAudiusTrack)
+      : [];
     const st = getStats();
-    const merged = dedupeAndRankTracks(append ? [...globalTracks, ...audRows, ...itRows] : [...localTracks, ...audRows, ...itRows], "");
+    const merged = dedupeAndRankTracks(append ? [...globalTracks, ...fullRows, ...audRows] : [...localTracks, ...fullRows, ...audRows], "");
     globalTracks = merged.sort((a, b) => {
       const aScore = (Number(a.playCount) || 0) + (st.plays?.[a.title] || 0) * 10000;
       const bScore = (Number(b.playCount) || 0) + (st.plays?.[b.title] || 0) * 10000;
       return bScore - aScore;
     });
-    if (status) status.textContent = `${globalTracks.length} Most Played songs ranked #1→#${globalTracks.length} 👑`;
+    if (status) status.textContent = `${globalTracks.length} Most Played full-length songs ranked #1→#${globalTracks.length} 👑`;
     renderArtistStrip(globalTracks);
     render();
   } catch {}
@@ -856,14 +881,16 @@ async function openArtistProfile(artistName) {
 
   let artistTracks = [];
   try {
-    const [itRes, audRes] = await Promise.allSettled([
-      fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(name)}&entity=song&limit=30`).then((r) => (r.ok ? r.json() : { results: [] })),
+    const [saavnRows, audRes] = await Promise.allSettled([
+      fetchFullSaavn(name, "search", 1, 30),
       fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(name)}&limit=24&app_name=ARRAI`).then((r) => (r.ok ? r.json() : { data: [] })),
     ]);
-    const itRows = itRes.status === "fulfilled" ? (itRes.value.results || []).filter((r) => r.previewUrl).map(mapItunesTrack) : [];
-    const audRows = audRes.status === "fulfilled" ? (audRes.value.data || []).filter((r) => r.id && r.is_streamable !== false).map(mapAudiusTrack) : [];
+    const fullRows = saavnRows.status === "fulfilled" ? saavnRows.value : [];
+    const audRows = audRes.status === "fulfilled"
+      ? (audRes.value.data || []).filter((r) => r.id && r.is_streamable !== false && (r.duration || 0) >= 50).map(mapAudiusTrack)
+      : [];
     const localRows = localTracks.filter((t) => `${t.artist} ${t.title}`.toLowerCase().includes(name.toLowerCase()));
-    const combined = dedupeAndRankTracks([...itRows, ...audRows, ...localRows], name);
+    const combined = dedupeAndRankTracks([...fullRows, ...audRows, ...localRows], name);
     const low = name.toLowerCase();
     artistTracks = combined.sort((a, b) => {
       const aMatch = String(a.artist || "").toLowerCase().includes(low) ? 1 : 0;
