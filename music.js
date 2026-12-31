@@ -403,6 +403,17 @@ document.querySelector("#musicSpeedSelect")?.addEventListener("change", (e) => {
   if (audio) audio.playbackRate = rate;
   window.cuteNotice?.(`Playback speed: ${rate}x`);
 });
+document.querySelector("#musicExportFavsBtn")?.addEventListener("click", () => {
+  const favs = getFavs();
+  if (!favs.length) return window.cuteNotice?.("Save some favorite songs first!");
+  const blob = new Blob([JSON.stringify(favs, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "arrai-favorite-songs.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  window.cuteNotice?.(`Exported ${favs.length} favorite tracks! ❤️`, "success");
+});
 
 const runGlobalSearch = () => {
   const rawQ = (document.querySelector("#musicSearch")?.value || "").trim();

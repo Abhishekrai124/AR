@@ -1429,6 +1429,25 @@
     }
   }
 
+  // Global Music Keyboard Shortcuts (Space = Play/Pause, M = Mute, Shift+Arrows = Seek ±10s)
+  document.addEventListener("keydown", (e) => {
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) return;
+    const aud = document.querySelector("#audioPlayer");
+    if (!aud || !aud.src) return;
+    if (e.code === "Space") {
+      e.preventDefault();
+      if (aud.paused) aud.play().catch(() => {});
+      else aud.pause();
+    } else if (e.key.toLowerCase() === "m") {
+      aud.muted = !aud.muted;
+      window.cuteNotice?.(aud.muted ? "Music Muted 🔇" : "Music Unmuted 🔊");
+    } else if (e.shiftKey && e.key === "ArrowRight") {
+      aud.currentTime = Math.min(aud.duration || aud.currentTime + 10, aud.currentTime + 10);
+    } else if (e.shiftKey && e.key === "ArrowLeft") {
+      aud.currentTime = Math.max(0, aud.currentTime - 10);
+    }
+  });
+
   // Global Footer Live Status Pill
   const footer = document.querySelector("footer");
   if (footer && !footer.querySelector("#arraiStatusPill")) {
