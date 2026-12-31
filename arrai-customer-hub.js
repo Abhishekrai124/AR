@@ -555,8 +555,19 @@
     const fab = document.createElement("div");
     fab.id = "arraiCustomerHubFab";
     fab.className = "arrai-hub-fab";
+    const VIBE_SUGGESTIONS = [
+      { line: "Kya yaar, phir se 2 baje raat ko site khol li? 😭 Chalo ek gaana sunte hain!", song: "Tu Hai Kahan AUR" },
+      { line: "Ye code aise nahi likhte bhai, pehle ek cup chai laao ☕💻", song: "Softly Karan Aujla" },
+      { line: "Seen kar ke reply na karne walon ke liye alag se server banega 🤡", song: "Hass Hass Diljit Dosanjh" },
+      { line: "Aaj mood thoda romantic ho raha hai kya? 🥺👉👈 Ye suno na:", song: "Apna Bana Le Arijit Singh" },
+      { line: "Boring lag raha hai? Arcade mein Snake khel ya kisi ko roast maar 😈", song: "With You AP Dhillon" },
+      { line: "Itna attitude toh WiFi bhi nahi dikhata jitna tum dikha rahe ho 💅✨", song: "Iraaday Abdul Hannan" },
+      { line: "Missing someone? Koi baat nahi, full volume pe ye track bajao 🎧💗", song: "Husn Anuv Jain" },
+    ];
+
     fab.innerHTML = `
       <button type="button" id="arraiHubCmdBtn" class="arrai-hub-pill" title="Quick Menu & Search (Ctrl+K)">⚡ Hub</button>
+      <button type="button" id="arraiHubVibeBtn" class="arrai-hub-pill" title="Random Roast, Cute Vibe & Song Suggestion">😈 Vibe + Song</button>
       <button type="button" id="arraiHubBellBtn" class="arrai-hub-pill" title="Notifications & Support">
         🔔 <span id="arraiHubBadge" class="arrai-hub-badge" hidden>0</span>
       </button>
@@ -566,6 +577,14 @@
 
     fab.querySelector("#arraiHubCmdBtn")?.addEventListener("click", () => openHub("cmd"));
     fab.querySelector("#arraiHubBellBtn")?.addEventListener("click", () => openHub("notifs"));
+    fab.querySelector("#arraiHubVibeBtn")?.addEventListener("click", () => {
+      const pick = VIBE_SUGGESTIONS[Math.floor(Math.random() * VIBE_SUGGESTIONS.length)];
+      window.cuteNotice?.(`${pick.line} 🎶 (${pick.song})`, "success");
+      if (location.pathname.includes("music")) {
+        const inp = document.querySelector("#musicSearch");
+        if (inp) { inp.value = pick.song; document.querySelector("#globalMusicSearchBtn")?.click(); }
+      }
+    });
 
     document.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
