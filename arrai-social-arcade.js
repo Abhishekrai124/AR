@@ -301,9 +301,9 @@
      ------------------------------------------------------------------------ */
   const renderTyping = (host) => {
     const prompts = [
-      "Music connects every soul across cities and languages in seconds.",
-      "Build clean products, ship fast, and keep every user smiling.",
-      "Chai on a rainy evening makes every bug easy to solve.",
+      "Itna slow type karoge toh WiFi bhi sharma ke disconnect ho jayega.",
+      "Reply late dene walon ka alag hi attitude hota hai, jaise PM ka kaam chal raha ho.",
+      "Tumhare typing speed se tez toh Monday subah ki neend aati hai.",
     ];
     const target = prompts[Math.floor(Math.random() * prompts.length)];
     let startTs = 0;
@@ -350,7 +350,7 @@
     ];
     let qi = 0;
     let qScore = 0;
-    const wheelItems = ["☕ Chai Treat", "🎧 Play Favorite Song", "⚡ 20m Focus", "🎮 One More Game", "🌟 Share a Smile", "📚 Read 5 Pages"];
+    const wheelItems = ["😈 Roast Someone in DM", "☕ Dost se Chai Mangwao", "😂 Apna Purana Status Padho", "🎧 Sad Song Lagao & Ro Lo", "🔥 Truth Bolna Padega", "🤡 Seen Kar Ke Chhod Do"];
 
     const draw = () => {
       const cur = questions[qi];
