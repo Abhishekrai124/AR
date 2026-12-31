@@ -586,6 +586,111 @@
       }
     });
 
+    /* ----------------------------------------------------------------------
+       6. Site-Wide Prank, Search Teaser & Savage Hinglish Roast Engine
+       ---------------------------------------------------------------------- */
+    const prankStyle = document.createElement("style");
+    prankStyle.textContent = `
+      @keyframes arraiPrankShake {
+        0%, 100% { transform: translate(0, 0); }
+        20% { transform: translate(-6px, 3px) skewX(2deg); }
+        40% { transform: translate(6px, -3px) skewX(-2deg); }
+        60% { transform: translate(-4px, -2px); }
+        80% { transform: translate(4px, 2px); }
+      }
+      .arrai-prank-glitch {
+        animation: arraiPrankShake 0.42s ease-in-out 2;
+        filter: hue-rotate(40deg) contrast(1.12);
+      }
+      .arrai-prank-banner {
+        position: fixed;
+        top: 18px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 10050;
+        max-width: min(92vw, 440px);
+        padding: 14px 18px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, rgba(127, 29, 29, 0.96), rgba(30, 27, 75, 0.97));
+        border: 1px solid rgba(251, 113, 133, 0.65);
+        color: #fff;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+        font-size: 0.88rem;
+        line-height: 1.45;
+        text-align: center;
+      }
+    `;
+    document.head.appendChild(prankStyle);
+
+    const showPrankBanner = (msg, ms = 3200, lockScroll = false) => {
+      document.querySelector(".arrai-prank-banner")?.remove();
+      const box = document.createElement("div");
+      box.className = "arrai-prank-banner";
+      box.innerHTML = `<strong>😈 ARRAI Roast Alert</strong><div style="margin-top:4px;">${esc(msg)}</div>`;
+      document.body.appendChild(box);
+      if (lockScroll) {
+        document.body.classList.add("arrai-prank-glitch");
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        setTimeout(() => {
+          document.body.style.overflow = prevOverflow;
+          document.body.classList.remove("arrai-prank-glitch");
+        }, 2200);
+      }
+      setTimeout(() => box.remove(), ms);
+    };
+
+    const SEARCH_ROASTS = [
+      { re: /tu hai kahan|sad|arijit|breakup|alone|cry|hurt|miss/i, msg: "Arre bhai, phir se ex ki yaad aa gayi kya? 😭💔 Ye le, ro le thoda!" },
+      { re: /aujla|diljit|dhillon|party|phonk|gym|badshah|honey/i, msg: "Ohooo! Aaj full badmashi mood mein hai chacha 🔥🔊" },
+      { re: /18\+|nsfw|porn|hentai|xxx|nude|sexy|adult/i, msg: "Na bhai, main tere ko nahi dikhane wala! 😤🔞 Kya be, sharam kar le thodi! Scroll lock!" , lock: true },
+      { re: /@|abhishek|girl|boy|crush|gf|bf|love/i, msg: "Bhai kisko stalk kar raha hai bey? 👀📸 Pakda gaya!" },
+    ];
+
+    const teaseSearch = (rawVal) => {
+      const q = String(rawVal || "").trim();
+      if (!q) {
+        showPrankBanner("Kya be! Khali dabba search karke kya dhoondh raha hai? 🤡 Kuch toh likh le bhai!");
+        return;
+      }
+      const hit = SEARCH_ROASTS.find((r) => r.re.test(q));
+      if (hit) {
+        showPrankBanner(hit.msg, 3400, Boolean(hit.lock));
+      } else {
+        const generic = [
+          `Kya yaar "${q}" search kar raha hai? Dekhte hain tere taste mein kitna dum hai 😏🔍`,
+          `Bhai "${q}"?! Thik hai chacha, laa raha hoon… sabar kar 👀⚡`,
+          `Ooh "${q}"! Aaj kuch naya dekhne ka mann hai kya? 😜✨`,
+        ];
+        showPrankBanner(generic[Math.floor(Math.random() * generic.length)], 2600, false);
+      }
+    };
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.target?.matches('input[type="search"]')) {
+        teaseSearch(e.target.value);
+      }
+    }, true);
+
+    document.addEventListener("click", (e) => {
+      const searchBtn = e.target.closest("#globalMusicSearchBtn, #gallerySearchBtn, #onlineBookSearchBtn, #globalStorySearchBtn, #wikiSearchBtn");
+      if (searchBtn) {
+        const inp = searchBtn.closest("section, form, div")?.querySelector('input[type="search"], input[type="text"]');
+        if (inp) teaseSearch(inp.value);
+        return;
+      }
+      if (e.target.closest("#safeModeToggleBtn")) {
+        showPrankBanner("Na bhai, main nahi tujhe dikhaunga ye sab! 😤🙈 Pehle chill maar le!", 2600, true);
+      }
+    }, true);
+
+    document.addEventListener("invalid", (e) => {
+      const el = e.target;
+      if (el?.matches("input, textarea, select")) {
+        showPrankBanner("Galat ya adhoora daal diya bhai! Dhyan kahan hai tera? 😂🤦‍♂️", 2800, false);
+      }
+    }, true);
+
     document.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
