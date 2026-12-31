@@ -1387,11 +1387,14 @@
           art.dataset.category = category;
           art.dataset.fit = "Best for Mobile & Desktop Wallpaper";
           const safeTitle = String(title || "ARRAI Pin").replace(/</g, "&lt;");
+          const mediaEl = media === "video"
+            ? `<video src="${src}" controls playsinline preload="metadata" style="width:100%;border-radius:12px;display:block;"></video>`
+            : `<img src="${src}" alt="${safeTitle}" loading="lazy" />`;
           art.innerHTML = `
-            <img src="${src}" alt="${safeTitle}" loading="lazy" />
+            ${mediaEl}
             <div class="pin-overlay">
               <div class="pin-meta">
-                <span class="pin-tag">${category === "anime" ? "Anime Art" : category === "live-wallpaper" ? "Live Loop" : "HD Wallpaper"}</span>
+                <span class="pin-tag">${category === "anime" ? "Anime Art" : media === "video" ? "Video" : category === "live-wallpaper" ? "Live Loop" : "HD Wallpaper"}</span>
                 <h3>${safeTitle}</h3>
               </div>
               <div class="pin-actions">
@@ -1400,7 +1403,39 @@
               </div>
             </div>`;
           grid.prepend(art);
+          window.hideBrokenImages?.(art);
         };
+
+        // Tap any image/video card directly to open fullscreen lightbox
+        document.addEventListener("click", (e) => {
+          const wpBtn = e.target.closest(".set-site-wp-btn");
+          if (wpBtn) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (wpBtn.dataset.wpSrc) setSiteWallpaper(wpBtn.dataset.wpSrc);
+            return;
+          }
+          const pin = e.target.closest(".masonry-pin");
+          if (!pin || e.target.closest(".pin-actions, button, a")) return;
+          const img = pin.querySelector("img");
+          const vid = pin.querySelector("video");
+          const title = pin.querySelector("h3")?.textContent || "ARRAI Pin";
+          if (vid && vid.src) {
+            lbImg.hidden = true;
+            lbVideo.hidden = false;
+            lbVideo.src = vid.src;
+            if (lbTitle) lbTitle.textContent = title;
+            lightbox.hidden = false;
+            lightbox.style.display = "grid";
+          } else if (img && img.src) {
+            lbVideo.hidden = true;
+            lbImg.hidden = false;
+            lbImg.src = img.src;
+            if (lbTitle) lbTitle.textContent = title;
+            lightbox.hidden = false;
+            lightbox.style.display = "grid";
+          }
+        });
 
         document.addEventListener("click", async (e) => {
           const dl = e.target.closest(".ext-dl-btn");
@@ -1415,7 +1450,7 @@
             const blob = await res.blob();
             const a = document.createElement("a");
             a.href = URL.createObjectURL(blob);
-            a.download = `${name}.${blob.type.includes("gif") ? "gif" : blob.type.includes("png") ? "png" : "jpg"}`;
+            a.download = `${name}.${blob.type.includes("mp4") ? "mp4" : blob.type.includes("webm") ? "webm" : blob.type.includes("gif") ? "gif" : blob.type.includes("png") ? "png" : "jpg"}`;
             a.click();
             setTimeout(() => URL.revokeObjectURL(a.href), 2000);
           } catch {
@@ -1466,19 +1501,22 @@
           } catch { window.cuteNotice?.("Could not load animated loops right now.", "error"); }
         });
 
-        // Universal Online Pinboard Search (Filters curated pins + User Uploads + searches online + Search History)
+        // Universal Online Pinboard Search (Safe Mode 18+ filter + Images & Videos + User Uploads + Search History)
         const GAL_HIST_KEY = "arrai_gallery_search_hist_v1";
+        const isMatureTerm = (str) => /\b(18\+|nsfw|porn|nude|naked|xxx|hentai|erotic|sexy|adult)\b/i.test(String(str || ""));
         const renderGalleryHist = () => {
           const box = document.querySelector("#gallerySearchHistory");
           if (!box) return;
           let hist = [];
           try { hist = JSON.parse(localStorage.getItem(GAL_HIST_KEY) || "[]"); } catch {}
+          if (!matureUnlocked) hist = hist.filter((h) => !isMatureTerm(h));
           box.innerHTML = hist.length
             ? `<small style="color:var(--muted);font-size:0.72rem;">Recent:</small>` +
               hist.map((h) => `<button type="button" class="gallery-filter-btn gal-hist-chip" data-q="${String(h).replace(/"/g, "&quot;")}" style="padding:3px 9px;font-size:0.72rem;">${String(h).replace(/</g, "&lt;")}</button>`).join("")
             : "";
         };
         renderGalleryHist();
+        safeModeBtn?.addEventListener("click", () => setTimeout(renderGalleryHist, 100));
         document.querySelector("#gallerySearchHistory")?.addEventListener("click", (e) => {
           const btn = e.target.closest(".gal-hist-chip");
           if (!btn) return;
@@ -1489,43 +1527,52 @@
         const runGalleryOnlineSearch = async () => {
           const q = (document.querySelector("#gallerySearchInput")?.value || "").trim();
           const uploadsGrid = document.querySelector("#communityUploadsGrid");
+          const matureGrid = document.querySelector("#matureVaultGrid");
           if (!q) {
             grid?.querySelectorAll(".masonry-pin").forEach((pin) => { pin.style.display = "inline-block"; });
             uploadsGrid?.querySelectorAll(".masonry-pin").forEach((pin) => { pin.style.display = "inline-block"; });
             return;
           }
+          if (!matureUnlocked && isMatureTerm(q)) {
+            window.cuteNotice?.("Safe Mode is ON — 18+ search terms are filtered.", "error");
+            return;
+          }
           try {
             let hist = JSON.parse(localStorage.getItem(GAL_HIST_KEY) || "[]");
-            hist = [q, ...hist.filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 8);
+            hist = [q, ...hist.filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 10);
             localStorage.setItem(GAL_HIST_KEY, JSON.stringify(hist));
             renderGalleryHist();
           } catch {}
 
           const lower = q.toLowerCase();
-          [grid, uploadsGrid].forEach((zone) => {
+          const zones = matureUnlocked ? [grid, uploadsGrid, matureGrid] : [grid, uploadsGrid];
+          zones.forEach((zone) => {
             zone?.querySelectorAll(".masonry-pin").forEach((pin) => {
               const txt = (pin.textContent + " " + (pin.dataset.category || "")).toLowerCase();
               pin.style.display = txt.includes(lower) ? "inline-block" : "none";
             });
           });
-          window.cuteNotice?.(`Searching "${q}" across uploads & online… 🔍`);
+          window.cuteNotice?.(`Searching "${q}" across pics, videos & uploads… 🔍`);
           try {
-            const wikiRes = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrnamespace=6&gsrlimit=14&prop=imageinfo&iiprop=url|mime&iiurlwidth=900&format=json&origin=*`);
+            const wikiRes = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrnamespace=6&gsrlimit=18&prop=imageinfo&iiprop=url|mime&iiurlwidth=900&format=json&origin=*`);
             const wikiData = await wikiRes.json();
             const pages = Object.values(wikiData?.query?.pages || {});
             let added = 0;
             pages.forEach((pg) => {
               const info = pg?.imageinfo?.[0];
-              if (!info?.thumburl && !info?.url) return;
-              if (info.mime && !info.mime.startsWith("image/")) return;
+              if (!info?.url && !info?.thumburl) return;
+              const mime = String(info.mime || "");
+              if (!mime.startsWith("image/") && !mime.startsWith("video/")) return;
+              const isVid = mime.startsWith("video/");
               appendExternalPin({
-                src: info.thumburl || info.url,
+                src: isVid ? info.url : (info.thumburl || info.url),
                 title: (pg.title || q).replace(/^File:/i, "").replace(/\.[a-z0-9]+$/i, "").slice(0, 48),
-                category: "nature",
+                category: isVid ? "live-wallpaper" : "nature",
+                media: isVid ? "video" : "image",
               });
               added++;
             });
-            window.cuteNotice?.(added ? `Found ${added} pins for "${q}" ✨` : `Filtered pins for "${q}"`, "success");
+            window.cuteNotice?.(added ? `Found ${added} pics & videos for "${q}" ✨` : `Filtered pins for "${q}"`, "success");
           } catch {
             window.cuteNotice?.("Online search unavailable right now.", "error");
           }
