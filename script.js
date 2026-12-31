@@ -2344,16 +2344,54 @@ const applyMasterProfileToForms = (profile) => {
     window.applyArraiStealthMode();
     new MutationObserver(() => window.applyArraiStealthMode()).observe(document.body, { childList: true, subtree: true });
   }
+
+  // Global Supabase Sync for Owner My Data ON/OFF across ALL visitors worldwide
+  const syncGlobalStealthFromServer = async () => {
+    try {
+      const sb = window.arraiSupabase;
+      if (!sb) return;
+      const { data: ownerProf } = await sb
+        .from("profiles")
+        .select("social_links")
+        .eq("community_role", "owner")
+        .maybeSingle();
+      const sl = ownerProf?.social_links;
+      if (sl && typeof sl.owner_data_public === "boolean") {
+        const serverStealth = !sl.owner_data_public;
+        const localStealth = window.arraiIsStealthMode();
+        localStorage.setItem(STEALTH_KEY, serverStealth ? "1" : "0");
+        if (serverStealth !== localStealth) {
+          if (serverStealth) {
+            window.applyArraiStealthMode();
+          } else {
+            location.reload();
+          }
+        }
+      }
+    } catch {}
+  };
+  setTimeout(syncGlobalStealthFromServer, 200);
+  setInterval(syncGlobalStealthFromServer, 15000);
+
   const stealthToggleBtn = document.querySelector("#bubbleStealthToggleBtn") || wrap.querySelector("#bubbleStealthToggleBtn");
-  stealthToggleBtn?.addEventListener("click", (e) => {
+  stealthToggleBtn?.addEventListener("click", async (e) => {
     e.preventDefault();
     e.stopPropagation();
     const nextOff = !window.arraiIsStealthMode();
     try { localStorage.setItem(STEALTH_KEY, nextOff ? "1" : "0"); } catch {}
     stealthToggleBtn.textContent = nextOff ? "🕵️ My Data: OFF" : "👁️ My Data: ON";
     if (nextOff) window.applyArraiStealthMode();
-    window.cuteNotice?.(nextOff ? "My Data: OFF — Pure arrai.in brand mode active 🕵️" : "My Data: ON — Owner identity restored 👁️", "success");
-    setTimeout(() => location.reload(), 120);
+    try {
+      const sb = window.arraiSupabase;
+      const prof = window.arraiMasterProfile;
+      if (sb && prof?.id) {
+        const { data: cur } = await sb.from("profiles").select("social_links").eq("id", prof.id).maybeSingle();
+        const sl = { ...(cur?.social_links || {}), owner_data_public: !nextOff };
+        await sb.from("profiles").update({ social_links: sl }).eq("id", prof.id);
+      }
+    } catch {}
+    window.cuteNotice?.(nextOff ? "My Data: OFF — Global arrai.in brand mode active for everyone 🕵️" : "My Data: ON — Owner identity & full data live globally 👁️", "success");
+    setTimeout(() => location.reload(), 220);
   });
 
   camBtn?.addEventListener("click", (e) => {
