@@ -6,10 +6,33 @@ const audio = document.querySelector("#audioPlayer");
 
 let localTracks = [];
 let globalTracks = [];
-let activeTab = "audius-trending";
+let activeTab = "new-releases";
 let activeQuery = "";
+let pageOffset = 0;
+let isLoadingMore = false;
 let isLooping = false;
 let isShuffling = false;
+
+const REGION_KEY = "arrai_music_region_v1";
+const REGION_PROFILES = {
+  in: { country: "in", lang: "hindi", label: "🇮🇳 India · Hindi / Bollywood", keywords: ["hindi", "bollywood", "punjabi", "desi", "indian", "arijit", "diljit", "bhojpuri", "tamil", "telugu"], queries: ["new hindi songs 2026", "latest bollywood songs", "new punjabi songs", "indian indie trending", "bhojpuri hit songs", "arijit singh latest"] },
+  pk: { country: "pk", lang: "urdu", label: "🇵🇰 Pakistan · Urdu / Sufi", keywords: ["urdu", "pakistan", "coke studio", "sufi", "punjabi", "qawwali", "ghazal", "aur", "atif", "talha"], queries: ["new pakistani songs", "coke studio pakistan", "urdu hit songs", "new punjabi songs", "talha anjum", "atif aslam"] },
+  punjabi: { country: "in", lang: "punjabi", label: "🔥 Punjabi Hits", keywords: ["punjabi", "karan aujla", "diljit", "ap dhillon", "sidhu", "shubh", "bhangra"], queries: ["new punjabi songs 2026", "karan aujla", "diljit dosanjh", "ap dhillon", "shubh punjabi"] },
+  us: { country: "us", lang: "english", label: "🇺🇸 Global · English", keywords: ["pop", "hip-hop", "rap", "rock", "electronic", "r&b"], queries: ["new music friday 2026", "global top 50 hits", "billboard hot 100", "trending pop hits"] },
+  jp: { country: "jp", lang: "japanese", label: "🇯🇵 Japan · Anime / J-Pop", keywords: ["j-pop", "anime", "japanese", "yoasobi", "ado", "lisa"], queries: ["new jpop 2026", "anime opening 2026", "yoasobi", "ado japanese"] },
+  kr: { country: "kr", lang: "korean", label: "🇰🇷 Korea · K-Pop", keywords: ["k-pop", "korean", "bts", "blackpink", "newjeans", "stray kids"], queries: ["new kpop 2026", "korean top charts", "newjeans", "stray kids"] },
+};
+const getRegionProfile = () => {
+  const saved = localStorage.getItem(REGION_KEY) || "auto";
+  if (saved !== "auto" && REGION_PROFILES[saved]) return REGION_PROFILES[saved];
+  const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || "").toLowerCase();
+  const langs = (navigator.languages || [navigator.language || ""]).join(",").toLowerCase();
+  if (tz.includes("karachi") || langs.includes("ur")) return REGION_PROFILES.pk;
+  if (tz.includes("tokyo") || langs.includes("ja")) return REGION_PROFILES.jp;
+  if (tz.includes("seoul") || langs.includes("ko")) return REGION_PROFILES.kr;
+  if (tz.includes("kolkata") || tz.includes("calcutta") || langs.includes("hi") || langs.includes("pa") || langs.includes("bn")) return REGION_PROFILES.in;
+  return REGION_PROFILES.in;
+};
 
 const FAVS_KEY = "arrai_music_favs_v1";
 const STATS_KEY = "arrai_music_stats_v1";
@@ -144,11 +167,15 @@ function render() {
 
           const claimInfo = getArtistClaim(t.artist);
           const artistBadge = claimInfo ? ` <span title="Verified Claimed Artist" style="color:#fbbf24;">👑</span>` : "";
+          const rankIdx = rows.indexOf(t) + 1;
+          const rankBadge = (activeTab === "new-releases" || activeTab === "most-played" || activeTab === "audius-trending") && rankIdx <= 10
+            ? `<span style="color:#fbbf24;font-weight:700;">#${rankIdx}</span> · `
+            : "";
 
           return `<article class="music-card">
             ${artHtml}
             <div style="min-width:0;flex:1;">
-              <p class="eyebrow">${badge}</p>
+              <p class="eyebrow">${rankBadge}${badge}</p>
               <h2>${safe(t.title)}</h2>
               <p><button type="button" class="artist-profile-link" data-artist="${safe(t.artist)}">${safe(t.artist)}${artistBadge}</button>${t.team && !t.source ? ` · ${safe(t.team)}` : ""}</p>
               <small>${subline}</small>
@@ -232,24 +259,157 @@ const mapItunesTrack = (r) => ({
   _catalog: "itunes",
 });
 
-async function searchAllMusic(query, label) {
+async function searchAllMusic(query, label, append = false) {
   const q = String(query || "").trim();
   if (!q) return;
-  if (status) status.textContent = label || `Searching "${q}" across global catalogs…`;
+  if (!append) pageOffset = 0;
+  const reg = getRegionProfile();
+  if (status && !append) status.textContent = label || `Searching "${q}" across global catalogs…`;
   try {
+    const off = pageOffset * 24;
     const [itRes, audRes] = await Promise.allSettled([
-      fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=30`).then((r) => (r.ok ? r.json() : { results: [] })),
-      fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&limit=24&app_name=ARRAI`).then((r) => (r.ok ? r.json() : { data: [] })),
+      fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=${reg.country}&media=music&limit=30&offset=${off}`).then((r) => (r.ok ? r.json() : { results: [] })),
+      fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&limit=24&offset=${off}&app_name=ARRAI`).then((r) => (r.ok ? r.json() : { data: [] })),
     ]);
     const itRows = itRes.status === "fulfilled" ? (itRes.value.results || []).filter((r) => r.previewUrl).map(mapItunesTrack) : [];
     const audRows = audRes.status === "fulfilled" ? (audRes.value.data || []).filter((r) => r.id && r.is_streamable !== false).map(mapAudiusTrack) : [];
     const localMatches = localTracks.filter((t) => `${t.title} ${t.artist} ${t.team}`.toLowerCase().includes(q.toLowerCase()));
-    globalTracks = dedupeAndRankTracks([...itRows, ...audRows, ...localMatches], q);
-    if (status) status.textContent = `${globalTracks.length} tracks ready for "${q}" ✦`;
+    const merged = append ? [...globalTracks, ...itRows, ...audRows] : [...itRows, ...audRows, ...localMatches];
+    globalTracks = dedupeAndRankTracks(merged, append ? "" : q);
+    if (status) status.textContent = `${globalTracks.length} tracks ready for "${q}" (${reg.label}) ✦`;
     renderArtistStrip(globalTracks);
     render();
   } catch {
     if (status) status.textContent = "Could not load tracks right now.";
+  }
+}
+
+const rankTracksByRegionAndPopularity = (list) => {
+  const reg = getRegionProfile();
+  const st = getStats();
+  const plays = st.plays || {};
+  const score = (t) => {
+    const txt = `${t.title || ""} ${t.artist || ""} ${t.team || ""} ${t.description || ""}`.toLowerCase();
+    const regHit = reg.keywords.some((kw) => txt.includes(kw)) ? 400 : 0;
+    const chartScore = t._chartRank ? Math.max(0, 500 - t._chartRank * 14) : 0;
+    const localPlayScore = (plays[t.title] || 0) * 60;
+    const globalPlayScore = Math.min(250, Math.log10((Number(t.playCount) || 0) + 1) * 35);
+    const freshLocal = !t.source && t.created_at ? 320 : 0;
+    return regHit + chartScore + localPlayScore + globalPlayScore + freshLocal;
+  };
+  return [...list].sort((a, b) => score(b) - score(a));
+};
+
+async function fetchNewReleases(append = false) {
+  const reg = getRegionProfile();
+  if (!append) {
+    pageOffset = 0;
+    if (status) status.textContent = `Fetching live New Releases for ${reg.label}…`;
+  }
+  const q = reg.queries[pageOffset % reg.queries.length];
+  const off = pageOffset * 20;
+  try {
+    const tasks = [
+      fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=${reg.country}&media=music&limit=25&offset=${off}`).then((r) => (r.ok ? r.json() : { results: [] })),
+      fetch(`https://discoveryprovider.audius.co/v1/tracks/trending?time=week&limit=20&offset=${off}&app_name=ARRAI`).then((r) => (r.ok ? r.json() : { data: [] })),
+    ];
+    if (!append) {
+      tasks.unshift(
+        fetch(`https://itunes.apple.com/${reg.country}/rss/topsongs/limit=25/json`)
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null)
+      );
+    }
+    const results = await Promise.allSettled(tasks);
+    let rssTracks = [];
+    let resOffset = 0;
+    if (!append) {
+      resOffset = 1;
+      const rss = results[0].status === "fulfilled" ? results[0].value : null;
+      const entries = rss?.feed?.entry || [];
+      if (entries.length) {
+        const topTerms = entries.slice(0, 12).map((e) => `${e["im:name"]?.label || ""} ${e["im:artist"]?.label || ""}`.trim()).filter(Boolean);
+        const previews = await Promise.allSettled(
+          topTerms.map((term, idx) =>
+            fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=${reg.country}&media=music&limit=1`)
+              .then((r) => (r.ok ? r.json() : { results: [] }))
+              .then((d) => {
+                const hit = (d.results || [])[0];
+                return hit?.previewUrl ? { ...mapItunesTrack(hit), _chartRank: idx + 1, description: `New Chart #${idx + 1} · ${reg.label}` } : null;
+              })
+          )
+        );
+        rssTracks = previews.filter((p) => p.status === "fulfilled" && p.value).map((p) => p.value);
+      }
+    }
+    const itRes = results[resOffset];
+    const audRes = results[resOffset + 1];
+    const itRows = itRes?.status === "fulfilled" ? (itRes.value.results || []).filter((r) => r.previewUrl).map(mapItunesTrack) : [];
+    const audRows = audRes?.status === "fulfilled" ? (audRes.value.data || []).filter((r) => r.id && r.is_streamable !== false).map(mapAudiusTrack) : [];
+    const freshUploads = !append ? localTracks.slice(0, 8) : [];
+    const combined = append
+      ? [...globalTracks, ...itRows, ...audRows]
+      : [...freshUploads, ...rssTracks, ...itRows, ...audRows];
+    globalTracks = rankTracksByRegionAndPopularity(dedupeAndRankTracks(combined, ""));
+    if (status) status.textContent = `${globalTracks.length} live New Releases & top songs (${reg.label}) 🆕`;
+    renderArtistStrip(globalTracks);
+    render();
+  } catch {
+    if (status) status.textContent = "Could not load New Releases right now.";
+  }
+}
+
+async function fetchMostPlayed(append = false) {
+  const reg = getRegionProfile();
+  if (!append) {
+    pageOffset = 0;
+    if (status) status.textContent = `Ranking Most Played songs for ${reg.label}…`;
+  }
+  const off = pageOffset * 24;
+  try {
+    const [audRes, itRes] = await Promise.allSettled([
+      fetch(`https://discoveryprovider.audius.co/v1/tracks/trending?time=allTime&limit=24&offset=${off}&app_name=ARRAI`).then((r) => (r.ok ? r.json() : { data: [] })),
+      fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(reg.queries[pageOffset % reg.queries.length])}&country=${reg.country}&media=music&limit=24&offset=${off}`).then((r) => (r.ok ? r.json() : { results: [] })),
+    ]);
+    const audRows = audRes.status === "fulfilled" ? (audRes.value.data || []).filter((r) => r.id && r.is_streamable !== false).map(mapAudiusTrack) : [];
+    const itRows = itRes.status === "fulfilled" ? (itRes.value.results || []).filter((r) => r.previewUrl).map(mapItunesTrack) : [];
+    const st = getStats();
+    const merged = dedupeAndRankTracks(append ? [...globalTracks, ...audRows, ...itRows] : [...localTracks, ...audRows, ...itRows], "");
+    globalTracks = merged.sort((a, b) => {
+      const aScore = (Number(a.playCount) || 0) + (st.plays?.[a.title] || 0) * 10000;
+      const bScore = (Number(b.playCount) || 0) + (st.plays?.[b.title] || 0) * 10000;
+      return bScore - aScore;
+    });
+    if (status) status.textContent = `${globalTracks.length} Most Played songs ranked #1→#${globalTracks.length} 👑`;
+    renderArtistStrip(globalTracks);
+    render();
+  } catch {}
+}
+
+async function loadMoreSongs() {
+  if (isLoadingMore) return;
+  if (activeTab === "local" || activeTab === "favorites" || activeTab === "recent" || activeTab === "radio") return;
+  isLoadingMore = true;
+  const btn = document.querySelector("#musicLoadMoreBtn");
+  if (btn) btn.textContent = "Loading more songs… ⏳";
+  pageOffset += 1;
+  try {
+    if (activeTab === "new-releases") await fetchNewReleases(true);
+    else if (activeTab === "most-played") await fetchMostPlayed(true);
+    else if (activeTab === "audius-trending") {
+      const res = await fetch(`https://discoveryprovider.audius.co/v1/tracks/trending?limit=24&offset=${pageOffset * 24}&app_name=ARRAI`);
+      const d = await res.json();
+      const extra = (d.data || []).filter((r) => r.id && r.is_streamable !== false).map(mapAudiusTrack);
+      globalTracks = dedupeAndRankTracks([...globalTracks, ...extra], "");
+      if (status) status.textContent = `${globalTracks.length} trending tracks loaded ✦`;
+      render();
+    } else {
+      const q = activeQuery || getRegionProfile().queries[pageOffset % getRegionProfile().queries.length];
+      await searchAllMusic(q, "", true);
+    }
+  } finally {
+    isLoadingMore = false;
+    if (btn) btn.textContent = "➕ Load More Songs (Infinite)";
   }
 }
 
@@ -465,7 +625,12 @@ document.querySelectorAll("#globalMusicTabs [data-music-tab]").forEach((btn) => 
     document.querySelectorAll("#globalMusicTabs [data-music-tab]").forEach((b) => b.classList.toggle("active", b === btn));
     activeTab = btn.dataset.musicTab || "audius-trending";
     activeQuery = btn.dataset.query || "";
-    if (activeTab === "audius-trending") {
+    if (activeTab === "new-releases") {
+      fetchNewReleases(false);
+    } else if (activeTab === "most-played") {
+      fetchMostPlayed(false);
+    } else if (activeTab === "audius-trending") {
+      pageOffset = 0;
       fetchAudius("https://discoveryprovider.audius.co/v1/tracks/trending?limit=24&app_name=ARRAI", "Loading trending full-length tracks…");
     } else if (activeTab === "audius-search") {
       searchAllMusic(activeQuery, `Searching "${activeQuery}"…`);
@@ -501,6 +666,24 @@ document.querySelector("#musicMoodStrip")?.addEventListener("click", (e) => {
   activeQuery = mq;
   searchAllMusic(mq, `Mood: ${chip.textContent.trim()}…`);
 });
+const regionEl = document.querySelector("#musicRegionSelect");
+if (regionEl) {
+  regionEl.value = localStorage.getItem(REGION_KEY) || "auto";
+  regionEl.addEventListener("change", (e) => {
+    localStorage.setItem(REGION_KEY, e.target.value);
+    window.cuteNotice?.(`Region updated: ${getRegionProfile().label}`, "success");
+    if (activeTab === "new-releases") fetchNewReleases(false);
+    else if (activeTab === "most-played") fetchMostPlayed(false);
+    else if (activeTab === "audius-search" && activeQuery) searchAllMusic(activeQuery);
+  });
+}
+document.querySelector("#musicLoadMoreBtn")?.addEventListener("click", loadMoreSongs);
+const loadMoreWrap = document.querySelector("#musicLoadMoreWrap");
+if (loadMoreWrap && "IntersectionObserver" in window) {
+  new IntersectionObserver((entries) => {
+    if (entries[0]?.isIntersecting && !isLoadingMore && globalTracks.length > 0) loadMoreSongs();
+  }, { rootMargin: "240px" }).observe(loadMoreWrap);
+}
 document.querySelector("#musicSpeedSelect")?.addEventListener("change", (e) => {
   const rate = Number(e.target.value || 1);
   if (audio) audio.playbackRate = rate;
@@ -585,13 +768,19 @@ window.arraiAuth
       const btn = document.querySelector("#musicForm button");
       if (btn) btn.textContent = "Sign in to upload ↗";
     }
-    loadLocalTracks();
-    fetchAudius("https://discoveryprovider.audius.co/v1/tracks/trending?limit=24&app_name=ARRAI", "Loading trending full-length tracks…");
+    loadLocalTracks().then(() => fetchNewReleases(false));
   })
   .catch(() => {
-    loadLocalTracks();
-    fetchAudius("https://discoveryprovider.audius.co/v1/tracks/trending?limit=24&app_name=ARRAI", "Loading trending full-length tracks…");
+    loadLocalTracks().then(() => fetchNewReleases(false));
   });
+
+setInterval(async () => {
+  const prevCount = localTracks.length;
+  await loadLocalTracks();
+  if (localTracks.length > prevCount && activeTab === "new-releases") {
+    fetchNewReleases(false);
+  }
+}, 30000);
 
 if (player && player.querySelector("audio")) {
   const playerEnhancements = document.createElement("div");

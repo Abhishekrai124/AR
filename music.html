@@ -57,7 +57,9 @@
           <a class="button" href="#musicUpload">＋ Upload</a>
         </div>
         <div id="globalMusicTabs" style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="wallet-chip active" data-music-tab="audius-trending" data-query="">🔥 Trending Full Songs</button>
+          <button type="button" class="wallet-chip active" data-music-tab="new-releases" data-query="">🆕 New Releases (Live)</button>
+          <button type="button" class="wallet-chip" data-music-tab="most-played" data-query="">👑 Most Played</button>
+          <button type="button" class="wallet-chip" data-music-tab="audius-trending" data-query="">🔥 Trending Full Songs</button>
           <button type="button" class="wallet-chip" data-music-tab="audius-search" data-query="hindi bollywood">🇮🇳 Hindi &amp; Bollywood</button>
           <button type="button" class="wallet-chip" data-music-tab="audius-search" data-query="lofi chill">🎧 Lo-Fi Focus</button>
           <button type="button" class="wallet-chip" data-music-tab="audius-search" data-query="anime ost">🎌 Anime OST</button>
@@ -83,7 +85,16 @@
           <button type="button" class="wallet-chip mood-q-chip" data-mq="hip hop rap" style="padding:3px 9px;font-size:0.73rem;">🎤 Hip-Hop</button>
           <button type="button" class="wallet-chip mood-q-chip" data-mq="piano instrumental study" style="padding:3px 9px;font-size:0.73rem;">🎹 Piano</button>
           <button type="button" id="musicExportFavsBtn" class="wallet-chip" style="padding:3px 9px;font-size:0.73rem;">⬇ Export Favs</button>
-          <select id="musicSpeedSelect" style="margin-left:auto;padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:#091120;color:#fff;font-size:0.74rem;">
+          <select id="musicRegionSelect" title="Region & Language" style="margin-left:auto;padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:#091120;color:#fff;font-size:0.74rem;">
+            <option value="auto">🌍 Auto Region &amp; Language</option>
+            <option value="in">🇮🇳 India · Hindi / Bollywood</option>
+            <option value="pk">🇵🇰 Pakistan · Urdu / Sufi</option>
+            <option value="punjabi">🔥 Punjabi Hits</option>
+            <option value="us">🇺🇸 Global · English</option>
+            <option value="jp">🇯🇵 Japan · Anime / J-Pop</option>
+            <option value="kr">🇰🇷 Korea · K-Pop</option>
+          </select>
+          <select id="musicSpeedSelect" style="padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:#091120;color:#fff;font-size:0.74rem;">
             <option value="1">1.0x Speed</option>
             <option value="0.85">0.85x Slowed</option>
             <option value="1.15">1.15x Sped Up</option>
@@ -94,6 +105,9 @@
       </section>
       <section id="musicStatus" class="community-status">Loading music room…</section>
       <section id="musicGrid" class="music-grid"></section>
+      <div id="musicLoadMoreWrap" style="display:flex;justify-content:center;padding:18px 0;">
+        <button type="button" id="musicLoadMoreBtn" class="button primary" style="padding:10px 22px;">➕ Load More Songs (Infinite)</button>
+      </div>
       <section class="social-card music-upload" id="musicUpload">
         <p class="eyebrow">Share your sound</p>
         <h2>Upload audio or music video</h2>
