@@ -34,10 +34,28 @@
         <h1>Soundscapes &amp; beats<br /><em>for deep focus.</em></h1>
         <p>Curated ambient mixes, lo-fi beats, and original creator tracks—stream directly or share your own sound with the room.</p>
       </section>
-      <section class="music-toolbar">
-        <input id="musicSearch" class="social-input" type="search" placeholder="Search track, artist, team or creator…" />
-        <button class="button" id="stopMusic" type="button">Stop playback</button>
-        <a class="button primary" href="#musicUpload">＋ Upload track</a>
+      <section class="music-toolbar" style="display:grid;gap:10px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input id="musicSearch" class="social-input" type="search" placeholder="Search global songs, Bollywood, Anime OST, Lo-Fi, or ARRAI tracks…" style="flex:1;min-width:220px;margin:0;" />
+          <button class="button primary" id="globalMusicSearchBtn" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            Search Global
+          </button>
+          <button class="button" id="stopMusic" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            Stop
+          </button>
+          <a class="button" href="#musicUpload">＋ Upload</a>
+        </div>
+        <div id="globalMusicTabs" style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="wallet-chip active" data-music-tab="global" data-query="top hits 2026">🌍 Global Hits</button>
+          <button type="button" class="wallet-chip" data-music-tab="global" data-query="arijit singh hindi bollywood">🇮🇳 Hindi &amp; Bollywood</button>
+          <button type="button" class="wallet-chip" data-music-tab="global" data-query="lofi chill beats">🎧 Lo-Fi Focus</button>
+          <button type="button" class="wallet-chip" data-music-tab="global" data-query="anime ost opening">🎌 Anime OST</button>
+          <button type="button" class="wallet-chip" data-music-tab="global" data-query="punjabi hits ap dhillon">🔥 Punjabi</button>
+          <button type="button" class="wallet-chip" data-music-tab="radio" data-query="hindi">📻 Live 24/7 Radio</button>
+          <button type="button" class="wallet-chip" data-music-tab="local" data-query="">🎵 ARRAI Uploads</button>
+        </div>
       </section>
       <section id="musicStatus" class="community-status">Loading music room…</section>
       <section id="musicGrid" class="music-grid"></section>

@@ -83,9 +83,15 @@
                 <span><b id="chatName">—</b><small id="chatHandle">online</small></span>
               </button>
               <div style="display: flex; gap: 6px; align-items: center; flex-shrink: 0;">
-                <button type="button" class="button" id="dmThreadSearchBtn" style="padding: 6px 10px; font-size: 0.75rem;" title="Search in Chat">🔍</button>
-                <button type="button" class="button" id="dmVoiceCallBtn" style="padding: 6px 10px; font-size: 0.75rem;" title="Start Voice Call">📞</button>
-                <button type="button" class="button" id="dmVideoCallBtn" style="padding: 6px 10px; font-size: 0.75rem;" title="Start Video Call">📹</button>
+                <button type="button" class="button" id="dmThreadSearchBtn" style="padding: 6px 10px; font-size: 0.75rem;" title="Search in Chat" aria-label="Search in Chat">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </button>
+                <button type="button" class="button" id="dmVoiceCallBtn" style="padding: 6px 10px; font-size: 0.75rem;" title="Start Voice Call" aria-label="Voice Call">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                </button>
+                <button type="button" class="button" id="dmVideoCallBtn" style="padding: 6px 10px; font-size: 0.75rem;" title="Start Video Call" aria-label="Video Call">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></svg>
+                </button>
                 <a class="button" id="dmPayUserBtn" href="/payment" target="_top" style="padding: 6px 10px; font-size: 0.75rem; border-color:rgba(16,185,129,0.5); color:#6ee7b7;" title="Send Money">💸 Pay</a>
                 <button type="button" class="button" id="dmRequestMoneyBtn" style="padding: 6px 10px; font-size: 0.75rem; border-color:rgba(56,189,248,0.45); color:#7dd3fc;" title="Request Money">🪙 Request</button>
                 <a id="openProfile" class="text-button" href="/profile" target="_top" style="padding: 6px 10px;">Profile ↗</a>
@@ -113,9 +119,15 @@
               <button type="button" class="dm-emo-pick">😀</button><button type="button" class="dm-emo-pick">😂</button><button type="button" class="dm-emo-pick">😍</button><button type="button" class="dm-emo-pick">🥰</button><button type="button" class="dm-emo-pick">😎</button><button type="button" class="dm-emo-pick">😭</button><button type="button" class="dm-emo-pick">🔥</button><button type="button" class="dm-emo-pick">❤️</button><button type="button" class="dm-emo-pick">✨</button><button type="button" class="dm-emo-pick">🎉</button><button type="button" class="dm-emo-pick">👍</button><button type="button" class="dm-emo-pick">🙏</button><button type="button" class="dm-emo-pick">💯</button><button type="button" class="dm-emo-pick">💸</button><button type="button" class="dm-emo-pick">👑</button><button type="button" class="dm-emo-pick">🌸</button>
             </div>
             <form id="dmForm" class="dm-compose">
-              <button type="button" id="dmEmojiBtn" class="button" style="padding:10px 10px;align-self:end;" title="Emoji Picker">😊</button>
-              <button type="button" id="dmVoiceNoteBtn" class="button" style="padding:10px 10px;align-self:end;" title="Record Voice Note">🎤</button>
-              <button type="button" id="dmAttachBtn" class="button" style="padding:10px 10px;align-self:end;" title="Send Photo / Video / Audio">📎</button>
+              <button type="button" id="dmEmojiBtn" class="button" style="padding:8px 10px;align-self:center;" title="Emoji Picker" aria-label="Emoji Picker">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></svg>
+              </button>
+              <button type="button" id="dmVoiceNoteBtn" class="button" style="padding:8px 10px;align-self:center;" title="Record Voice Note" aria-label="Record Voice Note">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+              </button>
+              <button type="button" id="dmAttachBtn" class="button" style="padding:8px 10px;align-self:center;" title="Send Photo / Video / Audio" aria-label="Attach Media">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+              </button>
               <input type="file" id="dmAttachInput" accept="image/*,video/*,audio/*" hidden />
               <textarea name="body" maxlength="1500" placeholder="Write a message… (Enter to send, Shift+Enter for new line)" aria-label="Message"></textarea>
               <button class="button primary" type="submit">Send <b>↗</b></button>
