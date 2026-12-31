@@ -1394,7 +1394,9 @@
           const safeTitle = String(title || "ARRAI Pin").replace(/</g, "&lt;");
           const safeSrc = String(src).replace(/"/g, "&quot;");
           let mediaEl = `<img src="${safeSrc}" alt="${safeTitle}" loading="lazy" />`;
-          if (media === "video") {
+          if (media === "yt") {
+            mediaEl = `<iframe src="${safeSrc}" title="${safeTitle}" loading="lazy" allowfullscreen allow="autoplay; encrypted-media" style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px;display:block;background:#000;"></iframe>`;
+          } else if (media === "video") {
             mediaEl = `<video src="${safeSrc}" controls playsinline preload="metadata" style="width:100%;border-radius:12px;display:block;max-height:320px;background:#000;"></video>`;
           } else if (media === "audio" || media === "live") {
             mediaEl = `<div style="padding:14px;border-radius:12px;background:linear-gradient(145deg,rgba(15,23,42,0.95),rgba(30,41,59,0.9));border:1px solid rgba(103,232,249,0.28);display:grid;gap:8px;">
@@ -1403,7 +1405,7 @@
               <audio src="${safeSrc}" controls preload="none" style="width:100%;height:34px;"></audio>
             </div>`;
           }
-          const tagLabel = badgeText || (category === "anime" ? "Anime Art" : media === "video" ? "Full Video" : media === "live" ? "Live Stream" : media === "audio" ? "Full Audio" : category === "live-wallpaper" ? "Live Loop" : "HD Pic");
+          const tagLabel = badgeText || (category === "anime" ? "Anime Art" : media === "yt" ? "▶ YouTube Video" : media === "video" ? "Full Video" : media === "live" ? "Live Stream" : media === "audio" ? "Full Audio" : category === "live-wallpaper" ? "Live Loop" : "HD Pic");
           art.innerHTML = `
             ${mediaEl}
             <div class="pin-overlay">
@@ -1413,7 +1415,7 @@
               </div>
               <div class="pin-actions">
                 <button type="button" class="pin-btn ext-expand-btn">⤢ Expand</button>
-                ${media !== "live" ? `<button type="button" class="pin-btn ext-dl-btn" data-dl-src="${safeSrc}" data-dl-name="${safeTitle}">Save ↓</button>` : ""}
+                ${media !== "live" && media !== "yt" ? `<button type="button" class="pin-btn ext-dl-btn" data-dl-src="${safeSrc}" data-dl-name="${safeTitle}">Save ↓</button>` : ""}
                 ${media === "image" ? `<button type="button" class="pin-btn set-site-wp-btn" data-wp-src="${safeSrc}" data-wp-type="${media}">Wallpaper ✦</button>` : ""}
               </div>
             </div>`;
@@ -1437,8 +1439,11 @@
           const img = pin.querySelector("img");
           const vid = pin.querySelector("video");
           const aud = pin.querySelector("audio");
+          const ifr = pin.querySelector("iframe");
           const title = pin.querySelector("h3")?.textContent || "ARRAI Pin";
-          if (vid && vid.src) {
+          if (ifr && ifr.src) {
+            window.open(ifr.src.replace("/embed/", "/watch?v="), "_blank", "noopener");
+          } else if (vid && vid.src) {
             lbImg.hidden = true;
             lbVideo.hidden = false;
             lbVideo.src = vid.src;
@@ -1602,17 +1607,55 @@
               fetch(`https://de1.api.radio-browser.info/json/stations/byname/${encodeURIComponent(q)}?limit=5&offset=${gallerySearchPage * 5}&hidebroken=true`).then((r) => (r.ok ? r.json() : [])),
               fetch(`/api/music?q=${encodeURIComponent(q)}&p=${pageNum}&n=6`).then((r) => (r.ok ? r.json() : { tracks: [] })),
               fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(relTerm)}&page_size=12&page=${pageNum}`).then((r) => (r.ok ? r.json() : { results: [] })),
+              fetch(`https://pipedapi.kavin.rocks/search?q=${encodeURIComponent(q)}&filter=videos`).then((r) => (r.ok ? r.json() : { items: [] })).catch(() => ({ items: [] })),
+              fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=8&page=${pageNum}${matureUnlocked ? "" : "&sfw=true"}`).then((r) => (r.ok ? r.json() : { data: [] })).catch(() => ({ data: [] })),
             ];
             if (matureUnlocked && isMatureTerm(q)) {
               tasks.push(fetch("https://api.waifu.pics/many/nsfw/waifu", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ exclude: [] }) }).then((r) => (r.ok ? r.json() : { files: [] })).catch(() => ({ files: [] })));
+              tasks.push(fetch("https://api.waifu.im/search?is_nsfw=true&many=true").then((r) => (r.ok ? r.json() : { images: [] })).catch(() => ({ images: [] })));
             }
-            const [wikiRes, iaRes, audRes, radioRes, saavnRes, ovRes, nsfwRes] = await Promise.allSettled(tasks);
+            const [wikiRes, iaRes, audRes, radioRes, saavnRes, ovRes, pipedRes, jikanRes, nsfwRes, waifuImRes] = await Promise.allSettled(tasks);
 
             let added = 0;
+
+            if (pipedRes?.status === "fulfilled" && Array.isArray(pipedRes.value?.items)) {
+              pipedRes.value.items.slice(0, 8).forEach((v) => {
+                const m = String(v.url || "").match(/v=([A-Za-z0-9_-]{6,})/);
+                if (!m) return;
+                const title = String(v.title || q).slice(0, 58);
+                if (!matureUnlocked && isMatureTerm(title)) return;
+                appendExternalPin({ src: `https://www.youtube.com/embed/${m[1]}`, title, category: "live-wallpaper", media: "yt", badgeText: `▶ YouTube · ${v.uploaderName || "Video"}` });
+                added++;
+              });
+            }
+
+            if (jikanRes?.status === "fulfilled" && Array.isArray(jikanRes.value?.data)) {
+              jikanRes.value.data.forEach((an) => {
+                const title = an.title || q;
+                const rating = String(an.rating || "");
+                if (!matureUnlocked && (/rx|hentai/i.test(rating) || isMatureTerm(title))) return;
+                if (an.trailer?.embed_url) {
+                  appendExternalPin({ src: an.trailer.embed_url, title: `${title} (Anime Trailer)`, category: "anime", media: "yt", badgeText: "🎴 Anime Video" });
+                  added++;
+                }
+                const imgUrl = an.images?.jpg?.large_image_url || an.images?.jpg?.image_url;
+                if (imgUrl) {
+                  appendExternalPin({ src: imgUrl, title, category: /rx|hentai/i.test(rating) ? "mature-18" : "anime", media: "image", badgeText: "🎴 Anime" });
+                  added++;
+                }
+              });
+            }
 
             if (nsfwRes?.status === "fulfilled" && Array.isArray(nsfwRes.value?.files)) {
               nsfwRes.value.files.slice(0, 10).forEach((u, idx) => {
                 appendExternalPin({ src: u, title: `${q} · 18+ #${idx + 1}`, category: "mature-18", media: "image", badgeText: "🔞 18+" });
+                added++;
+              });
+            }
+            if (waifuImRes?.status === "fulfilled" && Array.isArray(waifuImRes.value?.images)) {
+              waifuImRes.value.images.slice(0, 8).forEach((im, idx) => {
+                if (!im?.url) return;
+                appendExternalPin({ src: im.url, title: `${q} · 18+ Art #${idx + 1}`, category: "mature-18", media: "image", badgeText: "🔞 18+ Art" });
                 added++;
               });
             }
