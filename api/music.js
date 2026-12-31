@@ -105,7 +105,12 @@ const decodeHtml = (s) =>
     .replace(/&gt;/g, ">");
 
 function mapSaavnSong(r) {
-  const enc = r.encrypted_media_url || r.more_info?.encrypted_media_url || "";
+  const enc =
+    r.encrypted_media_url ||
+    r.more_info?.encrypted_media_url ||
+    r.encrypted_drm_media_url ||
+    r.more_info?.encrypted_drm_media_url ||
+    "";
   let mediaUrl = decryptSaavnUrl(enc);
   if (!mediaUrl && r.media_preview_url) {
     mediaUrl = r.media_preview_url.replace("preview.saavncdn.com", "aac.saavncdn.com").replace("_96_p.mp4", "_160.mp4");
