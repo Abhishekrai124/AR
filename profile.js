@@ -343,8 +343,6 @@ async function loadProfilePage() {
         const val = String(fd.get(`social_${p.key}`) || "").trim();
         if (val) socialLinks[p.key] = val;
       });
-      const upiVal = String(fd.get("upi_id") || "").trim();
-      if (upiVal) socialLinks.upi_id = upiVal;
       const cleanBioInput = String(fd.get("bio") || "").replace(/\s*\[arrai-socials:[^\]]+\]/g, "").trim();
       const basePayload = {
         username: nextUsername,

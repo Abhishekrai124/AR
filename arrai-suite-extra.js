@@ -902,15 +902,15 @@
 
     // Split Bill & Tip Calculator
     const bIn = container.querySelector("#proBillIn"), tIn = container.querySelector("#proTipIn"), pplIn = container.querySelector("#proPeopleIn"), splitTipOut = container.querySelector("#proSplitOut");
-    const calcSplit = () => {
+    const calcSplitTip = () => {
       const bill = Math.max(0, Number(bIn?.value || 0));
       const tip = Math.max(0, Number(tIn?.value || 0));
       const ppl = Math.max(1, Math.trunc(Number(pplIn?.value || 1)));
       const total = bill * (1 + tip / 100);
       if (splitTipOut) splitTipOut.textContent = `₹${(total / ppl).toFixed(2)} / person (Total: ₹${total.toFixed(2)})`;
     };
-    [bIn, tIn, pplIn].forEach((el) => el?.addEventListener("input", calcSplit));
-    calcSplit();
+    [bIn, tIn, pplIn].forEach((el) => el?.addEventListener("input", calcSplitTip));
+    calcSplitTip();
 
     // JSON Formatter & Validator
     const jIn = container.querySelector("#proJsonIn"), jOut = container.querySelector("#proJsonOut");
