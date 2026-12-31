@@ -16,14 +16,19 @@ const STATS_KEY = "arrai_music_stats_v1";
 const getFavs = () => { try { return JSON.parse(localStorage.getItem(FAVS_KEY) || "[]"); } catch { return []; } };
 const saveFavs = (list) => { try { localStorage.setItem(FAVS_KEY, JSON.stringify(list.slice(0, 80))); } catch {} };
 const getStats = () => { try { return JSON.parse(localStorage.getItem(STATS_KEY) || "{}"); } catch { return {}; } };
-const recordPlayStat = (artist, genre, title) => {
+const recordPlayStat = (track) => {
   const st = getStats();
   st.plays ||= {};
   st.genres ||= {};
   st.artists ||= {};
-  if (title) st.plays[title] = (st.plays[title] || 0) + 1;
-  if (genre) st.genres[genre] = (st.genres[genre] || 0) + 1;
-  if (artist) st.artists[artist] = (st.artists[artist] || 0) + 1;
+  st.recent ||= [];
+  if (track?.title) st.plays[track.title] = (st.plays[track.title] || 0) + 1;
+  if (track?.genre) st.genres[track.genre] = (st.genres[track.genre] || 0) + 1;
+  if (track?.artist) st.artists[track.artist] = (st.artists[track.artist] || 0) + 1;
+  if (track?.media_url) {
+    st.lastPlayed = track;
+    st.recent = [track, ...st.recent.filter((r) => r.media_url !== track.media_url)].slice(0, 24);
+  }
   try { localStorage.setItem(STATS_KEY, JSON.stringify(st)); } catch {}
 };
 
@@ -53,8 +58,8 @@ function renderArtistStrip(tracksList) {
 
 function getVisibleTracks() {
   const q = (document.querySelector("#musicSearch")?.value || "").trim().toLowerCase();
-  const base = activeTab === "local" ? localTracks : activeTab === "favorites" ? getFavs() : globalTracks;
-  if (!q || (activeTab !== "local" && activeTab !== "favorites")) return base;
+  const base = activeTab === "local" ? localTracks : activeTab === "favorites" ? getFavs() : activeTab === "recent" ? (getStats().recent || []) : globalTracks;
+  if (!q || (activeTab !== "local" && activeTab !== "favorites" && activeTab !== "recent")) return base;
   return base.filter((t) =>
     [t.title, t.artist, t.team, t.uploader?.display_name, t.uploader?.username].join(" ").toLowerCase().includes(q)
   );
@@ -215,7 +220,15 @@ async function loadLocalTracks() {
 grid?.addEventListener("click", async (e) => {
   const b = e.target.closest(".play-track");
   if (b) {
-    recordPlayStat(b.dataset.artist, b.dataset.genre, b.dataset.title);
+    recordPlayStat({
+      media_url: b.dataset.url,
+      title: b.dataset.title,
+      artist: b.dataset.artist,
+      artwork: b.dataset.art || "",
+      genre: b.dataset.genre || "",
+      team: b.dataset.genre || "Music",
+      source: "audius",
+    });
     window.arraiMusic?.play({ url: b.dataset.url, title: b.dataset.title, artist: b.dataset.artist, artwork: b.dataset.art });
     render();
     return;
@@ -325,6 +338,10 @@ document.querySelectorAll("#globalMusicTabs [data-music-tab]").forEach((btn) => 
       const recQ = topArtist || topGenre || "bollywood lofi chill";
       activeQuery = recQ;
       fetchAudius(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(recQ)}&app_name=ARRAI`, `Recommended for you (${recQ}) 🎯`);
+    } else if (activeTab === "recent") {
+      const rec = getStats().recent || [];
+      if (status) status.textContent = rec.length ? `${rec.length} recently played tracks 🕒` : "Play any song to build your Last Played list!";
+      render();
     } else if (activeTab === "radio") {
       fetchLiveRadio(activeQuery || "hindi");
     } else if (activeTab === "favorites") {
@@ -336,6 +353,20 @@ document.querySelectorAll("#globalMusicTabs [data-music-tab]").forEach((btn) => 
       render();
     }
   });
+});
+
+document.querySelector("#musicMoodStrip")?.addEventListener("click", (e) => {
+  const chip = e.target.closest(".mood-q-chip");
+  if (!chip) return;
+  const mq = chip.dataset.mq || "";
+  activeTab = "audius-search";
+  activeQuery = mq;
+  fetchAudius(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(mq)}&app_name=ARRAI`, `Mood: ${chip.textContent.trim()}…`);
+});
+document.querySelector("#musicSpeedSelect")?.addEventListener("change", (e) => {
+  const rate = Number(e.target.value || 1);
+  if (audio) audio.playbackRate = rate;
+  window.cuteNotice?.(`Playback speed: ${rate}x`);
 });
 
 const runGlobalSearch = () => {

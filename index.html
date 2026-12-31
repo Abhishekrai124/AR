@@ -105,6 +105,33 @@
           </a>
         </div>
       </section>
+
+      <!-- Personalized Music Corner on Home Page -->
+      <section class="wrap" id="homeMusicHub" style="margin: 28px auto;">
+        <div class="section-heading" style="margin-bottom:12px;">
+          <div>
+            <p class="eyebrow">♫ Personalized Audio</p>
+            <h2>Your Music Corner</h2>
+          </div>
+          <a class="text-link" href="/music">Open Full Music Room →</a>
+        </div>
+        <div class="social-card" style="padding:16px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+            <div id="homeMusicTabs" style="display:flex;gap:6px;flex-wrap:wrap;flex:1;">
+              <button type="button" class="wallet-chip active" data-hm-tab="recommended">🎯 Recommended</button>
+              <button type="button" class="wallet-chip" data-hm-tab="recent">▶ Last Played</button>
+              <button type="button" class="wallet-chip" data-hm-tab="trending">🔥 Trending</button>
+            </div>
+            <form id="homeMusicSearchForm" style="display:flex;gap:6px;">
+              <input id="homeMusicSearchInput" type="search" placeholder="Search song or artist…" style="padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:#091120;color:#fff;font-size:0.8rem;" />
+              <button type="submit" class="button primary" style="padding:6px 12px;font-size:0.78rem;">🔍</button>
+            </form>
+          </div>
+          <div id="homeMusicGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;">
+            <p class="empty-state">Loading your personalized music…</p>
+          </div>
+        </div>
+      </section>
       <section class="fluid-band fluid-band--aurora" aria-label="Your local time, IP and weather">
         <div class="local-dashboard wrap">
           <div class="local-dashboard-copy">

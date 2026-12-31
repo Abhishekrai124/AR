@@ -1317,6 +1317,74 @@
     else location.href = `/community`;
   });
 
+  // Home Personalized Music Corner (Last Played, Recommendations, Trending, Search)
+  const homeMusicGrid = document.querySelector("#homeMusicGrid");
+  if (homeMusicGrid) {
+    const getHmStats = () => { try { return JSON.parse(localStorage.getItem("arrai_music_stats_v1") || "{}"); } catch { return {}; } };
+    const escHm = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const renderHomeTracks = (list, emptyMsg) => {
+      homeMusicGrid.innerHTML = list.length
+        ? list.slice(0, 6).map((t) => `<article class="music-card" style="padding:10px;gap:10px;grid-template-columns:54px 1fr;">
+            ${t.artwork ? `<img src="${escHm(t.artwork)}" alt="" style="width:54px;height:54px;border-radius:10px;object-fit:cover;" />` : `<div class="music-art" style="width:54px;height:54px;font-size:1.4rem;">♫</div>`}
+            <div style="min-width:0;">
+              <b style="display:block;font-size:0.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHm(t.title)}</b>
+              <small style="display:block;color:var(--sky);font-size:0.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHm(t.artist)}</small>
+              <button type="button" class="button primary hm-play-btn" data-url="${escHm(t.media_url)}" data-title="${escHm(t.title)}" data-artist="${escHm(t.artist)}" data-art="${escHm(t.artwork || "")}" style="margin-top:6px;padding:4px 10px;font-size:0.72rem;">▶ Play</button>
+            </div>
+          </article>`).join("")
+        : `<p class="empty-state">${emptyMsg}</p>`;
+    };
+    const loadHmTab = async (tab, searchQ = "") => {
+      if (tab === "recent") {
+        const rec = getHmStats().recent || [];
+        return renderHomeTracks(rec, "No recently played songs yet — play any track below or in Music Room!");
+      }
+      homeMusicGrid.innerHTML = '<p class="empty-state">Loading tracks…</p>';
+      try {
+        const st = getHmStats();
+        const topArtist = Object.entries(st.artists || {}).sort((a, b) => b[1] - a[1])[0]?.[0];
+        const topGenre = Object.entries(st.genres || {}).sort((a, b) => b[1] - a[1])[0]?.[0];
+        const url = tab === "trending"
+          ? "https://discoveryprovider.audius.co/v1/tracks/trending?limit=8&app_name=ARRAI"
+          : `https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(searchQ || topArtist || topGenre || "bollywood chill")}&app_name=ARRAI`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const rows = (data.data || []).filter((r) => r.id).slice(0, 6).map((r) => ({
+          title: r.title || "Untitled",
+          artist: r.user?.name || "Artist",
+          artwork: r.artwork?.["150x150"] || "",
+          media_url: `https://discoveryprovider.audius.co/v1/tracks/${encodeURIComponent(r.id)}/stream?app_name=ARRAI`,
+        }));
+        renderHomeTracks(rows, "No matching songs found.");
+      } catch {
+        renderHomeTracks(getHmStats().recent || [], "Tap Open Full Music Room to browse tracks.");
+      }
+    };
+    loadHmTab("recommended");
+    document.querySelectorAll("#homeMusicTabs [data-hm-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#homeMusicTabs [data-hm-tab]").forEach((b) => b.classList.toggle("active", b === btn));
+        loadHmTab(btn.dataset.hmTab);
+      });
+    });
+    document.querySelector("#homeMusicSearchForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = (document.querySelector("#homeMusicSearchInput")?.value || "").trim();
+      if (q) loadHmTab("search", q);
+    });
+    homeMusicGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest(".hm-play-btn");
+      if (!btn) return;
+      const st = getHmStats();
+      st.recent ||= [];
+      const item = { media_url: btn.dataset.url, title: btn.dataset.title, artist: btn.dataset.artist, artwork: btn.dataset.art };
+      st.lastPlayed = item;
+      st.recent = [item, ...st.recent.filter((r) => r.media_url !== item.media_url)].slice(0, 24);
+      try { localStorage.setItem("arrai_music_stats_v1", JSON.stringify(st)); } catch {}
+      window.arraiMusic?.play({ url: btn.dataset.url, title: btn.dataset.title, artist: btn.dataset.artist, artwork: btn.dataset.art });
+    });
+  }
+
   // E-Sewa / Apply / Contact Auto-Draft Saver (prevents losing form data on refresh)
   if (p.includes("sewa") || p.includes("seva") || p.includes("apply") || p.includes("contact")) {
     document.querySelectorAll("form").forEach((form, idx) => {
