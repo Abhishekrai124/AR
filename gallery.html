@@ -1547,13 +1547,15 @@
         let gallerySearchPage = 0;
         let galleryActiveQuery = "";
         let galleryLoadingMore = false;
-        const RELATED_SUFFIXES = ["", "wallpaper", "art", "video", "music", "aesthetic"];
+        const RELATED_SUFFIXES = ["", "wallpaper", "art", "video", "music", "aesthetic", "photography", "4k"];
+        const DISCOVERY_POOL = ["tokyo night neon", "india heritage", "space nebula", "anime aesthetic", "luxury cars", "mountain sunrise", "cyberpunk city", "ocean sunset"];
 
         const runGalleryOnlineSearch = async (append = false) => {
           const rawQ = (document.querySelector("#gallerySearchInput")?.value || "").trim();
-          const q = append ? (galleryActiveQuery || rawQ || "nature") : rawQ;
+          const fallbackQ = DISCOVERY_POOL[gallerySearchPage % DISCOVERY_POOL.length];
+          const q = append ? (galleryActiveQuery || rawQ || fallbackQ) : (rawQ || fallbackQ);
           const uploadsGrid = document.querySelector("#communityUploadsGrid");
-          if (!q && !append) {
+          if (!rawQ && !append) {
             grid?.querySelectorAll(".masonry-pin").forEach((pin) => {
               const isM = pin.dataset.category === "mature-18" || pin.dataset.mature === "1";
               pin.style.display = (!isM || matureUnlocked) ? "inline-block" : "none";
@@ -1591,17 +1593,39 @@
           const relTerm = `${q} ${RELATED_SUFFIXES[gallerySearchPage % RELATED_SUFFIXES.length]}`.trim();
           const pageNum = gallerySearchPage + 1;
           const off = gallerySearchPage * 14;
-          if (!append) window.cuteNotice?.(`Searching "${q}" across all pics, videos, songs & live streams… 🔍`);
+          if (!append) window.cuteNotice?.(`Searching "${q}" worldwide across pics, videos, songs & live streams… 🔍`);
           try {
-            const [wikiRes, iaRes, audRes, radioRes, saavnRes] = await Promise.allSettled([
+            const tasks = [
               fetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(relTerm)}&gsrnamespace=6&gsrlimit=14&gsroffset=${off}&prop=imageinfo&iiprop=url|mime&iiurlwidth=900&format=json&origin=*`).then((r) => (r.ok ? r.json() : {})),
               fetch(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}+AND+mediatype:(movies)&fl[]=identifier,title,description&rows=6&page=${pageNum}&output=json`).then((r) => (r.ok ? r.json() : {})),
               fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&limit=6&offset=${gallerySearchPage * 6}&app_name=ARRAI`).then((r) => (r.ok ? r.json() : {})),
               fetch(`https://de1.api.radio-browser.info/json/stations/byname/${encodeURIComponent(q)}?limit=5&offset=${gallerySearchPage * 5}&hidebroken=true`).then((r) => (r.ok ? r.json() : [])),
               fetch(`/api/music?q=${encodeURIComponent(q)}&p=${pageNum}&n=6`).then((r) => (r.ok ? r.json() : { tracks: [] })),
-            ]);
+              fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(relTerm)}&page_size=12&page=${pageNum}`).then((r) => (r.ok ? r.json() : { results: [] })),
+            ];
+            if (matureUnlocked && isMatureTerm(q)) {
+              tasks.push(fetch("https://api.waifu.pics/many/nsfw/waifu", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ exclude: [] }) }).then((r) => (r.ok ? r.json() : { files: [] })).catch(() => ({ files: [] })));
+            }
+            const [wikiRes, iaRes, audRes, radioRes, saavnRes, ovRes, nsfwRes] = await Promise.allSettled(tasks);
 
             let added = 0;
+
+            if (nsfwRes?.status === "fulfilled" && Array.isArray(nsfwRes.value?.files)) {
+              nsfwRes.value.files.slice(0, 10).forEach((u, idx) => {
+                appendExternalPin({ src: u, title: `${q} · 18+ #${idx + 1}`, category: "mature-18", media: "image", badgeText: "🔞 18+" });
+                added++;
+              });
+            }
+
+            if (ovRes?.status === "fulfilled" && Array.isArray(ovRes.value?.results)) {
+              ovRes.value.results.forEach((im) => {
+                const src = im.url || im.thumbnail;
+                const title = String(im.title || q).slice(0, 50);
+                if (!src || (!matureUnlocked && isMatureTerm(title))) return;
+                appendExternalPin({ src, title, category: "nature", media: "image", badgeText: "🌍 Global Pic" });
+                added++;
+              });
+            }
 
             if (radioRes.status === "fulfilled" && Array.isArray(radioRes.value)) {
               radioRes.value.forEach((st) => {
