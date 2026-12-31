@@ -8,6 +8,12 @@ let localTracks = [];
 let globalTracks = [];
 let activeTab = "global";
 let activeQuery = "top hits 2026";
+let isLooping = false;
+let isShuffling = false;
+
+const FAVS_KEY = "arrai_music_favs_v1";
+const getFavs = () => { try { return JSON.parse(localStorage.getItem(FAVS_KEY) || "[]"); } catch { return []; } };
+const saveFavs = (list) => { try { localStorage.setItem(FAVS_KEY, JSON.stringify(list.slice(0, 80))); } catch {} };
 
 const PLAY_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>`;
 
@@ -19,8 +25,8 @@ const safe = (v) => {
 
 function getVisibleTracks() {
   const q = (document.querySelector("#musicSearch")?.value || "").trim().toLowerCase();
-  const base = activeTab === "local" ? localTracks : globalTracks;
-  if (!q || activeTab !== "local") return base;
+  const base = activeTab === "local" ? localTracks : activeTab === "favorites" ? getFavs() : globalTracks;
+  if (!q || (activeTab !== "local" && activeTab !== "favorites")) return base;
   return base.filter((t) =>
     [t.title, t.artist, t.team, t.uploader?.display_name, t.uploader?.username].join(" ").toLowerCase().includes(q)
   );
@@ -29,9 +35,11 @@ function getVisibleTracks() {
 function render() {
   const rows = getVisibleTracks();
   if (!grid) return;
+  const favUrls = new Set(getFavs().map((f) => f.media_url));
   grid.innerHTML = rows.length
     ? rows
         .map((t) => {
+          const isFav = favUrls.has(t.media_url);
           const artHtml = t.artwork
             ? `<img src="${safe(t.artwork)}" alt="${safe(t.title)}" loading="lazy" style="width:68px;height:68px;border-radius:12px;object-fit:cover;flex-shrink:0;" />`
             : `<div class="music-art">♫</div>`;
@@ -56,10 +64,14 @@ function render() {
               <h2>${safe(t.title)}</h2>
               <p>${safe(t.artist)}${t.team && !t.source ? ` · ${safe(t.team)}` : ""}</p>
               <small>${subline}</small>
-              <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                <button class="button primary play-track" data-url="${safe(t.media_url)}" data-title="${safe(t.title)}" data-artist="${safe(t.artist)}" style="padding:7px 14px;font-size:0.8rem;">
+              <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <button class="button primary play-track" data-url="${safe(t.media_url)}" data-title="${safe(t.title)}" data-artist="${safe(t.artist)}" data-art="${safe(t.artwork || "")}" style="padding:6px 12px;font-size:0.78rem;">
                   ${PLAY_SVG} Play
                 </button>
+                <button type="button" class="follow-button fav-track" data-url="${safe(t.media_url)}" data-title="${safe(t.title)}" data-artist="${safe(t.artist)}" data-art="${safe(t.artwork || "")}" data-source="${safe(t.source || "local")}">${isFav ? "❤️ Saved" : "🤍 Save"}</button>
+                <button type="button" class="follow-button share-track" data-title="${safe(t.title)}" data-artist="${safe(t.artist)}" data-url="${safe(t.media_url)}">↗ Share</button>
+                ${t.source !== "radio" ? `<button type="button" class="follow-button dl-track" data-url="${safe(t.media_url)}" data-title="${safe(t.title)}">⬇ Save</button>` : ""}
+                ${t.artwork ? `<button type="button" class="follow-button wp-track" data-art="${safe(t.artwork)}">🖼 Wallpaper</button>` : ""}
               </div>
               ${ownerActions}
             </div>
@@ -141,7 +153,65 @@ async function loadLocalTracks() {
 grid?.addEventListener("click", async (e) => {
   const b = e.target.closest(".play-track");
   if (b) {
-    window.arraiMusic?.play({ url: b.dataset.url, title: b.dataset.title, artist: b.dataset.artist });
+    window.arraiMusic?.play({ url: b.dataset.url, title: b.dataset.title, artist: b.dataset.artist, artwork: b.dataset.art });
+    return;
+  }
+  const favBtn = e.target.closest(".fav-track");
+  if (favBtn) {
+    const list = getFavs();
+    const idx = list.findIndex((f) => f.media_url === favBtn.dataset.url);
+    if (idx >= 0) {
+      list.splice(idx, 1);
+      window.cuteNotice?.("Removed from Favorites");
+    } else {
+      list.unshift({
+        media_url: favBtn.dataset.url,
+        title: favBtn.dataset.title,
+        artist: favBtn.dataset.artist,
+        artwork: favBtn.dataset.art,
+        source: favBtn.dataset.source || "global",
+      });
+      window.cuteNotice?.("Added to Favorites ❤️", "success");
+    }
+    saveFavs(list);
+    render();
+    return;
+  }
+  const shareBtn = e.target.closest(".share-track");
+  if (shareBtn) {
+    const shareText = `♫ Listening to "${shareBtn.dataset.title}" by ${shareBtn.dataset.artist} on arrai.in/music`;
+    if (navigator.share) {
+      navigator.share({ title: shareBtn.dataset.title, text: shareText, url: location.href }).catch(() => {});
+    } else {
+      navigator.clipboard?.writeText(`${shareText} — ${shareBtn.dataset.url}`);
+      window.cuteNotice?.("Track link copied! ↗", "success");
+    }
+    return;
+  }
+  const dlBtn = e.target.closest(".dl-track");
+  if (dlBtn) {
+    try {
+      const res = await fetch(dlBtn.dataset.url);
+      const blob = await res.blob();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${(dlBtn.dataset.title || "track").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.m4a`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch {
+      window.open(dlBtn.dataset.url, "_blank", "noopener");
+    }
+    return;
+  }
+  const wpBtn = e.target.closest(".wp-track");
+  if (wpBtn) {
+    try {
+      localStorage.setItem("arrai_custom_wallpaper_v1", JSON.stringify({ url: wpBtn.dataset.art, type: "image" }));
+      document.body.style.backgroundImage = `linear-gradient(rgba(7,12,24,0.65), rgba(7,12,24,0.75)), url('${wpBtn.dataset.art}')`;
+      document.body.style.backgroundSize = "cover";
+      document.body.style.backgroundAttachment = "fixed";
+      window.cuteNotice?.("Album art applied as your site wallpaper! 🖼️", "success");
+    } catch {}
     return;
   }
   const del = e.target.closest(".delete-track");
@@ -171,7 +241,11 @@ document.querySelectorAll("#globalMusicTabs [data-music-tab]").forEach((btn) => 
     activeQuery = btn.dataset.query || "top hits";
     if (activeTab === "global") fetchGlobalMusic(activeQuery);
     else if (activeTab === "radio") fetchLiveRadio(activeQuery || "hindi");
-    else {
+    else if (activeTab === "favorites") {
+      const favs = getFavs();
+      if (status) status.textContent = `${favs.length} saved favorite tracks ❤️`;
+      render();
+    } else {
       if (status) status.textContent = `${localTracks.length} ARRAI creator tracks`;
       render();
     }
@@ -181,7 +255,7 @@ document.querySelectorAll("#globalMusicTabs [data-music-tab]").forEach((btn) => 
 const runGlobalSearch = () => {
   const q = (document.querySelector("#musicSearch")?.value || "").trim();
   if (!q) {
-    if (activeTab === "local") render();
+    if (activeTab === "local" || activeTab === "favorites") render();
     return;
   }
   activeTab = "global";
@@ -193,7 +267,7 @@ document.querySelector("#musicSearch")?.addEventListener("keydown", (e) => {
   if (e.key === "Enter") { e.preventDefault(); runGlobalSearch(); }
 });
 document.querySelector("#musicSearch")?.addEventListener("input", () => {
-  if (activeTab === "local") render();
+  if (activeTab === "local" || activeTab === "favorites") render();
 });
 document.querySelector("#stopMusic")?.addEventListener("click", () => window.arraiMusic?.stop());
 document.querySelector("#closePlayer")?.addEventListener("click", () => window.arraiMusic?.stop());
@@ -252,7 +326,7 @@ if (player && player.querySelector("audio")) {
   const playerEnhancements = document.createElement("div");
   playerEnhancements.className = "player-enhancements";
   playerEnhancements.innerHTML =
-    '<button type="button" id="prevTrack">⏮</button><button type="button" id="nextTrack">⏭</button><select id="playerTheme"><option value="aurora">Aurora</option><option value="sakura">Sakura</option><option value="ocean">Ocean</option><option value="gold">Gold</option><option value="midnight">Midnight</option></select><button type="button" id="minPlayer">⌃</button>';
+    '<button type="button" id="prevTrack" title="Previous">⏮</button><button type="button" id="nextTrack" title="Next">⏭</button><button type="button" id="loopTrack" title="Loop">🔁</button><button type="button" id="shuffleTrack" title="Shuffle">🔀</button><select id="playerTheme"><option value="aurora">Aurora</option><option value="sakura">Sakura</option><option value="ocean">Ocean</option><option value="gold">Gold</option><option value="midnight">Midnight</option></select><button type="button" id="minPlayer" title="Minimize">⌃</button>';
   player.querySelector("audio").before(playerEnhancements);
   player.dataset.theme = localStorage.getItem("arraiPlayerTheme") || "aurora";
   const themeEl = document.querySelector("#playerTheme");
@@ -260,8 +334,9 @@ if (player && player.querySelector("audio")) {
   const playAt = (i) => {
     const list = getVisibleTracks();
     if (!list.length) return;
-    const t = list[(i + list.length) % list.length];
-    window.arraiMusic?.play({ url: t.media_url, title: t.title, artist: t.artist });
+    const idx = isShuffling ? Math.floor(Math.random() * list.length) : (i + list.length) % list.length;
+    const t = list[idx];
+    window.arraiMusic?.play({ url: t.media_url, title: t.title, artist: t.artist, artwork: t.artwork });
   };
   document.querySelector("#nextTrack")?.addEventListener("click", () => {
     const list = getVisibleTracks();
@@ -270,6 +345,20 @@ if (player && player.querySelector("audio")) {
   document.querySelector("#prevTrack")?.addEventListener("click", () => {
     const list = getVisibleTracks();
     playAt(list.findIndex((t) => t.media_url === audio?.src) - 1);
+  });
+  document.querySelector("#loopTrack")?.addEventListener("click", (e) => {
+    isLooping = !isLooping;
+    if (audio) audio.loop = isLooping;
+    e.currentTarget.style.opacity = isLooping ? "1" : "0.6";
+    window.cuteNotice?.(isLooping ? "Loop ON 🔁" : "Loop OFF");
+  });
+  document.querySelector("#shuffleTrack")?.addEventListener("click", (e) => {
+    isShuffling = !isShuffling;
+    e.currentTarget.style.opacity = isShuffling ? "1" : "0.6";
+    window.cuteNotice?.(isShuffling ? "Shuffle ON 🔀" : "Shuffle OFF");
+  });
+  audio?.addEventListener("ended", () => {
+    if (!isLooping) document.querySelector("#nextTrack")?.click();
   });
   themeEl?.addEventListener("change", (e) => {
     player.dataset.theme = e.target.value;

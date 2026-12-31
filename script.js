@@ -1048,7 +1048,7 @@ const musicPlayer = document.createElement("aside");
 musicPlayer.className = "music-player";
 musicPlayer.id = "musicPlayer";
 musicPlayer.hidden = true;
-musicPlayer.innerHTML = '<img id="playerArt" src="assets/app-icon.svg" alt=""><div class="music-player-track"><b id="playerTitle">—</b><small id="playerArtist">—</small><small id="playerResume" hidden></small></div><audio id="audioPlayer" controls preload="metadata"></audio><button id="closePlayer" type="button" aria-label="Close music player">×</button>';
+musicPlayer.innerHTML = '<img id="playerArt" src="assets/app-icon.svg" alt=""><div class="music-player-track"><b id="playerTitle">—</b><small id="playerArtist">—</small><small id="playerResume" hidden></small></div><audio id="audioPlayer" controls preload="metadata"></audio><button id="stopPlayerBtn" type="button" aria-label="Stop music" title="Stop" style="padding:4px 8px;border-radius:8px;border:1px solid rgba(244,63,94,0.45);background:rgba(244,63,94,0.16);color:#fda4af;cursor:pointer;font-size:0.75rem;font-weight:700;">⏹ Stop</button><button id="closePlayer" type="button" aria-label="Close music player" title="Close">✕</button>';
 document.body.append(musicPlayer);
 const musicAudio = musicPlayer.querySelector("#audioPlayer");
 let musicState = null;
@@ -1076,20 +1076,39 @@ window.arraiMusic = {
     if (!track?.url) throw new Error("This music track has no playable URL.");
     const url = new URL(track.url, location.href);
     if (!["http:", "https:"].includes(url.protocol)) throw new Error("Only web audio URLs can be played.");
-    musicState = { url: url.href, title: String(track.title || "Untitled"), artist: String(track.artist || "Unknown artist"), currentTime: 0, wasPlaying: true };
+    musicState = { url: url.href, title: String(track.title || "Untitled"), artist: String(track.artist || "Unknown artist"), artwork: track.artwork || "", currentTime: 0, wasPlaying: true };
     musicPlayer.querySelector("#playerTitle").textContent = musicState.title;
     musicPlayer.querySelector("#playerArtist").textContent = musicState.artist;
+    const artEl = musicPlayer.querySelector("#playerArt");
+    if (artEl) artEl.src = musicState.artwork || "assets/app-icon.svg";
     musicPlayer.querySelector("#playerResume").hidden = true;
     musicPlayer.hidden = false;
     musicAudio.src = musicState.url;
     musicAudio.load();
     saveMusicState(true);
     resumeMusic();
+    if ("mediaSession" in navigator && typeof MediaMetadata !== "undefined") {
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: musicState.title,
+          artist: musicState.artist,
+          album: "arrai.in Music",
+          artwork: [{ src: musicState.artwork || new URL("assets/icon-192.png", location.href).href, sizes: "192x192", type: "image/png" }],
+        });
+        navigator.mediaSession.setActionHandler("play", () => musicAudio.play().catch(() => {}));
+        navigator.mediaSession.setActionHandler("pause", () => musicAudio.pause());
+        navigator.mediaSession.setActionHandler("stop", () => window.arraiMusic.stop());
+        navigator.mediaSession.setActionHandler("previoustrack", () => document.querySelector("#prevTrack")?.click());
+        navigator.mediaSession.setActionHandler("nexttrack", () => document.querySelector("#nextTrack")?.click());
+      } catch {}
+    }
     window.arraiPromptNotifications?.("music");
   },
   stop() {
     musicAudio.pause();
     musicAudio.currentTime = 0;
+    musicAudio.removeAttribute("src");
+    musicAudio.load();
     musicState = null;
     musicPlayer.hidden = true;
     sessionStorage.removeItem(musicStateKey);
@@ -1105,7 +1124,8 @@ document.addEventListener("click", (event) => {
   try { musicLeavingPage = new URL(link.href, location.href).origin === location.origin; } catch { musicLeavingPage = false; }
 });
 window.addEventListener("pagehide", () => saveMusicState(Boolean(musicState?.wasPlaying)), { once: true });
-musicPlayer.querySelector("#closePlayer").addEventListener("click", () => window.arraiMusic.stop());
+musicPlayer.querySelector("#closePlayer")?.addEventListener("click", () => window.arraiMusic.stop());
+musicPlayer.querySelector("#stopPlayerBtn")?.addEventListener("click", () => window.arraiMusic.stop());
 try {
   const saved = JSON.parse(sessionStorage.getItem(musicStateKey) || "null");
   if (saved?.url) {

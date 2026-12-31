@@ -1034,13 +1034,13 @@
     calcBase();
 
     // Live Markdown Previewer
-    const mdIn = container.querySelector("#proMdIn"), mdOut = container.querySelector("#proMdOut");
-    const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    mdIn?.addEventListener("input", () => {
-      if (!mdOut) return;
-      const raw = esc(mdIn.value || "");
-      if (!raw.trim()) { mdOut.textContent = "Preview appears here..."; return; }
-      mdOut.innerHTML = raw
+    const mdPrevIn = container.querySelector("#proMdIn"), mdPrevOut = container.querySelector("#proMdOut");
+    const escMd = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    mdPrevIn?.addEventListener("input", () => {
+      if (!mdPrevOut) return;
+      const raw = escMd(mdPrevIn.value || "");
+      if (!raw.trim()) { mdPrevOut.textContent = "Preview appears here..."; return; }
+      mdPrevOut.innerHTML = raw
         .replace(/^### (.*)$/gm, "<strong>$1</strong>")
         .replace(/^## (.*)$/gm, "<strong style='font-size:0.95rem;'>$1</strong>")
         .replace(/^# (.*)$/gm, "<strong style='font-size:1.05rem;color:var(--sky);'>$1</strong>")
