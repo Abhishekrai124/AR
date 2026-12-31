@@ -3665,11 +3665,54 @@ body.dm-embed-mode #dmThread:not([hidden]) {
 body.dm-embed-mode .dm-messages {
   flex: 1 1 auto !important; height: auto !important; min-height: 0 !important; overflow-y: auto !important; padding: 12px !important;
 }
-body.dm-embed-mode .dm-compose { padding: 8px 12px 12px !important; gap: 6px !important; }
-body.dm-embed-mode .dm-suggestions { padding: 0 12px 8px !important; }
+body.dm-embed-mode .dm-compose {
+  padding: 8px 10px 10px !important;
+  gap: 6px !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  flex-shrink: 0 !important;
+}
+body.dm-embed-mode .dm-compose #dmEmojiBtn,
+body.dm-embed-mode .dm-compose #dmVoiceNoteBtn,
+body.dm-embed-mode .dm-compose #dmAttachBtn,
+body.dm-embed-mode .dm-compose button[type="submit"] {
+  width: auto !important;
+  flex: 0 0 auto !important;
+  padding: 7px 10px !important;
+  min-height: 36px !important;
+  align-self: center !important;
+}
+body.dm-embed-mode .dm-compose textarea {
+  flex: 1 1 140px !important;
+  min-height: 38px !important;
+  max-height: 76px !important;
+  padding: 8px 10px !important;
+}
+body.dm-embed-mode .dm-suggestions {
+  padding: 4px 10px 6px !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  flex-shrink: 0 !important;
+}
+body.dm-embed-mode .dm-suggestions button { flex-shrink: 0 !important; }
 body.dm-embed-mode .dm-thread-head {
-  display: flex !important; padding: 10px 12px !important; flex-wrap: nowrap !important;
-  min-height: 0 !important; width: 100% !important; gap: 8px !important;
+  display: flex !important;
+  padding: 8px 10px !important;
+  flex-wrap: wrap !important;
+  flex-shrink: 0 !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  gap: 6px 8px !important;
+  background: rgba(11, 20, 36, 0.92) !important;
+}
+body.dm-embed-mode .dm-thread-head .dm-person {
+  flex: 1 1 calc(100% - 52px) !important;
+  min-width: 0 !important;
+}
+body.dm-embed-mode .dm-thread-head > div:last-child {
+  width: 100% !important;
+  flex-wrap: wrap !important;
+  gap: 5px !important;
 }
 .header-wallet-pill {
   display: inline-flex; align-items: center; gap: 6px;
@@ -4711,5 +4754,18 @@ main th, main td {
     flex-wrap: wrap;
     justify-content: flex-start;
     gap: 6px;
+  }
+  .dm-compose #dmEmojiBtn,
+  .dm-compose #dmVoiceNoteBtn,
+  .dm-compose #dmAttachBtn,
+  .dm-compose button[type="submit"] {
+    width: auto !important;
+    flex: 0 0 auto !important;
+    padding: 8px 10px !important;
+    min-height: 38px !important;
+  }
+  .dm-compose textarea {
+    flex: 1 1 140px !important;
+    min-height: 40px !important;
   }
 }
