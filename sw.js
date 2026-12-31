@@ -1,4 +1,4 @@
-const CACHE = "arrai-shell-v167";
+const CACHE = "arrai-shell-v168";
 const SHELL = [
   "/",
   "/gallery",

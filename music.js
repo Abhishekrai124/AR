@@ -555,6 +555,7 @@ grid?.addEventListener("click", async (e) => {
       team: b.dataset.genre || "Music",
       source: "audius",
     });
+    window.arraiMusic?.setPlaylist?.(getVisibleTracks());
     window.arraiMusic?.play({ url: b.dataset.url, title: b.dataset.title, artist: b.dataset.artist, artwork: b.dataset.art });
     render();
     return;
@@ -749,7 +750,7 @@ document.querySelector("#musicSearch")?.addEventListener("input", () => {
   if (activeTab === "local" || activeTab === "favorites") render();
 });
 document.querySelector("#stopMusic")?.addEventListener("click", () => window.arraiMusic?.stop());
-document.querySelector("#closePlayer")?.addEventListener("click", () => window.arraiMusic?.stop());
+document.querySelector("#closePlayer")?.addEventListener("click", () => window.arraiMusic?.dismiss?.());
 audio?.addEventListener("play", () => { if (player) player.hidden = false; });
 
 document.querySelector("#musicForm")?.addEventListener("submit", async (e) => {
