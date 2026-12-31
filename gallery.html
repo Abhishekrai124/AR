@@ -43,6 +43,11 @@
           <div class="gallery-top-actions">
             <button type="button" class="button primary" id="toggleUploadStudioBtn">＋ Upload Pic / Video / Sound</button>
             <button type="button" class="gallery-filter-btn" id="safeModeToggleBtn" style="border-color:rgba(16,185,129,0.5); color:#6ee7b7;">🛡 Safe Mode: ON</button>
+            <select id="galleryBlurSelect" class="gallery-filter-btn" aria-label="Media blur filter" style="background:#091120;color:#e2e8f0;">
+              <option value="clear">👁 Blur: Off (Clear)</option>
+              <option value="soft">🌫 Blur: Soft (10px)</option>
+              <option value="strong">🔒 Blur: Strong (24px)</option>
+            </select>
             <button type="button" class="gallery-filter-btn" id="resetWallpaperBtn" style="margin-left:auto; border-color:rgba(249,168,212,0.4); color:#fbcfe8;">↺ Reset Site Wallpaper</button>
           </div>
 
@@ -56,8 +61,17 @@
             <button type="button" class="gallery-filter-btn" data-filter="ringtone">🔔 Ringtones</button>
             <button type="button" class="gallery-filter-btn" data-filter="notification">🔊 Notifications</button>
             <button type="button" class="gallery-filter-btn" data-filter="concept">🖥 404 Concepts</button>
-            <button type="button" class="gallery-filter-btn" data-filter="mature-18" style="border-color:rgba(244,63,94,0.42); color:#fda4af;">🔞 18+ Vault</button>
           </div>
+          <style>
+            body[data-gal-blur="soft"] .masonry-pin img,
+            body[data-gal-blur="soft"] .masonry-pin video { filter: blur(10px); transition: filter 0.25s ease; }
+            body[data-gal-blur="strong"] .masonry-pin img,
+            body[data-gal-blur="strong"] .masonry-pin video { filter: blur(24px); transition: filter 0.25s ease; }
+            body[data-gal-blur] .masonry-pin:hover img,
+            body[data-gal-blur] .masonry-pin:hover video,
+            body[data-gal-blur] .masonry-pin.unblurred-peek img,
+            body[data-gal-blur] .masonry-pin.unblurred-peek video { filter: blur(0px); }
+          </style>
           <div id="pinterestDiscoveryBar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;">
             <input id="gallerySearchInput" type="search" placeholder="Search ANYTHING: songs, 1hr+ videos, live streams, anime, HD pics, uploads…" style="flex:1;min-width:200px;padding:8px 12px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:#091120;color:#fff;font-size:0.84rem;outline:none;" />
             <button type="button" class="button primary" id="gallerySearchBtn" style="padding:8px 14px;font-size:0.8rem;">🔍 Search All</button>
@@ -661,27 +675,9 @@
         </div>
       </section>
 
-      <!-- Centralized Separate 18+ Restricted Vault Section -->
-      <section class="wrap restricted-vault-section" id="restrictedVaultSection">
-        <div class="restricted-vault-head">
-          <div>
-            <p class="eyebrow" style="color:#fda4af;">🔞 Restricted · Age-Gated Zone</p>
-            <h2>18+ &amp; Sensitive Media Vault</h2>
-            <p style="color:var(--muted); font-size:0.88rem; max-width:600px; margin:6px 0 0;">
-              Sensitive, blurry, or 18+ artwork &amp; videos are automatically routed here—never shown in the general gallery or global defaults. Visible only to age-verified mutual friends (who follow each other).
-            </p>
-          </div>
-          <button type="button" class="button" id="vaultUnlockBtn" style="border-color:rgba(244,63,94,0.5); color:#fda4af;">🔞 Unlock 18+ Vault</button>
-        </div>
-
-        <div class="restricted-vault-locked" id="restrictedVaultLocked">
-          <span style="font-size:2rem;">🔒</span>
-          <strong>Safe Mode Active — 18+ Media Hidden Globally</strong>
-          <p>Sign in and verify that you are 18+ to view restricted community uploads or share with your friend circle.</p>
-        </div>
-
-        <div class="masonry-grid" id="restrictedVaultGrid" hidden></div>
-      </section>
+      <div id="galleryLoadMoreWrap" style="display:flex;justify-content:center;padding:24px 0;">
+        <button type="button" id="galleryLoadMoreBtn" class="button primary" style="padding:10px 22px;">➕ Load More Related Results (Infinite)</button>
+      </div>
     </main>
 
     <div class="pin-lightbox" id="pinLightbox" hidden>
@@ -850,18 +846,27 @@
 
         const syncSafeModeUI = () => {
           if (safeModeBtn) {
-            safeModeBtn.textContent = matureUnlocked ? "🔞 18+ Unlocked" : "🛡 Safe Mode: ON";
+            safeModeBtn.textContent = matureUnlocked ? "🔞 18+ Filter: OFF" : "🛡 Safe Mode: ON";
             safeModeBtn.style.borderColor = matureUnlocked ? "rgba(244,63,94,0.55)" : "rgba(16,185,129,0.5)";
             safeModeBtn.style.color = matureUnlocked ? "#fda4af" : "#6ee7b7";
           }
-          if (vaultUnlockBtn) {
-            vaultUnlockBtn.textContent = matureUnlocked ? "🛡 Lock 18+ Vault" : "🔞 Unlock 18+ Vault";
-          }
-          if (vaultLocked) vaultLocked.hidden = matureUnlocked;
-          if (vaultGrid) vaultGrid.hidden = !matureUnlocked;
           document.body.classList.toggle("arrai-18plus-unlocked", matureUnlocked);
+          document.querySelectorAll('.masonry-pin[data-category="mature-18"], .masonry-pin[data-mature="1"]').forEach((p) => {
+            p.style.display = matureUnlocked ? "inline-block" : "none";
+          });
         };
         syncSafeModeUI();
+
+        const BLUR_KEY = "arrai_gallery_blur_mode_v1";
+        const blurSel = document.getElementById("galleryBlurSelect");
+        const applyBlurMode = (mode) => {
+          const m = ["clear", "soft", "strong"].includes(mode) ? mode : "clear";
+          document.body.dataset.galBlur = m;
+          try { localStorage.setItem(BLUR_KEY, m); } catch {}
+          if (blurSel) blurSel.value = m;
+        };
+        applyBlurMode(localStorage.getItem(BLUR_KEY) || "clear");
+        blurSel?.addEventListener("change", (e) => applyBlurMode(e.target.value));
 
         window.arraiAuth?.then(({ isAuthenticated, user }) => {
           if (isAuthenticated && user?.id) {
@@ -1539,47 +1544,65 @@
           if (inp) { inp.value = btn.dataset.q || ""; runGalleryOnlineSearch(); }
         });
 
-        const runGalleryOnlineSearch = async () => {
-          const q = (document.querySelector("#gallerySearchInput")?.value || "").trim();
+        let gallerySearchPage = 0;
+        let galleryActiveQuery = "";
+        let galleryLoadingMore = false;
+        const RELATED_SUFFIXES = ["", "wallpaper", "art", "video", "music", "aesthetic"];
+
+        const runGalleryOnlineSearch = async (append = false) => {
+          const rawQ = (document.querySelector("#gallerySearchInput")?.value || "").trim();
+          const q = append ? (galleryActiveQuery || rawQ || "nature") : rawQ;
           const uploadsGrid = document.querySelector("#communityUploadsGrid");
-          const matureGrid = document.querySelector("#matureVaultGrid");
-          if (!q) {
-            grid?.querySelectorAll(".masonry-pin").forEach((pin) => { pin.style.display = "inline-block"; });
-            uploadsGrid?.querySelectorAll(".masonry-pin").forEach((pin) => { pin.style.display = "inline-block"; });
+          if (!q && !append) {
+            grid?.querySelectorAll(".masonry-pin").forEach((pin) => {
+              const isM = pin.dataset.category === "mature-18" || pin.dataset.mature === "1";
+              pin.style.display = (!isM || matureUnlocked) ? "inline-block" : "none";
+            });
+            uploadsGrid?.querySelectorAll(".masonry-pin").forEach((pin) => {
+              const isM = pin.dataset.category === "mature-18" || pin.dataset.mature === "1";
+              pin.style.display = (!isM || matureUnlocked) ? "inline-block" : "none";
+            });
             return;
           }
           if (!matureUnlocked && isMatureTerm(q)) {
-            window.cuteNotice?.("Safe Mode is ON — 18+ search terms are filtered.", "error");
+            window.cuteNotice?.("Safe Mode is ON — turn Safe Mode OFF at top to search 18+ terms.", "error");
             return;
           }
-          try {
-            let hist = JSON.parse(localStorage.getItem(GAL_HIST_KEY) || "[]");
-            hist = [q, ...hist.filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 10);
-            localStorage.setItem(GAL_HIST_KEY, JSON.stringify(hist));
-            renderGalleryHist();
-          } catch {}
-
-          const lower = q.toLowerCase();
-          const zones = matureUnlocked ? [grid, uploadsGrid, matureGrid] : [grid, uploadsGrid];
-          zones.forEach((zone) => {
-            zone?.querySelectorAll(".masonry-pin").forEach((pin) => {
-              const txt = (pin.textContent + " " + (pin.dataset.category || "")).toLowerCase();
-              pin.style.display = txt.includes(lower) ? "inline-block" : "none";
+          if (!append) {
+            gallerySearchPage = 0;
+            galleryActiveQuery = q;
+            try {
+              let hist = JSON.parse(localStorage.getItem(GAL_HIST_KEY) || "[]");
+              hist = [q, ...hist.filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 10);
+              localStorage.setItem(GAL_HIST_KEY, JSON.stringify(hist));
+              renderGalleryHist();
+            } catch {}
+            const lower = q.toLowerCase();
+            [grid, uploadsGrid].forEach((zone) => {
+              zone?.querySelectorAll(".masonry-pin").forEach((pin) => {
+                const isM = pin.dataset.category === "mature-18" || pin.dataset.mature === "1";
+                if (isM && !matureUnlocked) { pin.style.display = "none"; return; }
+                const txt = (pin.textContent + " " + (pin.dataset.category || "")).toLowerCase();
+                pin.style.display = txt.includes(lower) ? "inline-block" : "none";
+              });
             });
-          });
-          window.cuteNotice?.(`Searching "${q}" across pics, long videos, songs & live streams… 🔍`);
+          }
+
+          const relTerm = `${q} ${RELATED_SUFFIXES[gallerySearchPage % RELATED_SUFFIXES.length]}`.trim();
+          const pageNum = gallerySearchPage + 1;
+          const off = gallerySearchPage * 14;
+          if (!append) window.cuteNotice?.(`Searching "${q}" across all pics, videos, songs & live streams… 🔍`);
           try {
             const [wikiRes, iaRes, audRes, radioRes, saavnRes] = await Promise.allSettled([
-              fetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrnamespace=6&gsrlimit=14&prop=imageinfo&iiprop=url|mime&iiurlwidth=900&format=json&origin=*`).then((r) => (r.ok ? r.json() : {})),
-              fetch(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}+AND+mediatype:(movies)&fl[]=identifier,title,description&rows=6&output=json`).then((r) => (r.ok ? r.json() : {})),
-              fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&limit=6&app_name=ARRAI`).then((r) => (r.ok ? r.json() : {})),
-              fetch(`https://de1.api.radio-browser.info/json/stations/byname/${encodeURIComponent(q)}?limit=5&hidebroken=true`).then((r) => (r.ok ? r.json() : [])),
-              fetch(`/api/music?q=${encodeURIComponent(q)}&n=6`).then((r) => (r.ok ? r.json() : { tracks: [] })),
+              fetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(relTerm)}&gsrnamespace=6&gsrlimit=14&gsroffset=${off}&prop=imageinfo&iiprop=url|mime&iiurlwidth=900&format=json&origin=*`).then((r) => (r.ok ? r.json() : {})),
+              fetch(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}+AND+mediatype:(movies)&fl[]=identifier,title,description&rows=6&page=${pageNum}&output=json`).then((r) => (r.ok ? r.json() : {})),
+              fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&limit=6&offset=${gallerySearchPage * 6}&app_name=ARRAI`).then((r) => (r.ok ? r.json() : {})),
+              fetch(`https://de1.api.radio-browser.info/json/stations/byname/${encodeURIComponent(q)}?limit=5&offset=${gallerySearchPage * 5}&hidebroken=true`).then((r) => (r.ok ? r.json() : [])),
+              fetch(`/api/music?q=${encodeURIComponent(q)}&p=${pageNum}&n=6`).then((r) => (r.ok ? r.json() : { tracks: [] })),
             ]);
 
             let added = 0;
 
-            // 1. Live Radio / Hosting Streams
             if (radioRes.status === "fulfilled" && Array.isArray(radioRes.value)) {
               radioRes.value.forEach((st) => {
                 const stream = st.url_resolved || st.url;
@@ -1590,7 +1613,6 @@
               });
             }
 
-            // 2. Full-Length Songs (Saavn + Audius)
             const songs = [
               ...(saavnRes.status === "fulfilled" && Array.isArray(saavnRes.value?.tracks) ? saavnRes.value.tracks : []),
               ...(audRes.status === "fulfilled" && Array.isArray(audRes.value?.data)
@@ -1608,7 +1630,6 @@
               added++;
             });
 
-            // 3. Long-Form Videos (Internet Archive 5min–2hr+ MP4s)
             if (iaRes.status === "fulfilled") {
               const docs = iaRes.value?.response?.docs || [];
               const metaList = await Promise.allSettled(
@@ -1627,7 +1648,6 @@
               });
             }
 
-            // 4. HD Pics & Wikimedia Videos
             if (wikiRes.status === "fulfilled") {
               const pages = Object.values(wikiRes.value?.query?.pages || {});
               pages.forEach((pg) => {
@@ -1648,12 +1668,34 @@
               });
             }
 
-            window.cuteNotice?.(added ? `Found ${added} pics, videos, songs & live streams for "${q}" ✨` : `Filtered pins for "${q}"`, "success");
+            if (!append) window.cuteNotice?.(added ? `Found ${added} related results for "${q}" ✨` : `Filtered pins for "${q}"`, "success");
           } catch {
-            window.cuteNotice?.("Online search unavailable right now.", "error");
+            if (!append) window.cuteNotice?.("Online search unavailable right now.", "error");
           }
         };
-        document.querySelector("#gallerySearchBtn")?.addEventListener("click", runGalleryOnlineSearch);
+
+        const loadMoreGallery = async () => {
+          if (galleryLoadingMore) return;
+          galleryLoadingMore = true;
+          const btn = document.querySelector("#galleryLoadMoreBtn");
+          if (btn) btn.textContent = "Loading more related media… ⏳";
+          gallerySearchPage += 1;
+          try {
+            await runGalleryOnlineSearch(true);
+          } finally {
+            galleryLoadingMore = false;
+            if (btn) btn.textContent = "➕ Load More Related Results (Infinite)";
+          }
+        };
+        document.querySelector("#galleryLoadMoreBtn")?.addEventListener("click", loadMoreGallery);
+        const galMoreWrap = document.querySelector("#galleryLoadMoreWrap");
+        if (galMoreWrap && "IntersectionObserver" in window) {
+          new IntersectionObserver((entries) => {
+            if (entries[0]?.isIntersecting && !galleryLoadingMore) loadMoreGallery();
+          }, { rootMargin: "240px" }).observe(galMoreWrap);
+        }
+
+        document.querySelector("#gallerySearchBtn")?.addEventListener("click", () => runGalleryOnlineSearch(false));
         document.querySelector("#gallerySearchInput")?.addEventListener("keydown", (e) => {
           if (e.key === "Enter") { e.preventDefault(); runGalleryOnlineSearch(); }
         });
