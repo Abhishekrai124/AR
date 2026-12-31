@@ -395,7 +395,8 @@ async function loadThread() {
             }
             if (String(m.body || "").startsWith("[ARRAI FINANCIAL SYSTEM")) {
               const isMine = m.sender_id === dmUser.sub;
-              return `<article class="dm-bubble ${isMine ? "mine" : "theirs"}" style="border:1px solid rgba(16,185,129,0.5); background:rgba(6,78,59,0.35);">
+              return `${daySep}<article class="dm-bubble ${isMine ? "mine" : "theirs"}" style="border:1px solid rgba(16,185,129,0.5); background:rgba(6,78,59,0.35);">
+                <small style="display:block;color:#6ee7b7;font-weight:800;margin-bottom:4px;">🤖 ARRAI Financial System · Official Bot</small>
                 <p style="white-space:pre-line; font-size:0.82rem;">${dmEscape(m.body)}</p>
                 <time>${new Date(m.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time>
               </article>`;

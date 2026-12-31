@@ -144,8 +144,8 @@
               <label>Your Receiving UPI ID (Optional — lets others pay you via UPI/QR)
                 <input id="customUpiInput" type="text" placeholder="e.g. yourname@okaxis" />
               </label>
-              <label>Change Wallet PIN (Optional — default PIN is 00)
-                <input id="customPinInput" type="password" inputmode="numeric" pattern="\d{2,4}" minlength="2" maxlength="4" placeholder="Leave blank to keep current PIN" />
+              <label>Change Wallet PIN (Optional — default PIN is 0000)
+                <input id="customPinInput" type="password" inputmode="numeric" pattern="\d{4}" minlength="4" maxlength="4" placeholder="Leave blank to keep current PIN" />
               </label>
               <label>Security Question (for PIN Reset)
                 <input id="customSecQuestion" type="text" placeholder="e.g. What is your favorite anime or pet name?" />
@@ -264,8 +264,8 @@
                   <button type="button" class="wallet-chip p2p-amt-chip" data-amt="500">₹500</button>
                   <button type="button" class="wallet-chip p2p-amt-chip" data-amt="1000">₹1,000</button>
                 </div>
-                <label>Wallet PIN * <small style="color:var(--muted);">(default 00)</small>
-                  <input id="p2pPinInput" type="password" inputmode="numeric" pattern="\d{2,4}" minlength="2" maxlength="4" required placeholder="00" />
+                <label>Wallet PIN * <small style="color:var(--muted);">(default 0000)</small>
+                  <input id="p2pPinInput" type="password" inputmode="numeric" pattern="\d{4}" minlength="4" maxlength="4" required placeholder="0000" />
                 </label>
                 <small id="p2pFeeNote" style="color:var(--sky); display:block; margin-bottom:8px;">Fee: ₹0 up to ₹500 · 1% platform fee above ₹500</small>
                 <button type="submit" class="button primary" style="width:100%; justify-content:center;">Send from ARRAI Wallet ↗</button>
@@ -323,8 +323,8 @@
                     <input id="wdIfsc" type="text" maxlength="15" placeholder="e.g. SBIN0001234" />
                   </label>
                 </div>
-                <label>Wallet PIN * <small style="color:var(--muted);">(default 00)</small>
-                  <input id="wdPin" type="password" inputmode="numeric" pattern="\d{2,4}" minlength="2" maxlength="4" required placeholder="00" />
+                <label>Wallet PIN * <small style="color:var(--muted);">(default 0000)</small>
+                  <input id="wdPin" type="password" inputmode="numeric" pattern="\d{4}" minlength="4" maxlength="4" required placeholder="0000" />
                 </label>
                 <button type="submit" class="button primary" style="width:100%; justify-content:center;">Request Withdrawal (7 Days) ↗</button>
                 <p id="wdStatus" class="wallet-qr-status" role="status"></p>
@@ -389,13 +389,37 @@
                   <a id="rcUpiBtn" class="button" href="#" style="justify-content:center; font-size:0.78rem; padding:8px 10px;">📱 Any UPI ↗</a>
                 </div>
 
-                <label>Or Pay via ARRAI Wallet PIN <small style="color:var(--muted);">(default 00)</small>
-                  <input id="rcPin" type="password" inputmode="numeric" pattern="\d{2,4}" minlength="2" maxlength="4" placeholder="00" />
+                <label>Or Pay via ARRAI Wallet PIN <small style="color:var(--muted);">(default 0000)</small>
+                  <input id="rcPin" type="password" inputmode="numeric" pattern="\d{4}" minlength="4" maxlength="4" placeholder="0000" />
                 </label>
                 <button type="submit" class="button primary" style="width:100%; justify-content:center;">Recharge from ARRAI Wallet ⚡</button>
                 <p id="rcStatus" class="wallet-qr-status" role="status"></p>
               </form>
             </article>
+          </section>
+
+          <!-- Owner-Only Direct Wallet Credit Panel -->
+          <section id="ownerCreditPanel" class="wallet-panel" hidden style="margin-top: 24px; border-color: rgba(253, 230, 138, 0.45);">
+            <div class="wallet-panel-heading">
+              <div>
+                <p class="eyebrow">👑 Owner Controls</p>
+                <h2>Credit Any User’s Wallet</h2>
+              </div>
+              <span aria-hidden="true">🏦</span>
+            </div>
+            <form id="ownerCreditForm" class="wallet-form" style="max-width:520px;">
+              <label>Target Username (@username) *
+                <input id="ownerCreditUser" type="text" required placeholder="e.g. shehzade" />
+              </label>
+              <label>Credit Amount (₹) *
+                <input id="ownerCreditAmt" type="number" min="1" step="1" required placeholder="e.g. 500" />
+              </label>
+              <label>Note
+                <input id="ownerCreditNote" type="text" maxlength="60" placeholder="ARRAI Financial Bonus / Refund" />
+              </label>
+              <button type="submit" class="button primary">Credit User Wallet ⚡</button>
+              <p id="ownerCreditStatus" class="wallet-qr-status" role="status"></p>
+            </form>
           </section>
 
           <!-- Transaction History -->

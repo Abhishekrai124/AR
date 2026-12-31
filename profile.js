@@ -206,13 +206,7 @@ async function loadProfilePage() {
                <button type="button" class="button" id="profilePayBtn" style="border-color:rgba(16,185,129,0.5); color:#6ee7b7;">💳 Pay</button>
                <a class="button" href="/dm.html?with=${encodeURIComponent(targetId)}">Message <b>↗</b></a>`}
         </div>
-        ${isOwnProfile ? `<div id="profileWalletSummary" style="margin-top:12px; padding:10px 14px; border-radius:12px; border:1px solid var(--line); background:rgba(15,23,42,0.55); display:inline-flex; gap:10px; align-items:center;"><small style="color:var(--muted);">Checking universal wallet…</small></div>
-        <div id="profileEffectsBar" style="margin-top:14px; display:flex; flex-wrap:wrap; gap:8px;">
-          <button type="button" class="anime-bubble-setting-btn" id="profSakuraToggle">🌸 Sakura: ON</button>
-          <button type="button" class="anime-bubble-setting-btn" id="profSnowToggle">❄️ Snow: ON</button>
-          <button type="button" class="anime-bubble-setting-btn" id="profXmasToggle">🎄 Festive: OFF</button>
-          <button type="button" class="anime-bubble-setting-btn" id="profResetBgBtn">↺ Reset BG</button>
-        </div>` : ""}
+        ${isOwnProfile ? `<div id="profileWalletSummary" style="margin-top:12px; padding:10px 14px; border-radius:12px; border:1px solid var(--line); background:rgba(15,23,42,0.55); display:inline-flex; gap:10px; align-items:center;"><small style="color:var(--muted);">Checking universal wallet…</small></div>` : ""}
       </div>
     </section>
 
@@ -349,6 +343,8 @@ async function loadProfilePage() {
         const val = String(fd.get(`social_${p.key}`) || "").trim();
         if (val) socialLinks[p.key] = val;
       });
+      const upiVal = String(fd.get("upi_id") || "").trim();
+      if (upiVal) socialLinks.upi_id = upiVal;
       const cleanBioInput = String(fd.get("bio") || "").replace(/\s*\[arrai-socials:[^\]]+\]/g, "").trim();
       const basePayload = {
         username: nextUsername,

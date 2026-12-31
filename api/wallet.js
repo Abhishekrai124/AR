@@ -39,6 +39,21 @@ async function updateProfileWalletBalance(userId, balanceMinor) {
   }
 }
 
+async function findProfileByTarget(recipientIdInput, rawRecipient) {
+  const cleanHandle = String(rawRecipient || "").replace(/@arrai$/i, "").replace(/^@/, "").toLowerCase().trim();
+  if (recipientIdInput) {
+    const r = await fetch(`${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(recipientIdInput)}&select=id,username,display_name`, { headers: adminHeaders() });
+    const rows = await readJson(r);
+    if (Array.isArray(rows) && rows[0]) return rows[0];
+  }
+  if (cleanHandle) {
+    const r = await fetch(`${supabaseUrl}/rest/v1/profiles?username=ilike.${encodeURIComponent(cleanHandle)}&select=id,username,display_name&limit=1`, { headers: adminHeaders() });
+    const rows = await readJson(r);
+    if (Array.isArray(rows) && rows[0]) return rows[0];
+  }
+  return null;
+}
+
 async function handleP2PTransfer(user, body) {
   const amount = Number(body.amount);
   const rawRecipient = String(body.recipientHandle || "").trim();
@@ -49,25 +64,8 @@ async function handleP2PTransfer(user, body) {
     return { status: 400, json: { error: "Enter a valid transfer amount up to ₹1,000,000." } };
   }
 
-  // Find recipient profile
-  let recipient = null;
-  const cleanHandle = rawRecipient.replace(/@arrai$/i, "").replace(/^@/, "").toLowerCase();
-  if (recipientIdInput) {
-    const r = await fetch(`${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(recipientIdInput)}&select=id,username,display_name,social_links`, { headers: adminHeaders() });
-    const rows = await readJson(r);
-    if (Array.isArray(rows) && rows[0]) recipient = rows[0];
-  }
-  if (!recipient && cleanHandle) {
-    const r = await fetch(`${supabaseUrl}/rest/v1/profiles?username=ilike.${encodeURIComponent(cleanHandle)}&select=id,username,display_name,social_links&limit=1`, { headers: adminHeaders() });
-    const rows = await readJson(r);
-    if (Array.isArray(rows) && rows[0]) recipient = rows[0];
-  }
-  if (!recipient && cleanHandle) {
-    const addr = `${cleanHandle}@arrai`;
-    const r2 = await fetch(`${supabaseUrl}/rest/v1/profiles?social_links->wallet->>address=ilike.${encodeURIComponent(addr)}&select=id,username,display_name,social_links&limit=1`, { headers: adminHeaders() });
-    const rows2 = await readJson(r2);
-    if (Array.isArray(rows2) && rows2[0]) recipient = rows2[0];
-  }
+  // Find recipient profile (without non-existent social_links column)
+  const recipient = await findProfileByTarget(recipientIdInput, rawRecipient);
   if (!recipient) {
     return { status: 404, json: { error: "Recipient ARRAI user not found." } };
   }
@@ -76,12 +74,12 @@ async function handleP2PTransfer(user, body) {
   }
 
   // Fetch sender profile
-  const sRes = await fetch(`${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=id,username,display_name,social_links`, { headers: adminHeaders() });
+  const sRes = await fetch(`${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=id,username,display_name`, { headers: adminHeaders() });
   const sRows = await readJson(sRes);
   const senderProf = Array.isArray(sRows) ? sRows[0] : {};
   const senderUsername = senderProf?.username || user.email?.split("@")[0] || "member";
-  const senderAddress = senderProf?.social_links?.wallet?.address || `${senderUsername}@arrai`;
-  const recipientAddress = recipient?.social_links?.wallet?.address || `${recipient.username}@arrai`;
+  const senderAddress = `${senderUsername}@arrai`;
+  const recipientAddress = `${recipient.username}@arrai`;
 
   // Read current balances
   const senderSnapRes = await fetch(`${supabaseUrl}/rest/v1/rpc/wallet_read_snapshot`, {
@@ -145,6 +143,9 @@ async function handleP2PTransfer(user, body) {
     }),
   });
   const creditData = await readJson(creditRes);
+  if (!creditRes.ok) {
+    return { status: 502, json: { error: creditData.message || "Could not credit recipient wallet." } };
+  }
   const senderNewMinor = Number(debitData?.balanceMinor ?? (senderPrevMinor - totalDebitMinor));
   const recNewMinor = Number(creditData?.balanceMinor ?? (recPrevMinor + creditMinor));
 
@@ -207,6 +208,64 @@ async function handleP2PTransfer(user, body) {
   };
 }
 
+async function handleAdminCredit(user, body) {
+  if ((user.email || "").toLowerCase() !== "abhishekrai6897@gmail.com") {
+    return { status: 403, json: { error: "Owner permission required." } };
+  }
+  const amount = Number(body.amount);
+  const rawRecipient = String(body.recipientHandle || "").trim();
+  const recipientIdInput = String(body.recipientId || "").trim();
+  const note = String(body.note || "Owner Wallet Credit").trim().slice(0, 60);
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) {
+    return { status: 400, json: { error: "Enter a valid credit amount up to ₹1,000,000." } };
+  }
+  const recipient = await findProfileByTarget(recipientIdInput, rawRecipient);
+  if (!recipient) return { status: 404, json: { error: "Target ARRAI user not found." } };
+
+  const recSnapRes = await fetch(`${supabaseUrl}/rest/v1/rpc/wallet_read_snapshot`, {
+    method: "POST",
+    headers: adminHeaders(),
+    body: JSON.stringify({ p_user_id: recipient.id }),
+  });
+  const recSnap = await readJson(recSnapRes);
+  const recPrevMinor = Number(recSnap?.balanceMinor) || 0;
+  const creditMinor = Math.round(amount * 100);
+  const refId = `RAI-ADM-${Date.now().toString(36).toUpperCase()}`;
+  const desc = `ARRAI Financial System (${note}) · ${refId}`.slice(0, 100);
+
+  const creditRes = await fetch(`${supabaseUrl}/rest/v1/rpc/wallet_post_entry`, {
+    method: "POST",
+    headers: adminHeaders(),
+    body: JSON.stringify({
+      p_user_id: recipient.id,
+      p_type: "income",
+      p_amount_minor: creditMinor,
+      p_description: desc,
+      p_category: "Top-up",
+      p_idempotency_key: crypto.randomUUID(),
+    }),
+  });
+  const creditData = await readJson(creditRes);
+  if (!creditRes.ok) return { status: 502, json: { error: creditData.message || "Could not credit user wallet." } };
+  const recNewMinor = Number(creditData?.balanceMinor ?? (recPrevMinor + creditMinor));
+  const nowStr = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+  const alertMsg = [
+    `[ARRAI FINANCIAL SYSTEM · CREDIT ALERT]`,
+    `Amount Credited: +${fmtInr(creditMinor)}`,
+    `Account: ${recipient.username}@arrai`,
+    `Previous Balance: ${fmtInr(recPrevMinor)} → New Balance: ${fmtInr(recNewMinor)}`,
+    `Ref: ${refId} · ${nowStr}`,
+  ].join("\n");
+  try {
+    await fetch(`${supabaseUrl}/rest/v1/direct_messages`, {
+      method: "POST",
+      headers: adminHeaders(),
+      body: JSON.stringify([{ sender_id: user.id, recipient_id: recipient.id, body: alertMsg }]),
+    });
+  } catch {}
+  return { status: 200, json: { ok: true, refId, recipient: `${recipient.username}@arrai`, balanceMinor: recNewMinor } };
+}
+
 export default async function handler(request, response) {
   if (request.query?.type === "assistant" || request.url?.includes("wallet-assistant")) {
     return assistantHandler(request, response);
@@ -229,6 +288,10 @@ export default async function handler(request, response) {
       const body = typeof request.body === "string" ? (() => { try { return JSON.parse(request.body); } catch { return {}; } })() : request.body || {};
       if (body.action === "transfer") {
         const out = await handleP2PTransfer(user, body);
+        return response.status(out.status).json(out.json);
+      }
+      if (body.action === "admin_credit") {
+        const out = await handleAdminCredit(user, body);
         return response.status(out.status).json(out.json);
       }
 

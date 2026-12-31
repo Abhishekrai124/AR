@@ -329,8 +329,8 @@ async function syncServerWallet() {
 function isPinValid(entered, savedPin) {
   const clean = String(entered || "").trim();
   const stored = String(savedPin || "").trim();
-  if (!stored || stored === "00" || stored === "0000") {
-    return clean === "00" || clean === "0000";
+  if (!stored || stored === "0000" || stored === "00") {
+    return clean === "0000";
   }
   return clean === stored;
 }
@@ -347,11 +347,18 @@ async function setupWalletFlow(user) {
     try {
       const { data: prof } = await window.arraiSupabase
         .from("profiles")
-        .select("username,phone_number")
+        .select("username,phone_number,bio")
         .eq("id", user.id)
         .maybeSingle();
       if (prof?.username) username = prof.username;
       if (prof?.phone_number) profilePhone = prof.phone_number;
+      const bm = String(prof?.bio || "").match(/\[arrai-socials:([^\]]+)\]/);
+      if (bm) {
+        try {
+          const parsedBio = JSON.parse(bm[1]);
+          if (parsedBio?.upi_id) profileUpi = parsedBio.upi_id;
+        } catch {}
+      }
     } catch {}
   }
 
@@ -567,9 +574,19 @@ async function setupWalletFlow(user) {
     localStorage.setItem(metaKey, JSON.stringify(walletMeta));
     if (user?.id && window.arraiSupabase) {
       try {
-        const { data: prof } = await window.arraiSupabase.from("profiles").select("social_links").eq("id", user.id).maybeSingle();
-        const sl = { ...(prof?.social_links || {}), wallet: walletMeta, upi_id: nextUpi || undefined };
-        await window.arraiSupabase.from("profiles").update({ social_links: sl }).eq("id", user.id);
+        const { data: prof } = await window.arraiSupabase.from("profiles").select("bio").eq("id", user.id).maybeSingle();
+        const rawBio = String(prof?.bio || "");
+        let existingSocials = {};
+        const bm = rawBio.match(/\[arrai-socials:([^\]]+)\]/);
+        if (bm) { try { existingSocials = JSON.parse(bm[1]); } catch {} }
+        if (nextUpi) existingSocials.upi_id = nextUpi;
+        else delete existingSocials.upi_id;
+        const cleanBio = rawBio.replace(/\s*\[arrai-socials:[^\]]+\]/g, "").trim();
+        const nextBio = Object.keys(existingSocials).length
+          ? `${cleanBio}\n[arrai-socials:${JSON.stringify(existingSocials)}]`.trim()
+          : cleanBio;
+        await window.arraiSupabase.from("profiles").update({ bio: nextBio }).eq("id", user.id);
+        await window.arraiSupabase.auth.updateUser({ data: { social_links: existingSocials } }).catch(() => {});
       } catch {}
     }
     syncAddressUI(walletAddress, nextUpi);
@@ -754,7 +771,7 @@ async function setupWalletFlow(user) {
     const pin = document.querySelector("#p2pPinInput")?.value.trim() || "";
     const p2pTransferStatus = document.querySelector("#p2pTransferStatus");
     if (!meta?.active || !isPinValid(pin, meta.pin)) {
-      if (p2pTransferStatus) { p2pTransferStatus.textContent = "Incorrect Wallet PIN (default is 00)."; p2pTransferStatus.style.color = "#fda4af"; }
+      if (p2pTransferStatus) { p2pTransferStatus.textContent = "Incorrect Wallet PIN (default is 0000)."; p2pTransferStatus.style.color = "#fda4af"; }
       setStatus("Incorrect Wallet PIN.", "error");
       return;
     }
@@ -842,7 +859,7 @@ async function setupWalletFlow(user) {
     const pin = document.querySelector("#wdPin")?.value.trim();
     const wdStatus = document.querySelector("#wdStatus");
     if (!meta?.active || !isPinValid(pin, meta.pin)) {
-      if (wdStatus) { wdStatus.textContent = "Incorrect Wallet PIN (default is 00)."; wdStatus.style.color = "#fda4af"; }
+      if (wdStatus) { wdStatus.textContent = "Incorrect Wallet PIN (default is 0000)."; wdStatus.style.color = "#fda4af"; }
       return;
     }
     if (amt < 10) {
@@ -995,7 +1012,7 @@ async function setupWalletFlow(user) {
     const amt = Number(rcAmount?.value || 0);
     const pin = (document.querySelector("#rcPin")?.value || "").trim();
     if (!meta?.active || !isPinValid(pin, meta.pin)) {
-      if (rcStatus) { rcStatus.textContent = "Enter valid Wallet PIN (default is 00)."; rcStatus.style.color = "#fda4af"; }
+      if (rcStatus) { rcStatus.textContent = "Enter valid Wallet PIN (default is 0000)."; rcStatus.style.color = "#fda4af"; }
       return;
     }
     if (num.length < 8 || amt < 10) {
@@ -1045,6 +1062,36 @@ async function setupWalletFlow(user) {
       walletMeta?.active ? `Wallet active (${walletAddress}). Sign in anytime to sync across devices.` : "Create your ARRAI Wallet below.",
       walletMeta?.active ? "success" : "info"
     );
+  }
+
+  // Owner-Only Direct Wallet Credit
+  const ownerCreditPanel = document.querySelector("#ownerCreditPanel");
+  if (ownerCreditPanel && (user?.email || "").toLowerCase() === "abhishekrai6897@gmail.com") {
+    ownerCreditPanel.hidden = false;
+    document.querySelector("#ownerCreditForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const targetUser = document.querySelector("#ownerCreditUser")?.value.trim();
+      const amt = Number(document.querySelector("#ownerCreditAmt")?.value || 0);
+      const note = document.querySelector("#ownerCreditNote")?.value.trim() || "Owner Wallet Credit";
+      const st = document.querySelector("#ownerCreditStatus");
+      if (!targetUser || amt <= 0) return;
+      try {
+        if (st) { st.textContent = "Crediting wallet…"; st.style.color = "var(--sky)"; }
+        const { data: { session } = {} } = await window.arraiSupabase.auth.getSession();
+        const res = await fetch("/api/wallet", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token || ""}` },
+          body: JSON.stringify({ action: "admin_credit", recipientHandle: targetUser, amount: amt, note }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Could not credit wallet.");
+        e.currentTarget.reset();
+        if (st) { st.textContent = `Credited ₹${amt} to ${data.recipient} ✓ (Ref: ${data.refId})`; st.style.color = "#86efac"; }
+        window.cuteNotice?.(`Credited ₹${amt} to ${data.recipient}! 🏦`, "success");
+      } catch (err) {
+        if (st) { st.textContent = err.message; st.style.color = "#fda4af"; }
+      }
+    });
   }
 }
 
