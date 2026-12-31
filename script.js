@@ -2128,11 +2128,16 @@ const applyMasterProfileToForms = (profile) => {
     window.applyArraiStealthMode();
     new MutationObserver(() => window.applyArraiStealthMode()).observe(document.body, { childList: true, subtree: true });
   }
-  wrap.querySelector("#bubbleStealthToggleBtn")?.addEventListener("click", async () => {
+  const stealthToggleBtn = document.querySelector("#bubbleStealthToggleBtn") || wrap.querySelector("#bubbleStealthToggleBtn");
+  stealthToggleBtn?.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
     const nextOff = !window.arraiIsStealthMode();
     try { localStorage.setItem(STEALTH_KEY, nextOff ? "1" : "0"); } catch {}
+    stealthToggleBtn.textContent = nextOff ? "🕵️ My Data: OFF" : "👁️ My Data: ON";
+    if (nextOff) window.applyArraiStealthMode();
     window.cuteNotice?.(nextOff ? "My Data: OFF — Pure arrai.in brand mode active 🕵️" : "My Data: ON — Owner identity restored 👁️", "success");
-    setTimeout(() => location.reload(), 450);
+    setTimeout(() => location.reload(), 120);
   });
 
   camBtn?.addEventListener("click", (e) => {
