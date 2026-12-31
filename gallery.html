@@ -59,11 +59,11 @@
             <button type="button" class="gallery-filter-btn" data-filter="mature-18" style="border-color:rgba(244,63,94,0.42); color:#fda4af;">🔞 18+ Vault</button>
           </div>
           <div id="pinterestDiscoveryBar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;">
-            <input id="gallerySearchInput" type="search" placeholder="Search ANY wallpaper, anime, car, nature, or user upload…" style="flex:1;min-width:200px;padding:8px 12px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:#091120;color:#fff;font-size:0.84rem;outline:none;" />
-            <button type="button" class="button primary" id="gallerySearchBtn" style="padding:8px 14px;font-size:0.8rem;">🔍 Search Online</button>
+            <input id="gallerySearchInput" type="search" placeholder="Search ANYTHING: songs, 1hr+ videos, live streams, anime, HD pics, uploads…" style="flex:1;min-width:200px;padding:8px 12px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:#091120;color:#fff;font-size:0.84rem;outline:none;" />
+            <button type="button" class="button primary" id="gallerySearchBtn" style="padding:8px 14px;font-size:0.8rem;">🔍 Search All</button>
             <button type="button" class="gallery-filter-btn" id="loadAnimePinsBtn">🎴 Anime Pins +</button>
             <button type="button" class="gallery-filter-btn" id="loadHdWallsBtn">🌌 HD Wallpapers +</button>
-            <button type="button" class="gallery-filter-btn" id="loadVideoLoopsBtn">🎬 Loops +</button>
+            <button type="button" class="gallery-filter-btn" id="loadVideoLoopsBtn">🎬 Videos &amp; Loops +</button>
           </div>
           <div id="gallerySearchHistory" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;"></div>
 
@@ -1379,34 +1379,44 @@
           }
         });
 
-        // Pinterest-Style Endless Discovery + 1-Tap Wallpaper Download
-        const appendExternalPin = ({ src, title, category, media = "image" }) => {
+        // Pinterest-Style Endless Discovery + Universal Media Pin (Pics, Long Videos, Songs, Live Streams)
+        const appendExternalPin = ({ src, title, category, media = "image", badgeText = "" }) => {
           if (!grid || !src) return;
           const art = document.createElement("article");
           art.className = "masonry-pin";
           art.dataset.category = category;
-          art.dataset.fit = "Best for Mobile & Desktop Wallpaper";
+          art.dataset.fit = "Best for Mobile & Desktop";
           const safeTitle = String(title || "ARRAI Pin").replace(/</g, "&lt;");
-          const mediaEl = media === "video"
-            ? `<video src="${src}" controls playsinline preload="metadata" style="width:100%;border-radius:12px;display:block;"></video>`
-            : `<img src="${src}" alt="${safeTitle}" loading="lazy" />`;
+          const safeSrc = String(src).replace(/"/g, "&quot;");
+          let mediaEl = `<img src="${safeSrc}" alt="${safeTitle}" loading="lazy" />`;
+          if (media === "video") {
+            mediaEl = `<video src="${safeSrc}" controls playsinline preload="metadata" style="width:100%;border-radius:12px;display:block;max-height:320px;background:#000;"></video>`;
+          } else if (media === "audio" || media === "live") {
+            mediaEl = `<div style="padding:14px;border-radius:12px;background:linear-gradient(145deg,rgba(15,23,42,0.95),rgba(30,41,59,0.9));border:1px solid rgba(103,232,249,0.28);display:grid;gap:8px;">
+              <div style="font-size:1.5rem;">${media === "live" ? "📡 LIVE" : "🎵"}</div>
+              <strong style="font-size:0.9rem;color:#f8fafc;">${safeTitle}</strong>
+              <audio src="${safeSrc}" controls preload="none" style="width:100%;height:34px;"></audio>
+            </div>`;
+          }
+          const tagLabel = badgeText || (category === "anime" ? "Anime Art" : media === "video" ? "Full Video" : media === "live" ? "Live Stream" : media === "audio" ? "Full Audio" : category === "live-wallpaper" ? "Live Loop" : "HD Pic");
           art.innerHTML = `
             ${mediaEl}
             <div class="pin-overlay">
               <div class="pin-meta">
-                <span class="pin-tag">${category === "anime" ? "Anime Art" : media === "video" ? "Video" : category === "live-wallpaper" ? "Live Loop" : "HD Wallpaper"}</span>
+                <span class="pin-tag">${tagLabel}</span>
                 <h3>${safeTitle}</h3>
               </div>
               <div class="pin-actions">
-                <button type="button" class="pin-btn ext-dl-btn" data-dl-src="${src}" data-dl-name="${safeTitle}">Save ↓</button>
-                <button type="button" class="pin-btn set-site-wp-btn" data-wp-src="${src}" data-wp-type="${media}">Set Wallpaper ✦</button>
+                <button type="button" class="pin-btn ext-expand-btn">⤢ Expand</button>
+                ${media !== "live" ? `<button type="button" class="pin-btn ext-dl-btn" data-dl-src="${safeSrc}" data-dl-name="${safeTitle}">Save ↓</button>` : ""}
+                ${media === "image" ? `<button type="button" class="pin-btn set-site-wp-btn" data-wp-src="${safeSrc}" data-wp-type="${media}">Wallpaper ✦</button>` : ""}
               </div>
             </div>`;
           grid.prepend(art);
           window.hideBrokenImages?.(art);
         };
 
-        // Tap any image/video card directly to open fullscreen lightbox
+        // Tap any image/video card (or Expand button) to open fullscreen lightbox
         document.addEventListener("click", (e) => {
           const wpBtn = e.target.closest(".set-site-wp-btn");
           if (wpBtn) {
@@ -1415,10 +1425,13 @@
             if (wpBtn.dataset.wpSrc) setSiteWallpaper(wpBtn.dataset.wpSrc);
             return;
           }
+          const expandBtn = e.target.closest(".ext-expand-btn");
           const pin = e.target.closest(".masonry-pin");
-          if (!pin || e.target.closest(".pin-actions, button, a")) return;
+          if (!pin) return;
+          if (!expandBtn && e.target.closest(".pin-actions, button, a, audio, video")) return;
           const img = pin.querySelector("img");
           const vid = pin.querySelector("video");
+          const aud = pin.querySelector("audio");
           const title = pin.querySelector("h3")?.textContent || "ARRAI Pin";
           if (vid && vid.src) {
             lbImg.hidden = true;
@@ -1434,6 +1447,8 @@
             if (lbTitle) lbTitle.textContent = title;
             lightbox.hidden = false;
             lightbox.style.display = "grid";
+          } else if (aud && aud.src) {
+            window.arraiMusic?.play({ url: aud.src, title, artist: "ARRAI Gallery" });
           }
         });
 
@@ -1501,9 +1516,9 @@
           } catch { window.cuteNotice?.("Could not load animated loops right now.", "error"); }
         });
 
-        // Universal Online Pinboard Search (Safe Mode 18+ filter + Images & Videos + User Uploads + Search History)
+        // Universal Online Pinboard Search (Safe Mode 18+/Hentai filter + Pics + Long Videos + Full Songs + Live Streams + User Uploads)
         const GAL_HIST_KEY = "arrai_gallery_search_hist_v1";
-        const isMatureTerm = (str) => /\b(18\+|nsfw|porn|nude|naked|xxx|hentai|erotic|sexy|adult)\b/i.test(String(str || ""));
+        const isMatureTerm = (str) => /\b(18\+|nsfw|porn|nude|naked|xxx|hentai|ecchi|erotic|sexy|adult|boobs?|dick|pussy|fuck|sex|r18|rule34|doujin|uncensored|lingerie|bikini|lewd|onlyfans|milf|fetish)\b/i.test(String(str || ""));
         const renderGalleryHist = () => {
           const box = document.querySelector("#gallerySearchHistory");
           if (!box) return;
@@ -1552,27 +1567,88 @@
               pin.style.display = txt.includes(lower) ? "inline-block" : "none";
             });
           });
-          window.cuteNotice?.(`Searching "${q}" across pics, videos & uploads… 🔍`);
+          window.cuteNotice?.(`Searching "${q}" across pics, long videos, songs & live streams… 🔍`);
           try {
-            const wikiRes = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrnamespace=6&gsrlimit=18&prop=imageinfo&iiprop=url|mime&iiurlwidth=900&format=json&origin=*`);
-            const wikiData = await wikiRes.json();
-            const pages = Object.values(wikiData?.query?.pages || {});
+            const [wikiRes, iaRes, audRes, radioRes, saavnRes] = await Promise.allSettled([
+              fetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrnamespace=6&gsrlimit=14&prop=imageinfo&iiprop=url|mime&iiurlwidth=900&format=json&origin=*`).then((r) => (r.ok ? r.json() : {})),
+              fetch(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}+AND+mediatype:(movies)&fl[]=identifier,title,description&rows=6&output=json`).then((r) => (r.ok ? r.json() : {})),
+              fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&limit=6&app_name=ARRAI`).then((r) => (r.ok ? r.json() : {})),
+              fetch(`https://de1.api.radio-browser.info/json/stations/byname/${encodeURIComponent(q)}?limit=5&hidebroken=true`).then((r) => (r.ok ? r.json() : [])),
+              fetch(`/api/music?q=${encodeURIComponent(q)}&n=6`).then((r) => (r.ok ? r.json() : { tracks: [] })),
+            ]);
+
             let added = 0;
-            pages.forEach((pg) => {
-              const info = pg?.imageinfo?.[0];
-              if (!info?.url && !info?.thumburl) return;
-              const mime = String(info.mime || "");
-              if (!mime.startsWith("image/") && !mime.startsWith("video/")) return;
-              const isVid = mime.startsWith("video/");
-              appendExternalPin({
-                src: isVid ? info.url : (info.thumburl || info.url),
-                title: (pg.title || q).replace(/^File:/i, "").replace(/\.[a-z0-9]+$/i, "").slice(0, 48),
-                category: isVid ? "live-wallpaper" : "nature",
-                media: isVid ? "video" : "image",
+
+            // 1. Live Radio / Hosting Streams
+            if (radioRes.status === "fulfilled" && Array.isArray(radioRes.value)) {
+              radioRes.value.forEach((st) => {
+                const stream = st.url_resolved || st.url;
+                const title = st.name || `${q} Live`;
+                if (!stream || (!matureUnlocked && isMatureTerm(`${title} ${st.tags || ""}`))) return;
+                appendExternalPin({ src: stream, title, category: "live-wallpaper", media: "live", badgeText: `🔴 LIVE · ${st.country || "FM"}` });
+                added++;
               });
+            }
+
+            // 2. Full-Length Songs (Saavn + Audius)
+            const songs = [
+              ...(saavnRes.status === "fulfilled" && Array.isArray(saavnRes.value?.tracks) ? saavnRes.value.tracks : []),
+              ...(audRes.status === "fulfilled" && Array.isArray(audRes.value?.data)
+                ? audRes.value.data.filter((t) => t.id && (t.duration || 0) >= 50).map((t) => ({
+                    title: `${t.title || "Track"} — ${t.user?.name || "Artist"}`,
+                    media_url: `https://discoveryprovider.audius.co/v1/tracks/${encodeURIComponent(t.id)}/stream?app_name=ARRAI`,
+                    duration: t.duration || 0,
+                  }))
+                : []),
+            ];
+            songs.slice(0, 6).forEach((s) => {
+              const title = s.artist ? `${s.title} — ${s.artist}` : s.title;
+              if (!s.media_url || (!matureUnlocked && isMatureTerm(title))) return;
+              appendExternalPin({ src: s.media_url, title, category: "ringtone", media: "audio", badgeText: s.duration ? `🎵 ${Math.floor(s.duration / 60)}:${String(s.duration % 60).padStart(2, "0")}` : "🎵 Full Audio" });
               added++;
             });
-            window.cuteNotice?.(added ? `Found ${added} pics & videos for "${q}" ✨` : `Filtered pins for "${q}"`, "success");
+
+            // 3. Long-Form Videos (Internet Archive 5min–2hr+ MP4s)
+            if (iaRes.status === "fulfilled") {
+              const docs = iaRes.value?.response?.docs || [];
+              const metaList = await Promise.allSettled(
+                docs.slice(0, 5).map((d) => fetch(`https://archive.org/metadata/${encodeURIComponent(d.identifier)}`).then((r) => (r.ok ? r.json() : null)))
+              );
+              metaList.forEach((mRes, idx) => {
+                if (mRes.status !== "fulfilled" || !mRes.value?.files) return;
+                const doc = docs[idx];
+                const title = String(doc?.title || q).slice(0, 60);
+                if (!matureUnlocked && isMatureTerm(`${title} ${doc?.description || ""}`)) return;
+                const mp4 = mRes.value.files.find((f) => /\.mp4$/i.test(f.name || "") && Number(f.size || 0) > 100000);
+                if (!mp4) return;
+                const vidUrl = `https://archive.org/download/${encodeURIComponent(doc.identifier)}/${encodeURIComponent(mp4.name)}`;
+                appendExternalPin({ src: vidUrl, title, category: "live-wallpaper", media: "video", badgeText: "🎬 Full Video" });
+                added++;
+              });
+            }
+
+            // 4. HD Pics & Wikimedia Videos
+            if (wikiRes.status === "fulfilled") {
+              const pages = Object.values(wikiRes.value?.query?.pages || {});
+              pages.forEach((pg) => {
+                const info = pg?.imageinfo?.[0];
+                if (!info?.url && !info?.thumburl) return;
+                const mime = String(info.mime || "");
+                if (!mime.startsWith("image/") && !mime.startsWith("video/")) return;
+                const isVid = mime.startsWith("video/");
+                const title = (pg.title || q).replace(/^File:/i, "").replace(/\.[a-z0-9]+$/i, "").slice(0, 48);
+                if (!matureUnlocked && isMatureTerm(title)) return;
+                appendExternalPin({
+                  src: isVid ? info.url : (info.thumburl || info.url),
+                  title,
+                  category: isVid ? "live-wallpaper" : "nature",
+                  media: isVid ? "video" : "image",
+                });
+                added++;
+              });
+            }
+
+            window.cuteNotice?.(added ? `Found ${added} pics, videos, songs & live streams for "${q}" ✨` : `Filtered pins for "${q}"`, "success");
           } catch {
             window.cuteNotice?.("Online search unavailable right now.", "error");
           }
