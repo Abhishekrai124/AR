@@ -294,10 +294,15 @@
           <span style="font-size:0.75rem;padding:3px 9px;border-radius:999px;background:rgba(6,182,212,0.18);color:#67e8f9;">${getTier(xpSt.xp)} · ${xpSt.xp} XP</span>
         </div>
         <div class="arrai-hub-tabs">
-          <button type="button" class="arrai-hub-tab ${activeHubTab === "cmd" ? "is-active" : ""}" data-ht="cmd">⚡ Quick Jump (Ctrl+K)</button>
-          <button type="button" class="arrai-hub-tab ${activeHubTab === "theme" ? "is-active" : ""}" data-ht="theme">🎨 Theme &amp; Display</button>
-          <button type="button" class="arrai-hub-tab ${activeHubTab === "support" ? "is-active" : ""}" data-ht="support">💬 Support &amp; Requests</button>
-          <button type="button" class="arrai-hub-tab ${activeHubTab === "rewards" ? "is-active" : ""}" data-ht="rewards">🏆 Streak &amp; Rewards</button>
+          <button type="button" class="arrai-hub-tab ${activeHubTab === "cmd" ? "is-active" : ""}" data-ht="cmd">⚡ Quick Jump</button>
+          <button type="button" class="arrai-hub-tab ${activeHubTab === "creator" ? "is-active" : ""}" data-ht="creator">🛠️ Creator</button>
+          <button type="button" class="arrai-hub-tab ${activeHubTab === "arcade" ? "is-active" : ""}" data-ht="arcade">🎮 Arcade</button>
+          <button type="button" class="arrai-hub-tab ${activeHubTab === "media" ? "is-active" : ""}" data-ht="media">🎹 Media Lab</button>
+          <button type="button" class="arrai-hub-tab ${activeHubTab === "vault" ? "is-active" : ""}" data-ht="vault">🔐 Vault</button>
+          <button type="button" class="arrai-hub-tab ${activeHubTab === "smart" ? "is-active" : ""}" data-ht="smart">🔍 Smart Tools</button>
+          <button type="button" class="arrai-hub-tab ${activeHubTab === "theme" ? "is-active" : ""}" data-ht="theme">🎨 Theme</button>
+          <button type="button" class="arrai-hub-tab ${activeHubTab === "support" ? "is-active" : ""}" data-ht="support">💬 Support</button>
+          <button type="button" class="arrai-hub-tab ${activeHubTab === "rewards" ? "is-active" : ""}" data-ht="rewards">🏆 Rewards</button>
           <button type="button" class="arrai-hub-tab ${activeHubTab === "notifs" ? "is-active" : ""}" data-ht="notifs">🔔 Alerts ${unread ? `(${unread})` : ""}</button>
         </div>
         <div id="arraiHubBody"></div>
@@ -317,7 +322,22 @@
     const body = hubModal.querySelector("#arraiHubBody");
     if (!body) return;
 
+    const loadSuite = (src, globalName) => {
+      if (window[globalName]) return window[globalName].mount(body);
+      body.innerHTML = `<p style="color:var(--muted);">Loading ${globalName}…</p>`;
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = () => window[globalName]?.mount(body);
+      s.onerror = () => { body.innerHTML = `<p style="color:#fda4af;">Could not load module.</p>`; };
+      document.body.appendChild(s);
+    };
+
     if (activeHubTab === "cmd") renderCmdTab(body);
+    else if (activeHubTab === "creator") loadSuite("arrai-creator-suite.js", "arraiCreatorSuite");
+    else if (activeHubTab === "arcade") loadSuite("arrai-social-arcade.js", "arraiSocialArcade");
+    else if (activeHubTab === "media") loadSuite("arrai-media-pro.js", "arraiMediaPro");
+    else if (activeHubTab === "vault") loadSuite("arrai-security-vault.js", "arraiSecurityVault");
+    else if (activeHubTab === "smart") loadSuite("arrai-ai-copilot.js", "arraiSmartTools");
     else if (activeHubTab === "theme") renderThemeTab(body);
     else if (activeHubTab === "support") renderSupportTab(body);
     else if (activeHubTab === "rewards") renderRewardsTab(body);
