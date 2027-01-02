@@ -16,6 +16,13 @@
         android:theme="@style/Theme.AppCompat.NoActionBar"
         android:usesCleartextTraffic="false">
 
+        <meta-data
+            android:name="in.arrai.mehfil.CREATOR"
+            android:value="Abhishek Rai (arrai.in)" />
+        <meta-data
+            android:name="in.arrai.mehfil.SOURCE"
+            android:value="https://github.com/Abhishekrai124/AR/tree/main/mehfil-app" />
+
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"

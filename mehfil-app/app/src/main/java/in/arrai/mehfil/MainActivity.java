@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
@@ -14,6 +15,8 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
@@ -22,6 +25,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 public class MainActivity extends AppCompatActivity {
     private static final String MEHFIL_URL = "https://www.arrai.in/music?app=mehfil";
+    private static final String CREATOR_TAG = "Mehfil Music · Created by Abhishek Rai (arrai.in)";
     private WebView webView;
     private ValueCallback<Uri[]> fileUploadCallback;
 
@@ -89,7 +93,24 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        setContentView(webView);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Color.parseColor("#090d16"));
+
+        LinearLayout.LayoutParams webParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.0f);
+        root.addView(webView, webParams);
+
+        TextView creatorBar = new TextView(this);
+        creatorBar.setText(CREATOR_TAG);
+        creatorBar.setTextColor(Color.parseColor("#94A3B8"));
+        creatorBar.setTextSize(11f);
+        creatorBar.setGravity(Gravity.CENTER);
+        creatorBar.setPadding(12, 8, 12, 10);
+        creatorBar.setBackgroundColor(Color.parseColor("#060911"));
+        root.addView(creatorBar);
+
+        setContentView(root);
         webView.loadUrl(MEHFIL_URL);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
