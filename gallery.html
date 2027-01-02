@@ -1495,11 +1495,11 @@
         document.querySelector("#loadAnimePinsBtn")?.addEventListener("click", async () => {
           window.cuteNotice?.("Loading fresh anime pins… 🎴");
           try {
-            const res = await fetch("https://nekos.best/api/v2/neko?amount=12");
+            const res = await fetch("https://api.waifu.pics/many/sfw/neko", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
             const data = await res.json();
-            (data.results || []).forEach((r, i) => appendExternalPin({
-              src: r.url,
-              title: r.artist_name ? `Art by ${r.artist_name}` : `Anime Pin #${i + 1}`,
+            (data.files || []).slice(0, 12).forEach((url, i) => appendExternalPin({
+              src: url,
+              title: `Anime Pin #${i + 1}`,
               category: "anime",
             }));
             window.cuteNotice?.("Added 12 new anime pins! ✨", "success");
@@ -1523,11 +1523,11 @@
         document.querySelector("#loadVideoLoopsBtn")?.addEventListener("click", async () => {
           window.cuteNotice?.("Loading animated anime loops… 🎬");
           try {
-            const res = await fetch("https://nekos.best/api/v2/wave?amount=8");
+            const res = await fetch("https://api.waifu.pics/many/sfw/wave", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
             const data = await res.json();
-            (data.results || []).forEach((r, i) => appendExternalPin({
-              src: r.url,
-              title: r.anime_name ? `${r.anime_name} Loop` : `Animated Loop #${i + 1}`,
+            (data.files || []).slice(0, 8).forEach((url, i) => appendExternalPin({
+              src: url,
+              title: `Animated Loop #${i + 1}`,
               category: "live-wallpaper",
             }));
             window.cuteNotice?.("Added animated loops! 🎬", "success");

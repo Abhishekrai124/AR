@@ -2435,15 +2435,9 @@ const applyMasterProfileToForms = (profile) => {
     try {
       const sb = window.arraiSupabase;
       if (!sb) return;
-      const [{ data: ownerProf }, { data: siteRow }] = await Promise.all([
-        sb.from("profiles").select("social_links").eq("community_role", "owner").limit(1).maybeSingle(),
-        sb.from("site_settings").select("site_name").eq("id", "global").maybeSingle(),
-      ]);
-      const sl = ownerProf?.social_links;
+      const { data: siteRow } = await sb.from("site_settings").select("site_name").eq("id", "global").maybeSingle();
       let isPublic = null;
-      if (sl && typeof sl.owner_data_public === "boolean") {
-        isPublic = sl.owner_data_public;
-      } else if (siteRow?.site_name) {
+      if (siteRow?.site_name) {
         isPublic = /Abhishek/i.test(siteRow.site_name);
       }
       if (typeof isPublic === "boolean") {
@@ -2827,13 +2821,15 @@ const applyMasterProfileToForms = (profile) => {
   bar.style.cssText = "position:fixed;top:0;left:0;height:2.5px;width:0%;z-index:10060;background:linear-gradient(90deg,#38bdf8,#f472b6,#a78bfa);pointer-events:none;transition:width 80ms linear;";
   document.body.append(bar);
 
-  // Back-to-Top Pill
+  // Single Sleek Back-to-Top Button (no duplicates)
   const topBtn = document.createElement("button");
   topBtn.type = "button";
   topBtn.id = "arraiBackToTop";
-  topBtn.textContent = "↑ Top";
+  topBtn.title = "Back to top";
+  topBtn.setAttribute("aria-label", "Back to top");
+  topBtn.textContent = "↑";
   topBtn.hidden = true;
-  topBtn.style.cssText = "position:fixed;bottom:20px;left:18px;z-index:9980;padding:8px 13px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.9);color:#e2e8f0;font:700 0.75rem Manrope,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.45);";
+  topBtn.style.cssText = "position:fixed;bottom:18px;left:14px;z-index:9970;width:38px;height:38px;border-radius:50%;border:1px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.88);color:#38bdf8;font:800 1rem Manrope,sans-serif;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,0.45);display:grid;place-items:center;backdrop-filter:blur(10px);";
   document.body.append(topBtn);
   topBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 

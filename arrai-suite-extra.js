@@ -1255,21 +1255,7 @@
     }
   }
 
-  // Global Smooth Scroll-to-Top Button
-  if (!document.querySelector("#arraiTopBtn")) {
-    const topBtn = document.createElement("button");
-    topBtn.id = "arraiTopBtn";
-    topBtn.type = "button";
-    topBtn.title = "Back to top";
-    topBtn.textContent = "↑";
-    topBtn.style.cssText = "position:fixed;bottom:20px;left:18px;z-index:9980;width:38px;height:38px;border-radius:50%;border:1px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.88);color:#38bdf8;font-weight:800;font-size:1rem;cursor:pointer;display:none;box-shadow:0 8px 20px rgba(0,0,0,0.4);";
-    topBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-    document.body.append(topBtn);
-    window.addEventListener("scroll", () => {
-      topBtn.style.display = window.scrollY > 420 ? "grid" : "none";
-      topBtn.style.placeItems = "center";
-    }, { passive: true });
-  }
+  // Single scroll-to-top button is managed in script.js (#arraiBackToTop)
 
   // Global "/" Quick-Search Shortcut + Live Online/Offline Connection Toast
   document.addEventListener("keydown", (e) => {
@@ -1310,21 +1296,21 @@
       heroRotEl.textContent = heroLines[hIdx];
     }, 5500);
   }
+  // Home Anime Pin Strip uses curated local artwork (zero CORS/403 errors)
   const animeStrip = document.querySelector("#homeAnimePinStrip");
   if (animeStrip) {
-    fetch("https://nekos.best/api/v2/neko?amount=4")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        const imgs = animeStrip.querySelectorAll("img");
-        const spans = animeStrip.querySelectorAll("span");
-        (d?.results || []).slice(0, imgs.length).forEach((item, i) => {
-          if (item?.url && imgs[i]) {
-            imgs[i].src = item.url;
-            if (spans[i] && item.artist_name) spans[i].textContent = item.artist_name;
-          }
-        });
-      })
-      .catch(() => {});
+    const localArt = [
+      { src: "assets/anime-dazai.jpg", label: "Midnight Detective" },
+      { src: "assets/anime-hoodie-cat.jpg", label: "Chibi Hoodie" },
+      { src: "assets/anime-sketch.jpg", label: "Ink Portrait" },
+      { src: "assets/wall-coastal-sail.jpg", label: "Twilight Sail" },
+    ];
+    const imgs = animeStrip.querySelectorAll("img");
+    const spans = animeStrip.querySelectorAll("span");
+    localArt.forEach((item, i) => {
+      if (imgs[i] && (!imgs[i].getAttribute("src") || imgs[i].naturalWidth === 0)) imgs[i].src = item.src;
+      if (spans[i] && !spans[i].textContent.trim()) spans[i].textContent = item.label;
+    });
   }
 
   // Home Universal Search Engine (Pages, Members, Full Songs, Videos, Knowledge)

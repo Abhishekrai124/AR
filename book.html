@@ -109,7 +109,7 @@
       <section class="page-hero" style="padding: 16px 0 4px;">
         <p class="eyebrow">✦ Interactive 3D Book Studio</p>
         <h1>Search &amp; read global<br /><em>3D flipping books.</em></h1>
-        <p>Search millions of online books (Open Library &amp; Project Gutenberg), inspect covers in 3D, upload your own `.txt`/`.md`, or listen with Read-Aloud in any language.</p>
+        <p>Search millions of online books, inspect covers in 3D, upload your own <code>.txt</code> / <code>.md</code>, or listen with Read-Aloud in any language.</p>
       </section>
 
       <section class="social-card" style="padding:16px;">
@@ -451,15 +451,26 @@
         // Online Global Books Search (Gutendex Full-Text Public Domain + Open Library Catalog)
         const shelfEl = document.querySelector("#onlineBookShelf");
         const obStatus = document.querySelector("#onlineBookStatus");
+        const fetchWithTimeout = (url, ms = 6000) => {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), ms);
+          return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(t));
+        };
+        const curatedFallbackBooks = [
+          { title: "The Adventures of Sherlock Holmes", author: "Arthur Conan Doyle", cover: "assets/anime-dazai.jpg", textUrl: "", webUrl: "https://www.gutenberg.org/ebooks/1661", summary: "Classic mystery & detective fiction — 12 iconic cases.", source: "ARRAI Classics" },
+          { title: "The Time Machine", author: "H. G. Wells", cover: "assets/wall-cosmic-tree.jpg", textUrl: "", webUrl: "https://www.gutenberg.org/ebooks/35", summary: "A pioneering sci-fi journey through the future of humanity.", source: "ARRAI Classics" },
+          { title: "Pride and Prejudice", author: "Jane Austen", cover: "assets/wall-coastal-sail.jpg", textUrl: "", webUrl: "https://www.gutenberg.org/ebooks/1342", summary: "Timeless wit, romance, and sharp social observation.", source: "ARRAI Classics" },
+          { title: "The Bhagavad Gita (Intro)", author: "Vyasa · Curated Digest", cover: "assets/hero-nature.jpg", textUrl: "", webUrl: "https://www.gutenberg.org/ebooks/2388", summary: "Philosophical dialogue on duty, focus, and clarity.", source: "ARRAI Classics" },
+        ];
         const searchGlobalBooks = async (query = "classic adventure fiction") => {
           const q = String(query || "").trim();
           if (!q || !shelfEl) return;
-          if (obStatus) obStatus.textContent = `Searching global books for "${q}"…`;
+          if (obStatus) obStatus.textContent = `Searching books for "${q}"…`;
           shelfEl.innerHTML = "";
           try {
             const [gutRes, olRes] = await Promise.allSettled([
-              fetch(`https://gutendex.com/books?search=${encodeURIComponent(q)}`).then((r) => (r.ok ? r.json() : { results: [] })),
-              fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=10`).then((r) => (r.ok ? r.json() : { docs: [] })),
+              fetchWithTimeout(`https://gutendex.com/books?search=${encodeURIComponent(q)}`, 6000).then((r) => (r.ok ? r.json() : { results: [] })),
+              fetchWithTimeout(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=10`, 6000).then((r) => (r.ok ? r.json() : { docs: [] })),
             ]);
             const gutBooks = gutRes.status === "fulfilled"
               ? (gutRes.value.results || []).slice(0, 8).map((b) => ({
@@ -487,13 +498,14 @@
 
             const combined = [...gutBooks, ...olBooks];
             if (!combined.length) {
-              if (obStatus) obStatus.textContent = `No books found for "${q}". Try another title or author.`;
-              return;
+              combined.push(...curatedFallbackBooks);
+              if (obStatus) obStatus.textContent = `Showing curated ARRAI Classics — live catalog was slow for "${q}".`;
+            } else if (obStatus) {
+              obStatus.textContent = `Found ${combined.length} global books for "${q}" — click "Read in 3D" on any book!`;
             }
-            if (obStatus) obStatus.textContent = `Found ${combined.length} global books for "${q}" — click "Read in 3D" on any book!`;
             shelfEl.innerHTML = combined.map((b, i) => `
               <article class="online-book-card">
-                <img src="${esc(b.cover || "assets/app-icon.svg")}" alt="${esc(b.title)}" loading="lazy" />
+                <img src="${esc(b.cover || "assets/app-icon.svg")}" alt="${esc(b.title)}" loading="lazy" onerror="this.onerror=null;this.src='assets/app-icon.svg';" />
                 <div style="min-width:0;flex:1;">
                   <small style="color:#67e8f9;font-size:0.68rem;">${esc(b.source)}</small>
                   <strong style="display:block;font-size:0.86rem;line-height:1.25;">${esc(b.title)}</strong>

@@ -4907,6 +4907,53 @@ main th, main td {
   white-space: pre-wrap;
   color: #e2e8f0;
 }
+/* === Site-Wide Polish: Anti-Overlap Clearance, Smooth Scrolling & Mobile Compact Floating Controls === */
+html {
+  scroll-behavior: smooth;
+}
+main {
+  padding-bottom: max(116px, env(safe-area-inset-bottom) + 96px);
+}
+.anime-companion {
+  right: 12px !important;
+  bottom: 14px !important;
+}
+@media (max-width: 640px) {
+  .anime-companion {
+    right: 10px !important;
+    bottom: 12px !important;
+    transform: scale(0.86);
+    transform-origin: bottom right;
+  }
+  main {
+    padding-bottom: 132px !important;
+  }
+  .page-hero .actions,
+  .hero .actions {
+    gap: 8px;
+  }
+  .button,
+  .wallet-chip {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid rgba(56, 189, 248, 0.72);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .music-card:hover,
+  .social-card:hover,
+  .editorial-card:hover,
+  .online-book-card:hover {
+    transform: translateY(-2px);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+}
 @media (max-width: 720px) {
   .dm-thread-head {
     flex-wrap: wrap;

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="ARRAI Personal Wallet — Add money via Razorpay, customize your @arrai address, send to users or UPI, and request withdrawals." />
+    <meta name="description" content="ARRAI Personal Wallet — Add money via UPI/Card/NetBanking, customize your @arrai address, send to users or UPI, and request withdrawals." />
     <meta name="theme-color" content="#101a20" />
     <title>ARRAI Wallet — Personal Balance, Send, Add &amp; Withdraw</title>
     <link rel="icon" type="image/svg+xml" href="assets/app-icon.svg" />
@@ -35,7 +35,7 @@
         <div>
           <p class="eyebrow">✦ ARRAI Personal Wallet</p>
           <h1>Your Wallet.<br /><em>Instant, Real &amp; Secure.</em></h1>
-          <p id="walletGreeting">Add funds via Razorpay (UPI, Cards, NetBanking), transfer to any ARRAI member, or request a withdrawal.</p>
+          <p id="walletGreeting">Add funds via UPI, Cards, or NetBanking, transfer to any ARRAI member, or request a withdrawal.</p>
         </div>
         <div class="wallet-trust">
           <span aria-hidden="true">◈</span>
@@ -190,7 +190,7 @@
             <article>
               <p class="eyebrow">Added This Month</p>
               <strong id="walletIncome">₹0.00</strong>
-              <small>Verified Razorpay deposits</small>
+              <small>Verified instant deposits</small>
             </article>
             <article>
               <p class="eyebrow">Sent / Withdrawn</p>
@@ -205,7 +205,7 @@
             <article class="wallet-panel wallet-razorpay" id="add">
               <div class="wallet-panel-heading">
                 <div>
-                  <p class="eyebrow">Restock · Min ₹10 · Razorpay</p>
+                  <p class="eyebrow">Restock · Min ₹10 · Instant Gateway</p>
                   <h2>Restock Wallet (Add Money)</h2>
                 </div>
                 <span aria-hidden="true">💳</span>
@@ -226,7 +226,7 @@
                 </label>
                 <small id="topupFeeNote" style="color:var(--sky); display:block; margin-bottom:8px;">Wallet Credit: ₹100 + 5% Adding Fee (₹5) = Total Payable: ₹105</small>
                 <button class="button primary" id="rzpTopupBtn" type="submit" style="width:100%; justify-content:center;">
-                  <span aria-hidden="true">⚡</span> Add Money via Razorpay <b>↗</b>
+                  <span aria-hidden="true">⚡</span> Add Money Instantly <b>↗</b>
                 </button>
               </form>
               <p id="topupStatus" class="wallet-qr-status" role="status"></p>
@@ -379,7 +379,7 @@
                 </label>
 
                 <button type="button" id="rcRazorpayBtn" class="button primary" style="width:100%; justify-content:center; margin-bottom:8px;">
-                  <span aria-hidden="true">⚡</span> Pay Direct via Razorpay (UPI / Card / NetBanking) <b>↗</b>
+                  <span aria-hidden="true">⚡</span> Pay Direct (UPI / Card / NetBanking) <b>↗</b>
                 </button>
 
                 <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap:8px; margin-bottom:10px;">
@@ -444,7 +444,7 @@
               <button type="button" class="wallet-chip" data-tx-filter="Withdrawal">Withdrawals</button>
             </div>
             <div id="walletTransactions" class="wallet-transactions">
-              <p class="wallet-empty">No entries yet. Add money via Razorpay to get started.</p>
+              <p class="wallet-empty">No entries yet. Add money to get started.</p>
             </div>
           </section>
         </div>

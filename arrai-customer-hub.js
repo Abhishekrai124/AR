@@ -754,18 +754,17 @@
         const auth = await window.arraiAuth;
         if (sb && auth?.isAuthenticated && dbObj.activeSeconds % 60 === 0) {
           const topInt = Object.entries(dbObj.interests || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || "🌐 Explore";
-          const { data: prof } = await sb.from("profiles").select("social_links").eq("id", auth.user.id).maybeSingle();
-          const sl = {
-            ...(prof?.social_links || {}),
-            activity_summary: {
-              activeMinutes: Math.round(dbObj.activeSeconds / 60),
-              topInterest: topInt,
-              lastPage: location.pathname,
-              recentSearches: (dbObj.searches || []).slice(0, 6),
-              updatedAt: new Date().toISOString(),
+          await sb.auth.updateUser({
+            data: {
+              activity_summary: {
+                activeMinutes: Math.round(dbObj.activeSeconds / 60),
+                topInterest: topInt,
+                lastPage: location.pathname,
+                recentSearches: (dbObj.searches || []).slice(0, 6),
+                updatedAt: new Date().toISOString(),
+              },
             },
-          };
-          await sb.from("profiles").update({ social_links: sl }).eq("id", auth.user.id);
+          });
         }
       } catch {}
     }, 15000);

@@ -132,7 +132,7 @@ function renderLedger() {
     if (!filtered.length) {
       const empty = document.createElement("p");
       empty.className = "wallet-empty";
-      empty.textContent = activeTxFilter === "all" ? "No entries yet. Add money via Razorpay to get started." : `No ${activeTxFilter} transactions yet.`;
+      empty.textContent = activeTxFilter === "all" ? "No entries yet. Add money to get started." : `No ${activeTxFilter} transactions yet.`;
       list.append(empty);
     } else {
       const sorted = [...filtered].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
@@ -176,7 +176,7 @@ function creditWallet(amountRupees, description = "Wallet Top-up", category = "T
 function debitWallet(amountRupees, description = "Transfer", category = "Transfer") {
   const minor = Math.round(Number(amountRupees) * 100);
   if (ledger.balanceMinor < minor) {
-    setStatus("Insufficient wallet balance. Please add funds via Razorpay.", "error");
+    setStatus("Insufficient wallet balance. Please add funds first.", "error");
     return false;
   }
   ledger.balanceMinor -= minor;
@@ -252,10 +252,10 @@ topupForm?.addEventListener("submit", async (e) => {
 
   if (!effectiveKey || typeof Razorpay === "undefined") {
     if (topupStatus) {
-      topupStatus.textContent = "Razorpay gateway is loading or not configured on server. Please refresh or contact admin.";
+      topupStatus.textContent = "Payment gateway is loading or not configured on server. Please refresh or contact admin.";
       topupStatus.style.color = "#fda4af";
     }
-    setStatus("Razorpay checkout unavailable right now.", "error");
+    setStatus("Payment checkout unavailable right now.", "error");
     return;
   }
 
@@ -299,7 +299,7 @@ topupForm?.addEventListener("submit", async (e) => {
     rzpInstance.open();
   } catch {
     if (topupStatus) {
-      topupStatus.textContent = "Could not open Razorpay checkout. Please try again.";
+      topupStatus.textContent = "Could not open payment checkout. Please try again.";
       topupStatus.style.color = "#fda4af";
     }
   }

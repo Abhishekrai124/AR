@@ -241,7 +241,7 @@ function render() {
         .map((t) => {
           const isFav = favUrls.has(t.media_url);
           const artHtml = t.artwork
-            ? `<img src="${safe(t.artwork)}" alt="${safe(t.title)}" loading="lazy" style="width:68px;height:68px;border-radius:12px;object-fit:cover;flex-shrink:0;" />`
+            ? `<img src="${safe(t.artwork)}" alt="${safe(t.title)}" loading="lazy" onerror="this.onerror=null;this.src='assets/app-icon.svg';" style="width:68px;height:68px;border-radius:12px;object-fit:cover;flex-shrink:0;" />`
             : `<div class="music-art">♫</div>`;
           const dur = t.duration ? ` · ${fmtDur(t.duration)}` : "";
           const badge = t.source === "audius"
