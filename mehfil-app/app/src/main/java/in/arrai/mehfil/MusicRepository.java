@@ -161,8 +161,9 @@ public class MusicRepository {
                 conn.setConnectTimeout(12000);
                 conn.setReadTimeout(30000);
                 conn.setInstanceFollowRedirects(true);
-                if (conn.getResponseCode() >= 400) {
-                    MAIN.post(() -> cb.onDone(false, "Download failed (" + conn.getResponseCode() + ")"));
+                final int code = conn.getResponseCode();
+                if (code >= 400) {
+                    MAIN.post(() -> cb.onDone(false, "Download failed (" + code + ")"));
                     return;
                 }
                 try (InputStream in = conn.getInputStream(); FileOutputStream out = new FileOutputStream(outFile)) {
