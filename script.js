@@ -1055,7 +1055,7 @@ const musicPlayer = document.createElement("aside");
 musicPlayer.className = "music-player";
 musicPlayer.id = "musicPlayer";
 musicPlayer.hidden = true;
-musicPlayer.innerHTML = '<div class="music-player-top"><img id="playerArt" src="assets/app-icon.svg" alt=""><div class="music-player-track"><b id="playerTitle">—</b><small id="playerArtist">—</small><small id="playerResume" hidden></small></div><div class="music-player-actions"><button id="globalPrevBtn" type="button" title="Previous Track" style="padding:4px 7px;border-radius:8px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.7);color:#f8fafc;cursor:pointer;font-size:0.74rem;">⏮</button><button id="globalBack10Btn" type="button" title="Back 10s" style="padding:4px 7px;border-radius:8px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.7);color:#f8fafc;cursor:pointer;font-size:0.74rem;">⏪</button><button id="globalFwd10Btn" type="button" title="Forward 10s" style="padding:4px 7px;border-radius:8px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.7);color:#f8fafc;cursor:pointer;font-size:0.74rem;">⏩</button><button id="globalNextBtn" type="button" title="Next Track" style="padding:4px 7px;border-radius:8px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.7);color:#f8fafc;cursor:pointer;font-size:0.74rem;">⏭</button><button id="globalLoopBtn" type="button" title="Loop Track" style="padding:4px 7px;border-radius:8px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.7);color:#f8fafc;cursor:pointer;font-size:0.74rem;opacity:0.7;">🔁</button><button id="expandPlayerBtn" type="button" title="Expand / Lyrics & Video" style="padding:4px 8px;border-radius:8px;border:1px solid rgba(56,189,248,0.4);background:rgba(56,189,248,0.14);color:#7dd3fc;cursor:pointer;font-size:0.74rem;">⤢</button><button id="stopPlayerBtn" type="button" aria-label="Stop music" title="Stop & Rewind (keeps player open)" style="padding:4px 9px;border-radius:8px;border:1px solid rgba(251,191,36,0.45);background:rgba(251,191,36,0.16);color:#fde68a;cursor:pointer;font-size:0.74rem;font-weight:700;">⏹ Stop</button><button id="closePlayer" type="button" aria-label="Close music player" title="Close Player" style="padding:4px 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.7);color:#f8fafc;cursor:pointer;font-size:0.82rem;">✕</button></div></div><div id="playerTimeTaglineWrap" style="display:grid;gap:4px;padding:6px 10px;border-radius:10px;background:rgba(2,6,23,0.55);border:1px solid rgba(103,232,249,0.2);"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.74rem;color:#a5f3fc;font-weight:600;"><span id="playerTimeTagline">▶ Ready · 00:00 / 00:00</span><span id="playerTimeRemaining" style="color:#94a3b8;">Left: 00:00</span></div><input id="globalSeekBar" type="range" min="0" max="1000" value="0" aria-label="Seek audio position" style="width:100%;height:5px;accent-color:#22d3ee;cursor:pointer;margin:0;" /></div><div id="playerExpandedBody" class="music-player-expanded-body" hidden><div id="playerMediaStage" style="display:grid;place-items:center;border-radius:12px;overflow:hidden;background:rgba(9,17,32,0.72);min-height:150px;"><img id="playerStageImg" src="assets/app-icon.svg" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;" /><video id="playerStageVideo" controls playsinline hidden style="width:100%;max-height:220px;border-radius:12px;"></video></div><div id="playerLyricsBox" class="music-lyrics-box">Tap Expand while playing a song to view live lyrics ✨</div></div><audio id="audioPlayer" controls preload="auto"></audio>';
+musicPlayer.innerHTML = '<div class="music-player-top"><img id="playerArt" src="assets/app-icon.svg" alt=""><div class="music-player-track"><b id="playerTitle">—</b><small id="playerArtist">—</small><small id="playerResume" hidden></small></div><div class="music-player-actions"><button id="globalPlayPauseBtn" type="button" title="Play / Pause" style="padding:4px 8px;border-radius:8px;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.18);color:#fff;cursor:pointer;font-size:0.74rem;font-weight:700;">▶</button><button id="globalPrevBtn" type="button" title="Previous Track" style="padding:4px 7px;border-radius:8px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.7);color:#f8fafc;cursor:pointer;font-size:0.74rem;">⏮</button><button id="globalBack10Btn" type="button" title="Back 10s" style="padding:4px 7px;border-radius:8px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.7);color:#f8fafc;cursor:pointer;font-size:0.74rem;">⏪</button><button id="globalFwd10Btn" type="button" title="Forward 10s" style="padding:4px 7px;border-radius:8px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.7);color:#f8fafc;cursor:pointer;font-size:0.74rem;">⏩</button><button id="globalNextBtn" type="button" title="Next Track" style="padding:4px 7px;border-radius:8px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.7);color:#f8fafc;cursor:pointer;font-size:0.74rem;">⏭</button><button id="globalLoopBtn" type="button" title="Loop Track" style="padding:4px 7px;border-radius:8px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.7);color:#f8fafc;cursor:pointer;font-size:0.74rem;opacity:0.7;">🔁</button><button id="expandPlayerBtn" type="button" title="Expand / Lyrics & Video" style="padding:4px 8px;border-radius:8px;border:1px solid rgba(56,189,248,0.4);background:rgba(56,189,248,0.14);color:#7dd3fc;cursor:pointer;font-size:0.74rem;">⤢</button><button id="stopPlayerBtn" type="button" aria-label="Stop music" title="Stop & Rewind" style="padding:4px 8px;border-radius:8px;border:1px solid rgba(251,191,36,0.45);background:rgba(251,191,36,0.16);color:#fde68a;cursor:pointer;font-size:0.74rem;font-weight:700;">⏹</button><button id="closePlayer" type="button" aria-label="Close music player" title="Close Player" style="padding:4px 8px;border-radius:8px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.7);color:#f8fafc;cursor:pointer;font-size:0.82rem;">✕</button></div></div><canvas id="playerMiniViz" width="520" height="32" style="width:100%;height:32px;border-radius:8px;background:rgba(2,6,23,0.45);display:block;"></canvas><div id="playerTimeTaglineWrap" style="display:grid;gap:4px;padding:6px 10px;border-radius:10px;background:rgba(2,6,23,0.55);border:1px solid rgba(103,232,249,0.2);"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.74rem;color:#a5f3fc;font-weight:600;"><span id="playerTimeTagline">▶ Ready · 00:00 / 00:00</span><span id="playerTimeRemaining" style="color:#94a3b8;">Left: 00:00</span></div><input id="globalSeekBar" type="range" min="0" max="1000" value="0" aria-label="Seek audio position" style="width:100%;height:5px;accent-color:#22d3ee;cursor:pointer;margin:0;" /></div><div id="playerExpandedBody" class="music-player-expanded-body" hidden><div id="playerMediaStage" style="display:grid;place-items:center;border-radius:12px;overflow:hidden;background:rgba(9,17,32,0.72);min-height:150px;"><img id="playerStageImg" src="assets/app-icon.svg" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;" /><video id="playerStageVideo" controls playsinline hidden style="width:100%;max-height:220px;border-radius:12px;"></video></div><div id="playerLyricsBox" class="music-lyrics-box">Tap Expand while playing a song to view live lyrics ✨</div></div><audio id="audioPlayer" preload="auto" style="display:none;"></audio>';
 document.body.append(musicPlayer);
 const musicAudio = musicPlayer.querySelector("#audioPlayer");
 let musicState = null;
@@ -1118,17 +1118,35 @@ window.arraiMusic = {
     });
     window.arraiSyncVibeColor?.(musicState.artwork, `${musicState.title} ${musicState.artist} ${track.genre || ""}`);
     const lyricsBox = musicPlayer.querySelector("#playerLyricsBox");
+    window.__arraiSyncedLyrics = [];
     if (lyricsBox) {
       lyricsBox.textContent = `Loading lyrics for ${musicState.title}…`;
       const cleanTitle = musicState.title.replace(/\([^)]*\)|\[[^\]]*\]/g, "").trim();
       const cleanArtist = musicState.artist.split(",")[0].trim();
-      fetch(`https://api.lyrics.ovh/v1/${encodeURIComponent(cleanArtist)}/${encodeURIComponent(cleanTitle)}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (lyricsBox) lyricsBox.textContent = d?.lyrics?.trim() || `♫ ${musicState.title} — ${musicState.artist}\n\nEnjoy the vibe on arrai.in ✦`;
+      fetch(`https://lrclib.net/api/search?track_name=${encodeURIComponent(cleanTitle)}&artist_name=${encodeURIComponent(cleanArtist)}`)
+        .then((r) => (r.ok ? r.json() : []))
+        .then((arr) => {
+          const hit = Array.isArray(arr) ? arr.find((x) => x.syncedLyrics || x.plainLyrics) : null;
+          if (hit?.syncedLyrics) {
+            const parsed = [];
+            for (const line of hit.syncedLyrics.split(/\r?\n/)) {
+              const m = line.match(/^\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]\s*(.*)$/);
+              if (m && m[4].trim()) parsed.push({ t: Number(m[1]) * 60 + Number(m[2]) + (m[3] ? Number(m[3]) / 1000 : 0), txt: m[4].trim() });
+            }
+            window.__arraiSyncedLyrics = parsed;
+            lyricsBox.innerHTML = parsed.map((l, idx) => `<div class="gl-lyric-line" data-idx="${idx}" style="padding:2px 4px;border-radius:6px;">${l.txt.replace(/</g, "&lt;")}</div>`).join("");
+          } else if (hit?.plainLyrics) {
+            lyricsBox.textContent = hit.plainLyrics.trim();
+          } else {
+            return fetch(`https://api.lyrics.ovh/v1/${encodeURIComponent(cleanArtist)}/${encodeURIComponent(cleanTitle)}`)
+              .then((r) => (r.ok ? r.json() : null))
+              .then((d) => {
+                if (lyricsBox) lyricsBox.textContent = d?.lyrics?.trim() || `♫ ${musicState.title} — ${musicState.artist}`;
+              });
+          }
         })
         .catch(() => {
-          if (lyricsBox) lyricsBox.textContent = `♫ ${musicState.title} — ${musicState.artist}\n\nEnjoy the vibe on arrai.in ✦`;
+          if (lyricsBox) lyricsBox.textContent = `♫ ${musicState.title} — ${musicState.artist}`;
         });
     }
     musicPlayer.querySelector("#playerResume").hidden = true;
@@ -1242,10 +1260,56 @@ const syncPlayerTimeTagline = (mediaEl = musicAudio) => {
   if (remEl) {
     remEl.textContent = dur ? `Left: -${fmtClock(Math.max(0, dur - cur))}` : "Live Stream";
   }
+  const ppBtn = musicPlayer.querySelector("#globalPlayPauseBtn");
+  if (ppBtn) ppBtn.textContent = isPlaying ? "⏸" : "▶";
   if (seekEl && dur > 0) {
     seekEl.value = String(Math.min(1000, Math.round((cur / dur) * 1000)));
   }
+  const lyrArr = window.__arraiSyncedLyrics;
+  if (Array.isArray(lyrArr) && lyrArr.length) {
+    let act = -1;
+    for (let i = 0; i < lyrArr.length; i++) if (lyrArr[i].t <= cur + 0.3) act = i;
+    if (act >= 0) {
+      musicPlayer.querySelectorAll(".gl-lyric-line").forEach((el, idx) => {
+        const on = idx === act;
+        el.style.color = on ? "#67e8f9" : "#94a3b8";
+        el.style.fontWeight = on ? "700" : "400";
+        if (on && !musicPlayer.querySelector("#playerExpandedBody")?.hidden) {
+          el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
+      });
+    }
+  }
 };
+musicPlayer.querySelector("#globalPlayPauseBtn")?.addEventListener("click", () => {
+  if (!musicAudio.src) return;
+  if (musicAudio.paused) musicAudio.play().catch(() => {});
+  else musicAudio.pause();
+});
+(() => {
+  const viz = musicPlayer.querySelector("#playerMiniViz");
+  const ctx = viz?.getContext("2d");
+  let phase = 0;
+  const drawMiniViz = () => {
+    if (viz && ctx && !musicPlayer.hidden) {
+      const w = viz.width;
+      const h = viz.height;
+      ctx.clearRect(0, 0, w, h);
+      const playing = !musicAudio.paused && !musicAudio.ended;
+      phase += playing ? 0.14 : 0.02;
+      const bars = 40;
+      const bw = w / bars;
+      for (let i = 0; i < bars; i++) {
+        const amp = playing ? 0.35 + 0.6 * Math.abs(Math.sin(phase + i * 0.42) * Math.cos(phase * 0.6 - i * 0.18)) : 0.15;
+        const bh = Math.max(3, amp * (h - 4));
+        ctx.fillStyle = i % 2 === 0 ? "#22d3ee" : "#818cf8";
+        ctx.fillRect(i * bw + 1, h - bh, Math.max(2, bw - 3), bh);
+      }
+    }
+    requestAnimationFrame(drawMiniViz);
+  };
+  requestAnimationFrame(drawMiniViz);
+})();
 musicPlayer.querySelector("#globalSeekBar")?.addEventListener("input", (e) => {
   const vid = musicPlayer.querySelector("#playerStageVideo");
   const activeMedia = vid && !vid.hidden && vid.src ? vid : musicAudio;
