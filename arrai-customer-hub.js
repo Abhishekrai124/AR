@@ -548,40 +548,20 @@
      5. Mount Launcher & Global Keyboard Shortcuts
      ------------------------------------------------------------------------ */
   const mountHub = () => {
-    if (document.querySelector("#arraiCustomerHubFab")) return;
+    if (window.__arraiHubBound) return;
+    window.__arraiHubBound = true;
     injectStyles();
     applyThemeAndA11y();
 
-    const fab = document.createElement("div");
-    fab.id = "arraiCustomerHubFab";
-    fab.className = "arrai-hub-fab";
-    const VIBE_SUGGESTIONS = [
-      { line: "2 AM check-in again? 😭 Let’s play something good:", song: "Tu Hai Kahan AUR" },
-      { line: "Zero motivation, pure vibes ☕💻", song: "Softly Karan Aujla" },
-      { line: "Left on read again? Turn it up 🤡", song: "Hass Hass Diljit Dosanjh" },
-      { line: "Low-key in a romantic mood today? 🥺💘", song: "Apna Bana Le Arijit Singh" },
-      { line: "Too much attitude, not enough volume 💅✨", song: "Iraaday Abdul Hannan" },
-    ];
-
-    fab.innerHTML = `
-      <button type="button" id="arraiHubCmdBtn" class="arrai-hub-pill" title="Quick Menu & Search (Ctrl+K)">⚡ Hub</button>
-      <button type="button" id="arraiHubBellBtn" class="arrai-hub-pill" title="Notifications & Support">
-        🔔 <span id="arraiHubBadge" class="arrai-hub-badge" hidden>0</span>
-      </button>
-    `;
-    document.body.appendChild(fab);
-    updateBellBadge();
-
-    fab.querySelector("#arraiHubCmdBtn")?.addEventListener("click", () => openHub("cmd"));
-    fab.querySelector("#arraiHubBellBtn")?.addEventListener("click", () => openHub("notifs"));
-    fab.querySelector("#arraiHubVibeBtn")?.addEventListener("click", () => {
-      const pick = VIBE_SUGGESTIONS[Math.floor(Math.random() * VIBE_SUGGESTIONS.length)];
-      window.cuteNotice?.(`${pick.line} 🎶 (${pick.song})`, "success");
-      if (location.pathname.includes("music")) {
-        const inp = document.querySelector("#musicSearch");
-        if (inp) { inp.value = pick.song; document.querySelector("#globalMusicSearchBtn")?.click(); }
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        openHub("cmd");
+      } else if (e.key === "Escape" && hubModal && !hubModal.hidden) {
+        hubModal.hidden = true;
       }
     });
+  };
 
     /* ----------------------------------------------------------------------
        6. Site-Wide Prank, Search Teaser & Savage Hinglish Roast Engine

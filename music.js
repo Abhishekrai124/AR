@@ -238,20 +238,7 @@ function render() {
             </div>
           </article>`;
         })
-        .join("") +
-        (activeTab === "audius-search" && activeQuery
-          ? `<div class="music-card" style="grid-column:1/-1;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-              <div>
-                <p class="eyebrow">Global World Search</p>
-                <h2 style="font-size:1rem;">Looking for more versions of "${safe(activeQuery)}"?</h2>
-                <small>Search across external global catalogs too:</small>
-              </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <a class="follow-button" href="https://music.youtube.com/search?q=${encodeURIComponent(activeQuery)}" target="_blank" rel="noopener">▶ YouTube Music ↗</a>
-                <a class="follow-button" href="https://www.jiosaavn.com/search/song/${encodeURIComponent(activeQuery)}" target="_blank" rel="noopener">🎵 JioSaavn ↗</a>
-              </div>
-            </div>`
-          : "")
+        .join("")
     : `<p class="empty-state">No tracks found. Try another search or switch tabs above.</p>`;
 }
 

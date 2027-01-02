@@ -888,8 +888,13 @@ const autoDetectLocationAndWeather = async () => {
   }
 
   if (userIpDisplay) {
-    const locText = [userCity, userCountry].filter(Boolean).join(", ");
-    userIpDisplay.textContent = `🌐 Visitor IP: ${userIp || "Connected"} ${locText ? "(" + locText + ")" : ""}`;
+    const locText = [userCity, userCountry].filter(Boolean).join(", ") || "Your Location";
+    userIpDisplay.innerHTML = `📍 <strong>${locText}</strong> <details style="display:inline-block;margin-left:8px;font-size:0.74rem;color:var(--muted);cursor:pointer;"><summary style="display:inline;">Network Tool</summary><span style="margin-left:6px;">IP: ${userIp || "Connected"}</span></details>`;
+  }
+
+  if (localGreeting && userCity) {
+    const baseGreet = localGreeting.textContent.replace(/\s*·\s*📍.*$/, "");
+    localGreeting.textContent = `${baseGreet} · 📍 ${userCity}`;
   }
 
   const visitorLocLine = document.querySelector("#visitorLocLine");

@@ -1296,25 +1296,71 @@
     });
   }
 
-  // Home Quick-Search Omnibar
+  // Home Universal Search Engine (Pages, Members, Full Songs, Knowledge & Books)
   const homeSearchForm = document.querySelector("#homeQuickSearchForm");
-  homeSearchForm?.addEventListener("submit", (e) => {
+  const homeSearchResults = document.querySelector("#homeSearchResults");
+  homeSearchForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const q = (document.querySelector("#homeQuickSearch")?.value || "").trim().toLowerCase();
-    if (!q) return;
-    if (q.startsWith("@")) return (location.href = `/${encodeURIComponent(q.slice(1))}`);
+    const rawQ = (document.querySelector("#homeQuickSearch")?.value || "").trim();
+    const q = rawQ.toLowerCase();
+    if (!q || !homeSearchResults) return;
+    const escS = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    homeSearchResults.hidden = false;
+    homeSearchResults.style.display = "grid";
+    homeSearchResults.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><small style="color:#67e8f9;">Searching ARRAI &amp; Web for "${escS(rawQ)}"…</small><button type="button" id="closeHomeSearchRes" class="wallet-chip" style="padding:2px 8px;font-size:0.72rem;">✕</button></div>`;
+    homeSearchResults.querySelector("#closeHomeSearchRes")?.addEventListener("click", () => { homeSearchResults.hidden = true; homeSearchResults.style.display = "none"; });
+
     const routes = [
-      ["community", "/community"], ["lounge", "/community"], ["poll", "/community"],
-      ["dm", "/dm"], ["chat", "/dm"], ["message", "/dm"], ["call", "/dm"], ["gc", "/dm"],
-      ["wallet", "/payment"], ["pay", "/payment"], ["recharge", "/payment"], ["gpay", "/payment"],
-      ["chess", "/chess"], ["game", "/chess"],
-      ["esewa", "/esewa"], ["sewa", "/esewa"], ["cyber", "/esewa"],
-      ["music", "/music"], ["story", "/stories"], ["stories", "/stories"],
-      ["gallery", "/gallery"], ["pinboard", "/gallery"], ["book", "/book"], ["profile", "/profile"],
+      { label: "🎵 Music Room", url: "/music", keys: "music song audio artist lyrics" },
+      { label: "💬 Community", url: "/community", keys: "community posts lounge poll" },
+      { label: "✨ Dreamy Messages (DM)", url: "/dm", keys: "dm chat message call group" },
+      { label: "💳 Wallet & Recharge", url: "/payment", keys: "wallet pay recharge upi razorpay" },
+      { label: "🎴 Pinboard & Gallery", url: "/gallery", keys: "gallery pinboard pics video anime wallpaper" },
+      { label: "📖 3D Book Reader", url: "/book", keys: "book reader 3d novel" },
+      { label: "📚 Stories & Lore", url: "/stories", keys: "stories lore chapter character" },
+      { label: "🏛 E-Sewa Portal", url: "/esewa", keys: "esewa sewa service pan aadhaar" },
+      { label: "♟️ ARRAI Chess", url: "/chess", keys: "chess game ai" },
     ];
-    const hit = routes.find(([k]) => q.includes(k));
-    if (hit) location.href = hit[1];
-    else location.href = `/community`;
+    const pageHits = routes.filter((r) => `${r.label} ${r.keys}`.toLowerCase().includes(q));
+
+    const [musicRes, wikiRes, ddgRes, profRes] = await Promise.allSettled([
+      fetch(`/api/music?q=${encodeURIComponent(rawQ)}&n=4`).then((r) => (r.ok ? r.json() : { tracks: [] })).catch(() => ({ tracks: [] })),
+      fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(rawQ)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(rawQ)}&format=json&no_html=1`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      window.arraiSupabase
+        ? window.arraiSupabase.from("profiles").select("username,display_name").or(`username.ilike.%${rawQ.replace(/^@/, "")}%,display_name.ilike.%${rawQ}%`).limit(4)
+        : Promise.resolve({ data: [] }),
+    ]);
+
+    let html = `<div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:0.86rem;color:#67e8f9;">Results for "${escS(rawQ)}"</strong><button type="button" id="closeHomeSearchRes" class="wallet-chip" style="padding:2px 8px;font-size:0.72rem;">✕</button></div>`;
+
+    if (wikiRes.status === "fulfilled" && wikiRes.value?.extract) {
+      html += `<div style="padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.04);font-size:0.82rem;line-height:1.45;"><strong>${escS(wikiRes.value.title)}</strong><p style="margin:4px 0 0;color:#cbd5e1;">${escS(wikiRes.value.extract.slice(0, 220))}…</p></div>`;
+    } else if (ddgRes.status === "fulfilled" && ddgRes.value?.AbstractText) {
+      html += `<div style="padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.04);font-size:0.82rem;line-height:1.45;"><strong>${escS(ddgRes.value.Heading || rawQ)}</strong><p style="margin:4px 0 0;color:#cbd5e1;">${escS(ddgRes.value.AbstractText.slice(0, 220))}</p></div>`;
+    }
+
+    const songs = musicRes.status === "fulfilled" && Array.isArray(musicRes.value?.tracks) ? musicRes.value.tracks.slice(0, 3) : [];
+    if (songs.length) {
+      html += `<div style="display:grid;gap:6px;">${songs.map((s) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.82rem;"><span>🎵 <strong>${escS(s.title)}</strong> — ${escS(s.artist)}</span><button type="button" class="button primary home-sr-play" data-url="${escS(s.media_url)}" data-title="${escS(s.title)}" data-artist="${escS(s.artist)}" data-art="${escS(s.artwork || "")}" style="padding:4px 10px;font-size:0.72rem;">▶ Play</button></div>`).join("")}</div>`;
+    }
+
+    const members = profRes.status === "fulfilled" && Array.isArray(profRes.value?.data) ? profRes.value.data : [];
+    if (members.length) {
+      html += `<div style="display:flex;gap:6px;flex-wrap:wrap;">${members.map((m) => `<a class="wallet-chip" href="/${encodeURIComponent(m.username)}">👤 ${escS(m.display_name || m.username)} (@${escS(m.username)})</a>`).join("")}</div>`;
+    }
+
+    if (pageHits.length) {
+      html += `<div style="display:flex;gap:6px;flex-wrap:wrap;">${pageHits.map((p) => `<a class="wallet-chip" href="${p.url}">${p.label} ↗</a>`).join("")}</div>`;
+    }
+
+    html += `<div style="display:flex;gap:8px;flex-wrap:wrap;"><a class="wallet-chip" href="/music?q=${encodeURIComponent(rawQ)}">🎵 Search Music</a><a class="wallet-chip" href="/gallery">🎴 Search Gallery</a><a class="wallet-chip" href="/book">📖 Search Books</a></div>`;
+
+    homeSearchResults.innerHTML = html;
+    homeSearchResults.querySelector("#closeHomeSearchRes")?.addEventListener("click", () => { homeSearchResults.hidden = true; homeSearchResults.style.display = "none"; });
+    homeSearchResults.querySelectorAll(".home-sr-play").forEach((b) => {
+      b.addEventListener("click", () => window.arraiMusic?.play({ url: b.dataset.url, title: b.dataset.title, artist: b.dataset.artist, artwork: b.dataset.art }));
+    });
   });
 
   // Home Personalized Music Corner (Last Played, Recommendations, Trending, Search)

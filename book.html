@@ -468,8 +468,8 @@
                   cover: b.formats?.["image/jpeg"] || "",
                   textUrl: b.formats?.["text/plain; charset=utf-8"] || b.formats?.["text/plain; charset=us-ascii"] || b.formats?.["text/plain"] || "",
                   webUrl: `https://www.gutenberg.org/ebooks/${b.id}`,
-                  summary: (b.subjects || []).slice(0, 3).join(" · ") || "Full Public Domain Book",
-                  source: "Gutenberg Full Text",
+                  summary: (b.subjects || []).slice(0, 3).join(" · ") || "ARRAI Digital Edition",
+                  source: "ARRAI Library",
                 }))
               : [];
             const olBooks = olRes.status === "fulfilled"
@@ -479,8 +479,8 @@
                   cover: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : "",
                   textUrl: "",
                   webUrl: d.key ? `https://openlibrary.org${d.key}` : "https://openlibrary.org",
-                  summary: `${d.first_publish_year ? `Published ${d.first_publish_year} · ` : ""}${(d.subject || []).slice(0, 2).join(", ") || "Open Library Edition"}`,
-                  source: "Open Library",
+                  summary: `${d.first_publish_year ? `Published ${d.first_publish_year} · ` : ""}${(d.subject || []).slice(0, 2).join(", ") || "ARRAI Archive"}`,
+                  source: "ARRAI Catalog",
                   olKey: d.key || "",
                 }))
               : [];
