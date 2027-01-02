@@ -539,6 +539,77 @@
         </div>
       </section>
 
+      <!-- B2B Agent Licensing, Profit Margin Calculator & Real Order Tracker -->
+      <section class="wrap" id="b2bAgentHub" style="margin-bottom:24px;">
+        <div style="background:linear-gradient(135deg,rgba(15,23,42,0.96),rgba(30,41,59,0.94));border:1.5px solid rgba(16,185,129,0.55);border-radius:16px;padding:18px 20px;box-shadow:0 12px 32px rgba(0,0,0,0.45);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+            <div>
+              <span style="background:rgba(16,185,129,0.2);border:1px solid #10b981;color:#6ee7b7;font-size:0.7rem;font-weight:800;padding:2px 9px;border-radius:999px;">🏪 B2B AGENT &amp; SHOPKEEPER PORTAL</span>
+              <h3 style="margin:6px 0 2px;color:#fff;font-size:1.2rem;">Licensed Agent ID · Wholesale Margin · Shareable Links</h3>
+              <p style="margin:0;color:#94a3b8;font-size:0.82rem;">Every shopkeeper &amp; Suvidha Kendra earns instant margin on Govt + Private services. Customer pays fair MRP, Agent pays wholesale B2B rate, everyone profits.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button type="button" id="b2bModeToggleBtn" style="background:rgba(245,158,11,0.18);border:1px solid #f59e0b;color:#fde68a;padding:8px 14px;border-radius:999px;font-weight:800;font-size:0.78rem;cursor:pointer;">👤 Mode: Customer MRP</button>
+              <button type="button" id="b2bOpenRegBtn" style="background:linear-gradient(135deg,#10b981,#059669);border:none;color:#042f2e;padding:8px 14px;border-radius:999px;font-weight:800;font-size:0.78rem;cursor:pointer;">🆔 Create / View Agent ID</button>
+            </div>
+          </div>
+
+          <div id="b2bActiveAgentBar" hidden style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 14px;border-radius:12px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.38);margin-bottom:12px;font-size:0.82rem;color:#d1fae5;">
+            <span>Active Agent: <strong id="b2bAgentIdText">—</strong> · <span id="b2bAgentShopText">—</span></span>
+            <button type="button" id="b2bShareClientLinkBtn" style="background:#0284c7;border:none;color:#fff;padding:6px 12px;border-radius:8px;font-weight:700;font-size:0.76rem;cursor:pointer;">🔗 Copy Customer Pay Link</button>
+          </div>
+
+          <div id="b2bAgentRegFormWrap" hidden style="padding:14px;border-radius:12px;background:rgba(2,6,23,0.7);border:1px solid rgba(148,163,184,0.22);margin-bottom:12px;">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;">
+              <input id="b2bShopName" class="form-input" placeholder="Shop / Kendra Name (e.g. Rai Digital Kendra)" />
+              <input id="b2bOwnerName" class="form-input" placeholder="Owner Full Name" />
+              <input id="b2bMobile" class="form-input" type="tel" placeholder="10-Digit Mobile / WhatsApp" />
+              <input id="b2bCity" class="form-input" placeholder="City / District & State" />
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;">
+              <button type="button" id="b2bSaveAgentBtn" style="background:linear-gradient(135deg,#10b981,#06b6d4);border:none;color:#04121d;padding:9px 16px;border-radius:9px;font-weight:800;font-size:0.82rem;cursor:pointer;">✓ Activate Licensed Agent ID</button>
+              <button type="button" id="b2bCloseRegBtn" style="background:transparent;border:1px solid rgba(148,163,184,0.35);color:#cbd5e1;padding:9px 14px;border-radius:9px;font-size:0.8rem;cursor:pointer;">Close</button>
+              <small style="color:#94a3b8;font-size:0.74rem;">Instant activation · Wholesale B2B rates unlock immediately.</small>
+            </div>
+          </div>
+
+          <!-- 3-Tier Live Profit Preview -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
+            <div style="padding:10px 12px;border-radius:10px;background:rgba(2,6,23,0.55);border:1px solid rgba(56,189,248,0.28);">
+              <small style="color:#94a3b8;display:block;font-size:0.72rem;">Selected Service MRP (Customer)</small>
+              <strong id="b2bMrpVal" style="color:#7dd3fc;font-size:1.15rem;">₹0</strong>
+            </div>
+            <div style="padding:10px 12px;border-radius:10px;background:rgba(2,6,23,0.55);border:1px solid rgba(16,185,129,0.28);">
+              <small style="color:#94a3b8;display:block;font-size:0.72rem;">Agent B2B Wholesale Rate</small>
+              <strong id="b2bAgentVal" style="color:#6ee7b7;font-size:1.15rem;">₹0</strong>
+            </div>
+            <div style="padding:10px 12px;border-radius:10px;background:rgba(2,6,23,0.55);border:1px solid rgba(245,158,11,0.35);">
+              <small style="color:#94a3b8;display:block;font-size:0.72rem;">Agent Instant Profit (Commission)</small>
+              <strong id="b2bProfitVal" style="color:#fde68a;font-size:1.15rem;">₹0</strong>
+            </div>
+            <div style="padding:10px 12px;border-radius:10px;background:rgba(2,6,23,0.55);border:1px solid rgba(236,72,153,0.28);">
+              <small style="color:#94a3b8;display:block;font-size:0.72rem;">Your Active Real Orders</small>
+              <strong id="b2bOrderCountVal" style="color:#f9a8d4;font-size:1.15rem;">0</strong>
+            </div>
+          </div>
+
+          <!-- Private & Business Services Quick Add Strip -->
+          <div style="margin-top:14px;padding-top:12px;border-top:1px dashed rgba(255,255,255,0.14);">
+            <small style="color:#fde68a;font-weight:700;display:block;margin-bottom:8px;">⚡ Private &amp; Business B2B Services (Click to Auto-Select &amp; Fill)</small>
+            <div id="b2bPrivateServicesStrip" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+          </div>
+
+          <!-- Real Order Tracker (Zero Fake Demo Data) -->
+          <div style="margin-top:14px;padding-top:12px;border-top:1px dashed rgba(255,255,255,0.14);">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <input id="b2bTrackInput" class="form-input" placeholder="Track Real Order ID (e.g. SRV-123456)…" style="flex:1;min-width:190px;padding:8px 12px;font-size:0.82rem;" />
+              <button type="button" id="b2bTrackBtn" style="background:#38bdf8;border:none;color:#082f49;padding:8px 14px;border-radius:8px;font-weight:800;font-size:0.8rem;cursor:pointer;">🔍 Track Status</button>
+            </div>
+            <div id="b2bTrackResult" style="margin-top:8px;font-size:0.82rem;color:#cbd5e1;"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- Official Government Verification & Live Status Hub -->
       <section class="wrap" style="margin-bottom:28px;">
         <div style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.98)); border: 1.5px solid var(--eseva-gold); border-radius: 16px; padding: 22px 24px; box-shadow: 0 12px 36px rgba(0,0,0,0.5);">
@@ -1182,15 +1253,15 @@
             <!-- Granular Transparent Price Breakdown Box (Service Fee Capped <= ₹100, High Charges Managed in Product/Application Package) -->
             <div id="feeBreakdownDetailsBox" style="background:rgba(15, 23, 42, 0.7); border:1px solid rgba(245, 158, 11, 0.25); border-radius:10px; padding:14px; margin-bottom:14px; font-size:0.84rem; line-height:1.7;">
               <div style="display:flex; justify-content:space-between; color:#cbd5e1; margin-bottom:3px;">
-                <span id="feeBreakdownGovtLabel">📦 दस्तावेज़, स्लॉट व अधिकृत आवेदन पैकेज:</span>
+                <span id="feeBreakdownGovtLabel">📦 Service Processing Package:</span>
                 <strong id="feeBreakdownBase" style="color:#fff;">₹0</strong>
               </div>
               <div style="display:flex; justify-content:space-between; color:#cbd5e1; margin-bottom:3px;">
-                <span id="feeBreakdownStateLabel">🌐 राज्य ई-डिस्ट्रिक्ट / सेवा केंद्र पोर्टल शुल्क:</span>
+                <span id="feeBreakdownStateLabel">🤝 Partner Fulfillment Fee:</span>
                 <strong id="feeBreakdownState" style="color:#38bdf8;">₹0</strong>
               </div>
               <div style="display:flex; justify-content:space-between; color:#cbd5e1; margin-bottom:3px;">
-                <span id="feeBreakdownServiceLabel">⚡ शान साइबर कैफे फ़ाइलिंग व सुविधा शुल्क:</span>
+                <span id="feeBreakdownServiceLabel">⚡ Platform Margin &amp; Support Fee:</span>
                 <strong id="feeBreakdownService" style="color:#10b981; font-size:0.92rem;">₹0</strong>
               </div>
               <div style="display:flex; justify-content:space-between; padding-top:8px; margin-top:8px; border-top:1px dashed rgba(255,255,255,0.18); font-weight:700;">
@@ -1199,14 +1270,30 @@
               </div>
             </div>
 
-            <!-- Method Switcher Tabs -->
-            <div class="payment-method-tabs">
+            <!-- Method Switcher Tabs (4 Methods: UPI QR, Razorpay, ARRAI Wallet, Share Client Link) -->
+            <div class="payment-method-tabs" style="display:flex;flex-wrap:wrap;gap:6px;">
               <button type="button" class="payment-tab-btn active" id="tabUpi" onclick="switchPaymentMethod('upi')">
-                ⚡ UPI QR स्कैन (0% शुल्क - 100% Free)
+                ⚡ UPI QR (0% Fee)
               </button>
               <button type="button" class="payment-tab-btn" id="tabRazorpay" onclick="switchPaymentMethod('razorpay')">
-                💳 Razorpay (Card / NetBanking + 2% Fee)
+                💳 Razorpay (Card / NetBanking)
               </button>
+              <button type="button" class="payment-tab-btn" id="tabWallet" onclick="window.switchToWalletPay()">
+                👛 ARRAI Wallet (0% Fee)
+              </button>
+              <button type="button" class="payment-tab-btn" id="tabSharePay" onclick="window.copyB2bClientLink()">
+                🔗 Share Client Pay Link
+              </button>
+            </div>
+
+            <!-- Payment Pane: ARRAI Wallet -->
+            <div id="paneWallet" style="display:none; background:rgba(15, 23, 42, 0.78); border:1px solid rgba(16, 185, 129, 0.4); border-radius:12px; padding:16px; text-align:center;">
+              <span style="font-size:0.75rem; font-weight:700; color:#6ee7b7; background:rgba(16,185,129,0.15); padding:3px 10px; border-radius:999px;">👛 Instant 0% Fee Wallet Debit</span>
+              <h4 style="color:#fff; margin:10px 0 6px;">Pay with Your ARRAI Wallet</h4>
+              <p style="font-size:0.86rem; color:#cbd5e1; margin:0 0 12px;">Available Balance: <strong id="esewaWalletBal" style="color:#6ee7b7;">Checking…</strong> · Payable: <strong id="esewaWalletPayAmt" style="color:#fde68a;">₹0</strong></p>
+              <button type="button" id="esewaPayWalletBtn" style="background:linear-gradient(135deg,#10b981,#06b6d4); border:none; color:#04121d; font-weight:800; padding:11px 22px; border-radius:9px; cursor:pointer; font-size:0.9rem;">✓ Pay Instantly from Wallet</button>
+              <a href="/payment" style="display:inline-block; margin-left:10px; color:#7dd3fc; font-size:0.8rem;">＋ Add Money to Wallet</a>
+              <small id="esewaWalletStatus" style="display:block; margin-top:8px; color:#94a3b8; font-size:0.78rem;"></small>
             </div>
 
             <!-- Payment Pane: UPI -->
@@ -3134,8 +3221,11 @@
         currentPaymentMethod = method;
         document.getElementById('tabUpi').classList.toggle('active', method === 'upi');
         document.getElementById('tabRazorpay').classList.toggle('active', method === 'razorpay');
+        document.getElementById('tabWallet')?.classList.remove('active');
         document.getElementById('paneUpi').style.display = method === 'upi' ? 'block' : 'none';
         document.getElementById('paneRazorpay').style.display = method === 'razorpay' ? 'block' : 'none';
+        const pWal = document.getElementById('paneWallet');
+        if (pWal) pWal.style.display = 'none';
         
         // Hide manual UTR wrapper when Razorpay is active
         const utrBox = document.getElementById('utrWrapperBox');
@@ -4967,8 +5057,233 @@
       initEsevaFromUrlParams();
     </script>
 
+    <!-- B2B Agent Licensing, Profit Margins, Wallet Payment & Real Order Tracking Engine -->
+    <script>
+      (() => {
+        const AGENT_KEY = "arrai_eseva_agent_v1";
+        const ORDERS_KEY = "arrai_eseva_b2b_orders_v1";
+        const PRIVATE_SERVICES = [
+          { id: "gst-reg", title: "GST Registration", mrp: 1499, agent: 1199, partner: 899 },
+          { id: "udyam-msme", title: "Udyam / MSME Certificate", mrp: 499, agent: 379, partner: 250 },
+          { id: "fssai-basic", title: "FSSAI Food License", mrp: 1299, agent: 999, partner: 720 },
+          { id: "itr-filing", title: "ITR Tax Filing (Salaried)", mrp: 799, agent: 629, partner: 420 },
+          { id: "shop-act", title: "Shop & Establishment Act", mrp: 999, agent: 799, partner: 560 },
+          { id: "trademark-app", title: "Trademark Search & Filing", mrp: 2999, agent: 2499, partner: 1899 },
+          { id: "elec-name", title: "Electricity Name Change", mrp: 399, agent: 299, partner: 199 },
+          { id: "gas-kyc", title: "LPG Gas e-KYC & Transfer", mrp: 199, agent: 149, partner: 90 },
+          { id: "ticket-book", title: "Train / Flight / Bus Booking", mrp: 149, agent: 99, partner: 49 },
+          { id: "resume-pro", title: "Professional CV / Resume", mrp: 249, agent: 169, partner: 90 },
+          { id: "print-lam", title: "Print, Scan & Lamination Pack", mrp: 120, agent: 85, partner: 45 },
+        ];
+        const readJson = (k, d) => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : d; } catch { return d; } };
+        const writeJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+        let isAgentMode = false;
+
+        const strip = document.querySelector("#b2bPrivateServicesStrip");
+        if (strip) {
+          strip.innerHTML = PRIVATE_SERVICES.map((s) => `
+            <button type="button" data-priv-id="${s.id}" style="background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.35);color:#e2e8f0;padding:6px 11px;border-radius:10px;font-size:0.75rem;cursor:pointer;">
+              <strong>${s.title}</strong> · <span style="color:#fde68a;">₹${s.mrp}</span> <span style="color:#6ee7b7;">(B2B ₹${s.agent})</span>
+            </button>
+          `).join("");
+          strip.querySelectorAll("[data-priv-id]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const s = PRIVATE_SERVICES.find((x) => x.id === btn.dataset.privId);
+              if (!s) return;
+              const sel = document.getElementById("selectedService");
+              if (sel) {
+                let opt = Array.from(sel.options).find((o) => o.value === s.title);
+                if (!opt) {
+                  opt = document.createElement("option");
+                  opt.value = s.title;
+                  opt.textContent = `${s.title} — ₹${isAgentMode ? s.agent : s.mrp}`;
+                  opt.setAttribute("data-price", String(isAgentMode ? s.agent : s.mrp));
+                  opt.setAttribute("data-service-id", s.id);
+                  sel.appendChild(opt);
+                }
+                sel.value = s.title;
+                sel.dispatchEvent(new Event("change"));
+              }
+              updateB2bMargins(s.mrp, s.agent);
+              document.getElementById("selectedService")?.scrollIntoView({ behavior: "smooth", block: "center" });
+            });
+          });
+        }
+
+        const updateB2bMargins = (mrpOverride, agentOverride) => {
+          let mrp = Number(mrpOverride || 0);
+          if (!mrp) {
+            const txt = (document.getElementById("displayTotalFee")?.textContent || "0").replace(/[^0-9]/g, "");
+            mrp = Number(txt) || 0;
+          }
+          const agent = Number(agentOverride || Math.max(0, Math.round(mrp * 0.8)));
+          const profit = Math.max(0, mrp - agent);
+          const mrpEl = document.getElementById("b2bMrpVal");
+          const agEl = document.getElementById("b2bAgentVal");
+          const prEl = document.getElementById("b2bProfitVal");
+          const cntEl = document.getElementById("b2bOrderCountVal");
+          const wAmt = document.getElementById("esewaWalletPayAmt");
+          if (mrpEl) mrpEl.textContent = `₹${mrp}`;
+          if (agEl) agEl.textContent = `₹${agent}`;
+          if (prEl) prEl.textContent = `₹${profit}`;
+          if (wAmt) wAmt.textContent = `₹${isAgentMode ? agent : mrp}`;
+          if (cntEl) cntEl.textContent = String(readJson(ORDERS_KEY, []).length);
+        };
+
+        const renderAgentUi = () => {
+          const ag = readJson(AGENT_KEY, null);
+          const bar = document.getElementById("b2bActiveAgentBar");
+          if (ag?.id && bar) {
+            bar.hidden = false;
+            document.getElementById("b2bAgentIdText").textContent = ag.id;
+            document.getElementById("b2bAgentShopText").textContent = `${ag.shopName} (${ag.city || "India"})`;
+          }
+          const modeBtn = document.getElementById("b2bModeToggleBtn");
+          if (modeBtn) {
+            modeBtn.textContent = isAgentMode ? "🏪 Mode: Agent B2B Wholesale" : "👤 Mode: Customer MRP";
+            modeBtn.style.background = isAgentMode ? "rgba(16,185,129,0.22)" : "rgba(245,158,11,0.18)";
+            modeBtn.style.borderColor = isAgentMode ? "#10b981" : "#f59e0b";
+            modeBtn.style.color = isAgentMode ? "#6ee7b7" : "#fde68a";
+          }
+          updateB2bMargins();
+        };
+
+        document.getElementById("b2bOpenRegBtn")?.addEventListener("click", () => {
+          const w = document.getElementById("b2bAgentRegFormWrap");
+          if (w) w.hidden = !w.hidden;
+        });
+        document.getElementById("b2bCloseRegBtn")?.addEventListener("click", () => {
+          const w = document.getElementById("b2bAgentRegFormWrap");
+          if (w) w.hidden = true;
+        });
+        document.getElementById("b2bSaveAgentBtn")?.addEventListener("click", async () => {
+          const shopName = (document.getElementById("b2bShopName")?.value || "").trim();
+          const ownerName = (document.getElementById("b2bOwnerName")?.value || "").trim();
+          const mobile = (document.getElementById("b2bMobile")?.value || "").trim();
+          const city = (document.getElementById("b2bCity")?.value || "").trim();
+          if (!shopName || !ownerName || mobile.length < 10) {
+            alert("Please enter Shop Name, Owner Name, and valid 10-digit Mobile.");
+            return;
+          }
+          const existing = readJson(AGENT_KEY, null);
+          const id = existing?.id || `AG-ARRAI-${String(Math.floor(100000 + Math.random() * 900000))}`;
+          const rec = { id, shopName, ownerName, mobile, city, activatedAt: new Date().toISOString() };
+          writeJson(AGENT_KEY, rec);
+          isAgentMode = true;
+          try {
+            if (window.arraiSupabase?.auth) {
+              await window.arraiSupabase.auth.updateUser({ data: { eseva_agent: rec } });
+            }
+          } catch {}
+          document.getElementById("b2bAgentRegFormWrap").hidden = true;
+          renderAgentUi();
+          alert(`✓ Agent ID Activated!\n\nID: ${id}\nShop: ${shopName}\nB2B Wholesale Rates are now active.`);
+        });
+
+        document.getElementById("b2bModeToggleBtn")?.addEventListener("click", () => {
+          const ag = readJson(AGENT_KEY, null);
+          if (!ag?.id) {
+            document.getElementById("b2bAgentRegFormWrap").hidden = false;
+            alert("Please activate your free Agent ID first to unlock B2B Wholesale rates.");
+            return;
+          }
+          isAgentMode = !isAgentMode;
+          renderAgentUi();
+        });
+
+        window.copyB2bClientLink = () => {
+          const ag = readJson(AGENT_KEY, null);
+          const sel = document.getElementById("selectedService");
+          const opt = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
+          const sId = opt ? (opt.getAttribute("data-service-id") || opt.value || "service") : "service";
+          const url = `${location.origin}${location.pathname}?service=${encodeURIComponent(sId)}${ag?.id ? `&agent=${encodeURIComponent(ag.id)}` : ""}`;
+          if (navigator.clipboard) {
+            navigator.clipboard.writeText(url).then(() => alert(`✓ Shareable Client Payment Link Copied!\n\n${url}\n\nSend this single link to your customer to fill & pay directly.`));
+          } else {
+            prompt("Copy Client Payment Link:", url);
+          }
+        };
+        document.getElementById("b2bShareClientLinkBtn")?.addEventListener("click", window.copyB2bClientLink);
+
+        window.switchToWalletPay = () => {
+          const pUpi = document.getElementById("paneUpi");
+          const pRzp = document.getElementById("paneRazorpay");
+          const pWal = document.getElementById("paneWallet");
+          const utrW = document.getElementById("utrWrapperBox");
+          if (pUpi) pUpi.style.display = "none";
+          if (pRzp) pRzp.style.display = "none";
+          if (pWal) pWal.style.display = "block";
+          if (utrW) utrW.style.display = "none";
+          document.querySelectorAll(".payment-tab-btn").forEach((b) => b.classList.remove("active"));
+          document.getElementById("tabWallet")?.classList.add("active");
+          let balMinor = 0;
+          try {
+            const raw = JSON.parse(localStorage.getItem("arrai_wallet_ledger_v1") || "null");
+            if (raw && Number.isFinite(raw.balanceMinor)) balMinor = raw.balanceMinor;
+          } catch {}
+          const balEl = document.getElementById("esewaWalletBal");
+          if (balEl) balEl.textContent = `₹${(balMinor / 100).toFixed(2)}`;
+          updateB2bMargins();
+        };
+
+        document.getElementById("esewaPayWalletBtn")?.addEventListener("click", () => {
+          const st = document.getElementById("esewaWalletStatus");
+          const amtTxt = (document.getElementById("esewaWalletPayAmt")?.textContent || "0").replace(/[^0-9]/g, "");
+          const payable = Number(amtTxt) || 0;
+          if (!payable) { if (st) st.textContent = "Please select a service first."; return; }
+          let ledger = readJson("arrai_wallet_ledger_v1", { balanceMinor: 0, entries: [] });
+          if ((ledger.balanceMinor || 0) < payable * 100) {
+            if (st) st.textContent = `Insufficient balance (₹${((ledger.balanceMinor || 0) / 100).toFixed(2)}). Please add funds in Wallet first.`;
+            return;
+          }
+          ledger.balanceMinor -= payable * 100;
+          const srvId = `SRV-${Math.floor(100000 + Math.random() * 900000)}`;
+          const ag = readJson(AGENT_KEY, null);
+          const svcName = document.getElementById("selectedService")?.value || "E-Seva Service";
+          ledger.entries ||= [];
+          ledger.entries.unshift({ id: srvId, type: "debit", amountMinor: payable * 100, note: `E-Seva: ${svcName}`, ts: new Date().toISOString() });
+          writeJson("arrai_wallet_ledger_v1", ledger);
+          const orders = readJson(ORDERS_KEY, []);
+          orders.unshift({ id: srvId, service: svcName, amount: payable, agentId: ag?.id || "DIRECT", status: "Submitted · Pending Partner Assignment", ts: new Date().toISOString() });
+          writeJson(ORDERS_KEY, orders);
+          const utr = document.getElementById("utrNumber");
+          if (utr) utr.value = srvId;
+          if (st) st.textContent = `✓ Paid ₹${payable} from ARRAI Wallet! Tracking ID: ${srvId}`;
+          document.getElementById("esewaWalletBal").textContent = `₹${(ledger.balanceMinor / 100).toFixed(2)}`;
+          updateB2bMargins();
+        });
+
+        document.getElementById("b2bTrackBtn")?.addEventListener("click", () => {
+          const q = (document.getElementById("b2bTrackInput")?.value || "").trim().toUpperCase();
+          const out = document.getElementById("b2bTrackResult");
+          if (!out) return;
+          const orders = readJson(ORDERS_KEY, []);
+          const hit = orders.find((o) => o.id === q);
+          if (!q) {
+            out.innerHTML = orders.length
+              ? orders.slice(0, 5).map((o) => `<div><strong>${o.id}</strong> · ${o.service} · ₹${o.amount} · <span style="color:#6ee7b7;">${o.status}</span></div>`).join("")
+              : "No real orders yet. Submitted applications will appear here with live Tracking IDs.";
+          } else if (hit) {
+            out.innerHTML = `<strong>${hit.id}</strong> · ${hit.service} · Paid: ₹${hit.amount} · Agent: ${hit.agentId} · Status: <span style="color:#6ee7b7;">${hit.status}</span>`;
+          } else {
+            out.textContent = `No order found for "${q}". Check your Tracking ID (e.g. SRV-123456).`;
+          }
+        });
+
+        const params = new URLSearchParams(location.search);
+        const paramAgent = params.get("agent");
+        if (paramAgent && !readJson(AGENT_KEY, null)?.id) {
+          document.getElementById("b2bAgentIdText") && (document.getElementById("b2bActiveAgentBar").hidden = false);
+          document.getElementById("b2bAgentIdText") && (document.getElementById("b2bAgentIdText").textContent = paramAgent);
+          document.getElementById("b2bAgentShopText") && (document.getElementById("b2bAgentShopText").textContent = "Referred Partner Link");
+        }
+        document.getElementById("selectedService")?.addEventListener("change", () => setTimeout(updateB2bMargins, 120));
+        renderAgentUi();
+      })();
+    </script>
+
     <!-- Floating Cyber Quick Action Dock -->
-    <div class="cyber-quick-dock" id="cyberQuickDock" style="position:fixed; bottom:20px; right:20px; z-index:999; display:flex; flex-direction:column; gap:8px; align-items:flex-end;">
+    <div class="cyber-quick-dock" id="cyberQuickDock" style="position:fixed; bottom:74px; right:14px; z-index:990; display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
       <a href="https://wa.me/917009446821?text=नमस्ते%20शान%20साइबर%20कैफे,%20मुझे%20सेवा%20हेतु%20सहायता%20चाहिए" target="_blank" rel="noopener" style="background:#25D366; color:#fff; padding:10px 16px; border-radius:999px; text-decoration:none; font-weight:700; font-size:0.86rem; box-shadow:0 6px 20px rgba(37,211,102,0.4); display:flex; align-items:center; gap:8px;">
         <span style="font-size:1.2rem;">💬</span> WhatsApp सहायता (24/7)
       </a>
