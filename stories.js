@@ -43,13 +43,41 @@ try {
   }
 } catch {}
 
-// User-governed storage helpers
+// Rich Pre-Seeded World Characters & Original Heroes (users can add, edit, or delete freely)
+const DEFAULT_CHARACTERS = [
+  { id: "char-sherlock", name: "Sherlock Holmes", category: "real", role: "Consulting Detective", badge: "S-Rank", affiliation: "221B Baker Street", gradient: "linear-gradient(135deg,#0f172a,#1e3a8a)", photo: "assets/anime-dazai.jpg", avatar: "🕵️", desc: "Master of deductive reasoning, forensic observation, and Victorian mysteries.", shortNote: "Eliminate the impossible, whatever remains must be the truth.", pills: ["Deduction", "Disguise", "Violin", "Forensics"], quote: "Elementary, my dear friend.", bio: "Residing at 221B Baker Street alongside Dr. John Watson, Sherlock Holmes solves cases that baffle Scotland Yard through unmatched observation and cold logic." },
+  { id: "char-arjuna", name: "Arjuna", category: "fantasy", role: "Supreme Archer", badge: "Mythic", affiliation: "Pandava Dynasty", gradient: "linear-gradient(135deg,#78350f,#b45309)", photo: "assets/wall-cosmic-tree.jpg", avatar: "🏹", desc: "Legendary warrior of the Mahabharata guided by clarity, discipline, and dharma.", shortNote: "Sees only the eye of the bird.", pills: ["Gandiva Bow", "Pashupatastra", "Focus", "Chariot Tactics"], quote: "Focus until the world fades and only the target remains.", bio: "The third Pandava prince, celebrated for peerless mastery of archery and as the listener of the Bhagavad Gita on the battlefield of Kurukshetra." },
+  { id: "char-ren", name: "Ren of Kyoto", category: "fantasy", role: "Lantern Bearer", badge: "A-Rank", affiliation: "Autumn Shrine", gradient: "linear-gradient(135deg,#7f1d1d,#be185d)", photo: "assets/wall-tokyo-dusk.jpg", avatar: "🏮", desc: "Carries the counter-wind lantern that returns forgotten memories to their owners.", shortNote: "Walks Kyoto bridges after midnight.", pills: ["Memory Flame", "Spirit Walk", "Shrine Wards"], quote: "Some lights burn backward through time.", bio: "Every autumn festival, Ren follows crimson paper lanterns drifting against the wind to piece together stories the city forgot." },
+  { id: "char-vikram", name: "King Vikramaditya", category: "fantasy", role: "Wise Monarch", badge: "S-Rank", affiliation: "Ujjain Court", gradient: "linear-gradient(135deg,#312e81,#6d28d9)", photo: "assets/hero-nature.jpg", avatar: "👑", desc: "Renowned for fearless justice, composure, and answering Betaal's riddles.", shortNote: "Never abandons a promise.", pills: ["Wisdom", "Justice", "Swordsmanship", "Riddles"], quote: "Truth weighs more than a crown.", bio: "Through twenty-four haunting nights in the forest, Vikramaditya proved that true leadership is forged in wisdom rather than force." },
+  { id: "char-tenali", name: "Tenali Rama", category: "real", role: "Royal Wit & Strategist", badge: "A-Rank", affiliation: "Vijayanagara Empire", gradient: "linear-gradient(135deg,#065f46,#047857)", photo: "assets/anime-hoodie-cat.jpg", avatar: "🎭", desc: "Poet-scholar whose razor humor outsmarted spies, rivals, and greedy ministers.", shortNote: "Solves crises with a single laugh.", pills: ["Quick Wit", "Poetry", "Statecraft", "Satire"], quote: "A sharp smile cuts deeper than a dull blade.", bio: "Beloved court jester and advisor to King Krishnadevaraya, famous across India for clever folklore tales that teach humility and common sense." },
+  { id: "char-nemo", name: "Captain Nemo", category: "fantasy", role: "Commander of Nautilus", badge: "S-Rank", affiliation: "Deep Ocean Fleet", gradient: "linear-gradient(135deg,#0c4a6e,#0e7490)", photo: "assets/wall-coastal-sail.jpg", avatar: "🌊", desc: "Brilliant inventor navigating twenty thousand leagues beneath every sea on Earth.", shortNote: "Prefers the ocean over empires.", pills: ["Submarine Tech", "Navigation", "Pipe Organ", "Freedom"], quote: "The sea is everything; it covers seven-tenths of the globe.", bio: "A mysterious genius who built the futuristic submarine Nautilus to escape the tyranny of the surface world." },
+  { id: "char-alice", name: "Alice", category: "fantasy", role: "Wonderland Explorer", badge: "B-Rank", affiliation: "Looking-Glass Realm", gradient: "linear-gradient(135deg,#4c1d95,#9d174d)", photo: "assets/anime-sketch.jpg", avatar: "🐇", desc: "Curious dreamer who challenges absurd kings, talking cats, and shifting time.", shortNote: "Six impossible things before breakfast.", pills: ["Curiosity", "Logic", "Size Shift", "Bravery"], quote: "Who in the world am I? Ah, that's the great puzzle!", bio: "After tumbling down a rabbit hole, Alice navigates Wonderland with wit, impatience, and fearless curiosity." },
+  { id: "char-elizabeth", name: "Elizabeth Bennet", category: "real", role: "Sharp Observer", badge: "A-Rank", affiliation: "Longbourn Estate", gradient: "linear-gradient(135deg,#831843,#4338ca)", photo: "assets/showcase-design.jpg", avatar: "📜", desc: "Independent heroine of Pride and Prejudice known for fearless honesty and wit.", shortNote: "Never impressed by empty status.", pills: ["Eloquence", "Insight", "Integrity"], quote: "There is a stubbornness about me that never can bear to be frightened.", bio: "Refusing to marry for convenience, Elizabeth challenges pride, class prejudice, and her own hasty judgments." },
+  { id: "char-dracula", name: "Count Dracula", category: "fantasy", role: "Immortal Sovereign", badge: "S-Rank", affiliation: "Carpathian Castle", gradient: "linear-gradient(135deg,#18181b,#7f1d1d)", photo: "assets/wall-cyber-bedroom.jpg", avatar: "🦇", desc: "Centuries-old aristocrat of gothic legend commanding shadow, mist, and night.", shortNote: "Never drinks... wine.", pills: ["Shapeshift", "Hypnosis", "Immortality", "Mist Form"], quote: "Listen to them, the children of the night. What music they make!", bio: "The iconic vampire count whose journey from Transylvania to London shaped modern gothic fiction." },
+  { id: "char-aladdin", name: "Aladdin", category: "fantasy", role: "Master of the Lamp", badge: "A-Rank", affiliation: "City of Agrabah", gradient: "linear-gradient(135deg,#92400e,#0369a1)", photo: "assets/wall-tokyo-dusk.jpg", avatar: "🪔", desc: "Quick-thinking dreamer whose cleverness beats sorcery even without three wishes.", shortNote: "Resourceful on every rooftop.", pills: ["Street Smarts", "Magic Lamp", "Flying Carpet"], quote: "The real magic isn't in the lamp—it's in who holds it.", bio: "From the classic Arabian Nights tales, Aladdin rises from humble beginnings to outwit powerful sorcerers." },
+  { id: "char-robin", name: "Robin Hood", category: "fantasy", role: "Outlaw Marksman", badge: "A-Rank", affiliation: "Sherwood Forest", gradient: "linear-gradient(135deg,#14532d,#0f766e)", photo: "assets/hero-nature.jpg", avatar: "🏹", desc: "Sworn protector of the poor leading the Merry Men against unjust taxation.", shortNote: "Splits an arrow cleanly in two.", pills: ["Archery", "Stealth", "Leadership", "Chivalry"], quote: "Rise and rise again until lambs become lions.", bio: "Hidden among the oaks of Sherwood, Robin Hood's legends celebrate courage, brotherhood, and standing up for ordinary people." },
+  { id: "char-kuro", name: "Kuro · ARRAI Original", category: "fantasy", role: "Midnight Chronicler", badge: "S-Rank", affiliation: "Sector 7 Library", gradient: "linear-gradient(135deg,#1e1b4b,#db2777)", photo: "assets/anime-hoodie-cat.jpg", avatar: "✦", desc: "Archivist of lost playlists, unwritten endings, and drifting digital worlds.", shortNote: "Collects stories nobody finished.", pills: ["Archive Sight", "Echo Blade", "Time Bookmark"], quote: "Every unfinished draft still deserves an ending.", bio: "Created for the ARRAI Universe Codex, Kuro travels between open books and midnight streets preserving forgotten lore." }
+];
+
+const DEFAULT_STORIES = [
+  { id: "arc-kyoto", title: "The Lantern Bearer of Kyoto", arc: "Arc I · Fantasy", meta: "ARRAI Originals · 3 Chapters", synopsis: "Every autumn festival, one crimson lantern floats upstream against the night breeze—guiding forgotten memories back to their owners.", chapterTitle: "Ch. 1 · The Counter-Wind Lantern", chapterUrl: "/book", tags: ["Fantasy", "Kyoto", "Mystery"] },
+  { id: "arc-vikram", title: "Chronicles of Vikram & Betaal", arc: "Classic · Folklore", meta: "Indian Heritage · 24 Riddles", synopsis: "A fearless king carries a cunning spirit through the midnight forest, answering timeless dilemmas of justice, honor, and wisdom.", chapterTitle: "Night 1 · The Silent Promise", chapterUrl: "/book", tags: ["Indian", "Folklore", "Wisdom"] },
+  { id: "arc-tenali", title: "Tales of Tenali Rama", arc: "Classic · Wit", meta: "Vijayanagara Court · Short Tales", synopsis: "Clever court stories where humor, empathy, and sharp logic solve impossible royal challenges.", chapterTitle: "Tale 1 · The Thousand Gold Coins", chapterUrl: "/book", tags: ["Comedy", "Indian", "Smart"] },
+  { id: "arc-holmes", title: "221B Baker Street Files", arc: "Classic · Mystery", meta: "Arthur Conan Doyle · 12 Cases", synopsis: "Gaslit London streets, locked rooms, ciphers, and Sherlock Holmes's unmatched deductive brilliance.", chapterTitle: "Case 1 · A Scandal in Bohemia", chapterUrl: "/book", tags: ["Detective", "Mystery", "Classic"] },
+  { id: "arc-nautilus", title: "Voyages of the Nautilus", arc: "Classic · Sci-Fi", meta: "Jules Verne · Epic Adventure", synopsis: "Dive twenty thousand leagues beneath the oceans with Captain Nemo aboard the world's most extraordinary submarine.", chapterTitle: "Part I · The Moving Reef", chapterUrl: "/book", tags: ["Sci-Fi", "Ocean", "Epic"] },
+  { id: "arc-midnight", title: "Midnight Chai & Other Fables", arc: "Short · Anthology", meta: "ARRAI Originals · Cozy Reads", synopsis: "Warm rain-soaked meetings, rooftop playlists, and tiny human moments that turn ordinary nights unforgettable.", chapterTitle: "Story 1 · बारिश की आखिरी चाय", chapterUrl: "/book", tags: ["Romance", "Hindi", "Short"] }
+];
+
+// User-governed storage helpers (auto-seeded on first visit so Codex is never empty)
 function getStoredCharacters() {
   try {
     const raw = localStorage.getItem("arrai_wiki_characters");
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    }
   } catch {}
-  return [];
+  return DEFAULT_CHARACTERS;
 }
 
 function saveStoredCharacters(chars) {
@@ -61,9 +89,12 @@ function saveStoredCharacters(chars) {
 function getStoredStories() {
   try {
     const raw = localStorage.getItem("arrai_wiki_stories");
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    }
   } catch {}
-  return [];
+  return DEFAULT_STORIES;
 }
 
 function saveStoredStories(stories) {

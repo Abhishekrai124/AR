@@ -119,14 +119,23 @@
         </div>
         <div id="onlineBookTopics" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
           <button type="button" class="wallet-chip active" data-book-q="classic adventure fiction">📚 Classics</button>
+          <button type="button" class="wallet-chip" data-book-q="short stories anthology">📝 Short Stories</button>
           <button type="button" class="wallet-chip" data-book-q="science fiction space">🚀 Sci-Fi</button>
-          <button type="button" class="wallet-chip" data-book-q="india philosophy gita">🇮🇳 India &amp; Philosophy</button>
+          <button type="button" class="wallet-chip" data-book-q="india philosophy gita">🇮🇳 India &amp; Mythology</button>
           <button type="button" class="wallet-chip" data-book-q="sherlock holmes mystery">🕵️ Mystery</button>
-          <button type="button" class="wallet-chip" data-book-q="anime manga fantasy">🎴 Fantasy &amp; Anime</button>
+          <button type="button" class="wallet-chip" data-book-q="anime manga fantasy">🎴 Fantasy &amp; Manga</button>
+          <button type="button" class="wallet-chip" data-book-q="romance classic love">💕 Romance</button>
+          <button type="button" class="wallet-chip" data-book-q="horror gothic ghost">👻 Horror</button>
+          <button type="button" class="wallet-chip" data-book-q="poetry verse poems">📜 Poetry</button>
+          <button type="button" class="wallet-chip" data-book-q="fables fairy tales kids">🧒 Fables</button>
+          <button type="button" class="wallet-chip" data-book-q="history biography world">🌍 History</button>
           <button type="button" class="wallet-chip" data-book-q="self improvement habits">💡 Mindset</button>
         </div>
-        <small id="onlineBookStatus" style="display:block;color:var(--muted);margin-top:8px;">Loading curated global books…</small>
+        <small id="onlineBookStatus" style="display:block;color:var(--muted);margin-top:8px;">Loading curated global books &amp; stories…</small>
         <div id="onlineBookShelf" class="online-books-grid"></div>
+        <div style="text-align:center;margin-top:14px;">
+          <button type="button" class="button primary" id="loadMoreBooksBtn" style="padding:8px 20px;">＋ Load More Books &amp; Stories</button>
+        </div>
       </section>
 
       <section class="book-3d-showcase" id="book3dShowcase">
@@ -458,19 +467,29 @@
         };
         const curatedFallbackBooks = [
           { title: "The Adventures of Sherlock Holmes", author: "Arthur Conan Doyle", cover: "assets/anime-dazai.jpg", textUrl: "", webUrl: "https://www.gutenberg.org/ebooks/1661", summary: "Classic mystery & detective fiction — 12 iconic cases.", source: "ARRAI Classics" },
+          { title: "Vikram & Betaal (Classic Tales)", author: "Indian Folklore", cover: "assets/hero-nature.jpg", textUrl: "", webUrl: "https://www.gutenberg.org/ebooks/20795", summary: "Timeless Indian riddles on justice, courage, and wisdom.", source: "ARRAI Stories" },
           { title: "The Time Machine", author: "H. G. Wells", cover: "assets/wall-cosmic-tree.jpg", textUrl: "", webUrl: "https://www.gutenberg.org/ebooks/35", summary: "A pioneering sci-fi journey through the future of humanity.", source: "ARRAI Classics" },
           { title: "Pride and Prejudice", author: "Jane Austen", cover: "assets/wall-coastal-sail.jpg", textUrl: "", webUrl: "https://www.gutenberg.org/ebooks/1342", summary: "Timeless wit, romance, and sharp social observation.", source: "ARRAI Classics" },
-          { title: "The Bhagavad Gita (Intro)", author: "Vyasa · Curated Digest", cover: "assets/hero-nature.jpg", textUrl: "", webUrl: "https://www.gutenberg.org/ebooks/2388", summary: "Philosophical dialogue on duty, focus, and clarity.", source: "ARRAI Classics" },
+          { title: "The Jungle Book", author: "Rudyard Kipling", cover: "assets/hero-nature.jpg", textUrl: "", webUrl: "https://www.gutenberg.org/ebooks/236", summary: "Iconic stories of Mowgli, Baloo, and Bagheera in the forests of India.", source: "ARRAI Stories" },
+          { title: "Alice's Adventures in Wonderland", author: "Lewis Carroll", cover: "assets/anime-sketch.jpg", textUrl: "", webUrl: "https://www.gutenberg.org/ebooks/11", summary: "A whimsical journey down the rabbit hole into Wonderland.", source: "ARRAI Classics" },
+          { title: "Dracula", author: "Bram Stoker", cover: "assets/wall-cyber-bedroom.jpg", textUrl: "", webUrl: "https://www.gutenberg.org/ebooks/345", summary: "The quintessential gothic vampire masterpiece.", source: "ARRAI Classics" },
+          { title: "The Lantern Bearer of Kyoto", author: "ARRAI Originals", cover: "assets/wall-tokyo-dusk.jpg", textUrl: "", webUrl: "/stories", summary: "Every autumn festival, one crimson lantern floats upstream.", source: "ARRAI Stories" },
         ];
-        const searchGlobalBooks = async (query = "classic adventure fiction") => {
+        let bookPageNum = 1;
+        let lastBookQuery = "classic adventure fiction";
+        let loadedBooksCache = [];
+        const searchGlobalBooks = async (query = "classic adventure fiction", append = false) => {
           const q = String(query || "").trim();
           if (!q || !shelfEl) return;
-          if (obStatus) obStatus.textContent = `Searching books for "${q}"…`;
-          shelfEl.innerHTML = "";
+          lastBookQuery = q;
+          if (!append) { bookPageNum = 1; loadedBooksCache = []; shelfEl.innerHTML = ""; }
+          if (obStatus) obStatus.textContent = append ? `Loading more books & stories for "${q}"…` : `Searching books & stories for "${q}"…`;
+          const moreBtn = document.querySelector("#loadMoreBooksBtn");
+          if (moreBtn) moreBtn.textContent = "Loading…";
           try {
             const [gutRes, olRes] = await Promise.allSettled([
-              fetchWithTimeout(`https://gutendex.com/books?search=${encodeURIComponent(q)}`, 6000).then((r) => (r.ok ? r.json() : { results: [] })),
-              fetchWithTimeout(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=10`, 6000).then((r) => (r.ok ? r.json() : { docs: [] })),
+              fetchWithTimeout(`https://gutendex.com/books?search=${encodeURIComponent(q)}&page=${bookPageNum}`, 6500).then((r) => (r.ok ? r.json() : { results: [] })),
+              fetchWithTimeout(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=12&page=${bookPageNum}`, 6500).then((r) => (r.ok ? r.json() : { docs: [] })),
             ]);
             const gutBooks = gutRes.status === "fulfilled"
               ? (gutRes.value.results || []).slice(0, 8).map((b) => ({
@@ -496,13 +515,21 @@
                 }))
               : [];
 
-            const combined = [...gutBooks, ...olBooks];
-            if (!combined.length) {
-              combined.push(...curatedFallbackBooks);
-              if (obStatus) obStatus.textContent = `Showing curated ARRAI Classics — live catalog was slow for "${q}".`;
-            } else if (obStatus) {
-              obStatus.textContent = `Found ${combined.length} global books for "${q}" — click "Read in 3D" on any book!`;
+            const freshBatch = [...gutBooks, ...olBooks];
+            if (append) {
+              const seen = new Set(loadedBooksCache.map((x) => `${x.title}|${x.author}`.toLowerCase()));
+              loadedBooksCache = [...loadedBooksCache, ...freshBatch.filter((x) => !seen.has(`${x.title}|${x.author}`.toLowerCase()))];
+            } else {
+              loadedBooksCache = freshBatch.length ? freshBatch : [...curatedFallbackBooks];
             }
+            const combined = loadedBooksCache;
+            if (!freshBatch.length && !append) {
+              if (obStatus) obStatus.textContent = `Showing curated ARRAI Books & Stories — live catalog was slow for "${q}".`;
+            } else if (obStatus) {
+              obStatus.textContent = `${combined.length} books & stories ready for "${q}" — tap "Read in 3D" or Load More!`;
+            }
+            if (moreBtn) moreBtn.textContent = "＋ Load More Books & Stories";
+            bookPageNum++;
             shelfEl.innerHTML = combined.map((b, i) => `
               <article class="online-book-card">
                 <img src="${esc(b.cover || "assets/app-icon.svg")}" alt="${esc(b.title)}" loading="lazy" onerror="this.onerror=null;this.src='assets/app-icon.svg';" />
@@ -557,19 +584,22 @@
           }
         };
 
+        document.querySelector("#loadMoreBooksBtn")?.addEventListener("click", () => {
+          searchGlobalBooks(lastBookQuery, true);
+        });
         document.querySelector("#onlineBookSearchBtn")?.addEventListener("click", () => {
-          searchGlobalBooks(document.querySelector("#onlineBookSearchInput")?.value);
+          searchGlobalBooks(document.querySelector("#onlineBookSearchInput")?.value, false);
         });
         document.querySelector("#onlineBookSearchInput")?.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") { e.preventDefault(); searchGlobalBooks(e.target.value); }
+          if (e.key === "Enter") { e.preventDefault(); searchGlobalBooks(e.target.value, false); }
         });
         document.querySelectorAll("#onlineBookTopics [data-book-q]").forEach((b) => {
           b.addEventListener("click", () => {
             document.querySelectorAll("#onlineBookTopics [data-book-q]").forEach((x) => x.classList.toggle("active", x === b));
-            searchGlobalBooks(b.dataset.bookQ);
+            searchGlobalBooks(b.dataset.bookQ, false);
           });
         });
-        searchGlobalBooks("classic adventure fiction");
+        searchGlobalBooks("classic adventure fiction", false);
       })();
     </script>
   </body>

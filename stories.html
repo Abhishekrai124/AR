@@ -146,13 +146,25 @@
               <button type="button" id="globalStorySearchBtn" class="button primary">🔍 Search Global Stories</button>
             </div>
             <div id="globalStoryLevels" style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="wallet-chip active" data-slevel="all">✦ All Levels</button>
-              <button type="button" class="wallet-chip" data-slevel="short">⚡ Short (2–5 min)</button>
-              <button type="button" class="wallet-chip" data-slevel="medium">📖 Medium (10–20 min)</button>
-              <button type="button" class="wallet-chip" data-slevel="epic">📚 Epic / Long (30m+)</button>
+              <button type="button" class="wallet-chip active" data-slevel="all">✦ All</button>
+              <button type="button" class="wallet-chip" data-slevel="short">⚡ Short (2–5m)</button>
+              <button type="button" class="wallet-chip" data-slevel="medium">📖 Medium (10–20m)</button>
+              <button type="button" class="wallet-chip" data-slevel="epic">📚 Epic (30m+)</button>
+              <button type="button" class="wallet-chip" data-stopic="short stories">📝 Short Tales</button>
+              <button type="button" class="wallet-chip" data-stopic="india mythology">🇮🇳 Indian Classics</button>
+              <button type="button" class="wallet-chip" data-stopic="detective mystery">🕵️ Mystery</button>
+              <button type="button" class="wallet-chip" data-stopic="science fiction">🚀 Sci-Fi</button>
+              <button type="button" class="wallet-chip" data-stopic="fantasy magic">🐉 Fantasy</button>
+              <button type="button" class="wallet-chip" data-stopic="romance love">💕 Romance</button>
+              <button type="button" class="wallet-chip" data-stopic="horror ghost">👻 Horror</button>
+              <button type="button" class="wallet-chip" data-stopic="poetry verse">📜 Poetry</button>
+              <button type="button" class="wallet-chip" data-stopic="fables fairy tales">🧒 Fables</button>
             </div>
           </div>
           <div id="globalStoriesGrid" class="wiki-grid story-grid"></div>
+          <div style="text-align:center;margin-top:20px;">
+            <button type="button" class="button primary" id="loadMoreGlobalStoriesBtn" style="padding:10px 22px;">＋ Load More World Stories</button>
+          </div>
         </section>
       </div>
 
@@ -471,42 +483,77 @@
           });
         };
 
-        const searchOnlineStories = async () => {
-          const q = (document.querySelector("#globalStorySearch")?.value || "").trim() || "short stories";
-          if (countEl) countEl.textContent = `Searching global stories for "${q}"…`;
+        const searchOnlineStories = async (topicOverride, append = false) => {
+          const q = (topicOverride || document.querySelector("#globalStorySearch")?.value || "").trim() || "classic stories";
+          if (!append) nextStoryPage = 1;
+          if (countEl) countEl.textContent = append ? `Loading more "${q}"…` : `Searching global stories for "${q}"…`;
+          const loadBtn = document.querySelector("#loadMoreGlobalStoriesBtn");
+          if (loadBtn) loadBtn.textContent = "Loading…";
           try {
-            const res = await fetch(`https://gutendex.com/books?search=${encodeURIComponent(q)}`);
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 7000);
+            const res = await fetch(`https://gutendex.com/books?search=${encodeURIComponent(q)}&page=${nextStoryPage}`, { signal: ctrl.signal });
+            clearTimeout(timer);
             const data = await res.json();
-            liveStories = (data.results || []).slice(0, 12).map((b) => ({
+            const fetched = (data.results || []).slice(0, 16).map((b) => ({
               id: `gut-${b.id}`,
               level: (b.subjects || []).join(" ").toLowerCase().includes("short") ? "short" : "epic",
               lang: (b.languages || ["en"]).join(", ").toUpperCase(),
               title: b.title || "Untitled Story",
               author: (b.authors || []).map((a) => a.name).join(", ") || "Global Author",
-              readTime: "20–45 min",
+              readTime: "Read Online",
               cover: b.formats?.["image/jpeg"] || "",
-              textUrl: b.formats?.["text/plain; charset=utf-8"] || b.formats?.["text/plain; charset=us-ascii"] || "",
+              textUrl: b.formats?.["text/plain; charset=utf-8"] || b.formats?.["text/plain; charset=us-ascii"] || b.formats?.["text/plain"] || "",
               summary: (b.subjects || []).slice(0, 3).join(" · ") || "Full Global Edition",
               body: `# ${b.title}\nBy ${(b.authors || []).map((a) => a.name).join(", ") || "Global Author"}\n\nSubjects: ${(b.subjects || []).join(", ")}`,
             }));
+            if (append) {
+              const seen = new Set(liveStories.map((x) => x.id));
+              liveStories = [...liveStories, ...fetched.filter((x) => !seen.has(x.id))];
+            } else {
+              liveStories = fetched;
+            }
+            nextStoryPage = data.next ? nextStoryPage + 1 : nextStoryPage;
           } catch {}
+          if (loadBtn) loadBtn.textContent = "＋ Load More World Stories";
           renderGlobalStories();
         };
+        let nextStoryPage = 1;
+        let lastStoryTopic = "classic stories";
 
         document.querySelectorAll("#globalStoryLevels [data-slevel]").forEach((btn) => {
           btn.addEventListener("click", () => {
-            document.querySelectorAll("#globalStoryLevels [data-slevel]").forEach((b) => b.classList.toggle("active", b === btn));
+            document.querySelectorAll("#globalStoryLevels button").forEach((b) => b.classList.toggle("active", b === btn));
             activeLevel = btn.dataset.slevel;
             renderGlobalStories();
           });
         });
-        document.querySelector("#globalStorySearchBtn")?.addEventListener("click", searchOnlineStories);
+        document.querySelectorAll("#globalStoryLevels [data-stopic]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            document.querySelectorAll("#globalStoryLevels button").forEach((b) => b.classList.toggle("active", b === btn));
+            activeLevel = "all";
+            lastStoryTopic = btn.dataset.stopic;
+            const inp = document.querySelector("#globalStorySearch");
+            if (inp) inp.value = btn.dataset.stopic;
+            searchOnlineStories(btn.dataset.stopic, false);
+          });
+        });
+        document.querySelector("#loadMoreGlobalStoriesBtn")?.addEventListener("click", () => searchOnlineStories(lastStoryTopic, true));
+        document.querySelector("#globalStorySearchBtn")?.addEventListener("click", () => {
+          lastStoryTopic = (document.querySelector("#globalStorySearch")?.value || "").trim() || "classic stories";
+          searchOnlineStories(lastStoryTopic, false);
+        });
         document.querySelector("#globalStorySearch")?.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") { e.preventDefault(); searchOnlineStories(); }
+          if (e.key === "Enter") {
+            e.preventDefault();
+            lastStoryTopic = e.target.value.trim() || "classic stories";
+            searchOnlineStories(lastStoryTopic, false);
+          }
         });
         document.querySelector("#globalStorySearch")?.addEventListener("input", renderGlobalStories);
 
         renderGlobalStories();
+        searchOnlineStories("short stories", false);
       })();
     </script>
   </body>
