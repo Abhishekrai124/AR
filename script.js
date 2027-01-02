@@ -2999,4 +2999,10 @@ const applyMasterProfileToForms = (profile) => {
     hubScript.defer = true;
     document.body.appendChild(hubScript);
   }
+  if (!document.querySelector('script[src*="arrai-power-pack.js"]')) {
+    const ppScript = document.createElement("script");
+    ppScript.src = "arrai-power-pack.js";
+    ppScript.defer = true;
+    document.body.appendChild(ppScript);
+  }
 })();
