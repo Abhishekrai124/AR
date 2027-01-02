@@ -1339,7 +1339,7 @@
         const rec = getHmStats().recent || [];
         return renderHomeTracks(rec, "No recently played songs yet — play any track below or in Music Room!");
       }
-      homeMusicGrid.innerHTML = '<p class="empty-state">गाने लोड हो रहे हैं…</p>';
+      homeMusicGrid.innerHTML = '<p class="empty-state">Loading tracks…</p>';
       try {
         const st = getHmStats();
         const topArtist = Object.entries(st.artists || {}).sort((a, b) => b[1] - a[1])[0]?.[0];
@@ -1361,9 +1361,9 @@
             }))
           : [];
         const rows = [...saavnRows, ...audRows].slice(0, 6);
-        renderHomeTracks(rows, "कोई गाना नहीं मिला, कुछ और सर्च करो!");
+        renderHomeTracks(rows, "No matching tracks found.");
       } catch {
-        renderHomeTracks(getHmStats().recent || [], "पूरा म्यूजिक रूम खोलने के लिए ऊपर क्लिक करें।");
+        renderHomeTracks(getHmStats().recent || [], "Open Music Room to browse tracks.");
       }
     };
     loadHmTab("recommended");

@@ -556,13 +556,11 @@
     fab.id = "arraiCustomerHubFab";
     fab.className = "arrai-hub-fab";
     const VIBE_SUGGESTIONS = [
-      { line: "Kya yaar, phir se 2 baje raat ko site khol li? 😭 Chalo ek gaana sunte hain!", song: "Tu Hai Kahan AUR" },
-      { line: "Ye code aise nahi likhte bhai, pehle ek cup chai laao ☕💻", song: "Softly Karan Aujla" },
-      { line: "Seen kar ke reply na karne walon ke liye alag se server banega 🤡", song: "Hass Hass Diljit Dosanjh" },
-      { line: "Aaj mood thoda romantic ho raha hai kya? 🥺👉👈 Ye suno na:", song: "Apna Bana Le Arijit Singh" },
-      { line: "Boring lag raha hai? Arcade mein Snake khel ya kisi ko roast maar 😈", song: "With You AP Dhillon" },
-      { line: "Itna attitude toh WiFi bhi nahi dikhata jitna tum dikha rahe ho 💅✨", song: "Iraaday Abdul Hannan" },
-      { line: "Missing someone? Koi baat nahi, full volume pe ye track bajao 🎧💗", song: "Husn Anuv Jain" },
+      { line: "2 AM check-in again? 😭 Let’s play something good:", song: "Tu Hai Kahan AUR" },
+      { line: "Zero motivation, pure vibes ☕💻", song: "Softly Karan Aujla" },
+      { line: "Left on read again? Turn it up 🤡", song: "Hass Hass Diljit Dosanjh" },
+      { line: "Low-key in a romantic mood today? 🥺💘", song: "Apna Bana Le Arijit Singh" },
+      { line: "Too much attitude, not enough volume 💅✨", song: "Iraaday Abdul Hannan" },
     ];
 
     fab.innerHTML = `
@@ -640,54 +638,10 @@
       setTimeout(() => box.remove(), ms);
     };
 
-    const SEARCH_ROASTS = [
-      { re: /tu hai kahan|sad|arijit|breakup|alone|cry|hurt|miss/i, msg: "Arre bhai, phir se ex ki yaad aa gayi kya? 😭💔 Ye le, ro le thoda!" },
-      { re: /aujla|diljit|dhillon|party|phonk|gym|badshah|honey/i, msg: "Ohooo! Aaj full badmashi mood mein hai chacha 🔥🔊" },
-      { re: /18\+|nsfw|porn|hentai|xxx|nude|sexy|adult/i, msg: "Na bhai, main tere ko nahi dikhane wala! 😤🔞 Kya be, sharam kar le thodi! Scroll lock!" , lock: true },
-      { re: /@|abhishek|girl|boy|crush|gf|bf|love/i, msg: "Bhai kisko stalk kar raha hai bey? 👀📸 Pakda gaya!" },
-    ];
-
-    const teaseSearch = (rawVal) => {
-      const q = String(rawVal || "").trim();
-      if (!q) {
-        showPrankBanner("Kya be! Khali dabba search karke kya dhoondh raha hai? 🤡 Kuch toh likh le bhai!");
-        return;
-      }
-      const hit = SEARCH_ROASTS.find((r) => r.re.test(q));
-      if (hit) {
-        showPrankBanner(hit.msg, 3400, Boolean(hit.lock));
-      } else {
-        const generic = [
-          `Kya yaar "${q}" search kar raha hai? Dekhte hain tere taste mein kitna dum hai 😏🔍`,
-          `Bhai "${q}"?! Thik hai chacha, laa raha hoon… sabar kar 👀⚡`,
-          `Ooh "${q}"! Aaj kuch naya dekhne ka mann hai kya? 😜✨`,
-        ];
-        showPrankBanner(generic[Math.floor(Math.random() * generic.length)], 2600, false);
-      }
-    };
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && e.target?.matches('input[type="search"]')) {
-        teaseSearch(e.target.value);
-      }
-    }, true);
-
+    // Subtle, non-intrusive 18+ Safe-Mode tease only (no spammy alerts on normal searches/forms)
     document.addEventListener("click", (e) => {
-      const searchBtn = e.target.closest("#globalMusicSearchBtn, #gallerySearchBtn, #onlineBookSearchBtn, #globalStorySearchBtn, #wikiSearchBtn");
-      if (searchBtn) {
-        const inp = searchBtn.closest("section, form, div")?.querySelector('input[type="search"], input[type="text"]');
-        if (inp) teaseSearch(inp.value);
-        return;
-      }
       if (e.target.closest("#safeModeToggleBtn")) {
-        showPrankBanner("Na bhai, main nahi tujhe dikhaunga ye sab! 😤🙈 Pehle chill maar le!", 2600, true);
-      }
-    }, true);
-
-    document.addEventListener("invalid", (e) => {
-      const el = e.target;
-      if (el?.matches("input, textarea, select")) {
-        showPrankBanner("Galat ya adhoora daal diya bhai! Dhyan kahan hai tera? 😂🤦‍♂️", 2800, false);
+        showPrankBanner("Easy there 👀 Toggling Safe Mode!", 1800, false);
       }
     }, true);
 
@@ -695,11 +649,11 @@
        7. Home Cute/Flirt Lines & Media-Reactive Site Color Chameleon (11s Auto-Reset)
        ---------------------------------------------------------------------- */
     const FLIRT_LINES = [
-      "तुम्हारी स्माइल देख के तो सर्वर भी ब्लश करने लगा 🥺💘",
-      "Aaj toh lagta hai kisi ke dil mein rent-free rehne ka mood hai 👀💗",
-      "Kya yaar, itne cute ho kar bhi akele gaane sun rahe ho? 😌✨",
-      "WiFi slow chal sakta hai, par tumhara charm full 5G pe hai ⚡💖",
-      "Ek cup chai aur tumhari baatein—bas aur kya chahiye zindagi mein ☕💞",
+      "Even the server blushed when you opened this page 🥺💘",
+      "Living rent-free in someone’s playlist today? 👀💗",
+      "Too cute to be listening alone right now 😌✨",
+      "WiFi might lag, your vibe never does ⚡💖",
+      "One good song and zero stress—that’s the mood ☕💞",
     ];
     const flirtTxtEl = document.querySelector("#homeFlirtText");
     let flirtIdx = 0;
