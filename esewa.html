@@ -550,7 +550,9 @@
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <button type="button" id="b2bModeToggleBtn" style="background:rgba(245,158,11,0.18);border:1px solid #f59e0b;color:#fde68a;padding:8px 14px;border-radius:999px;font-weight:800;font-size:0.78rem;cursor:pointer;">👤 Mode: Customer MRP</button>
-              <button type="button" id="b2bOpenRegBtn" style="background:linear-gradient(135deg,#10b981,#059669);border:none;color:#042f2e;padding:8px 14px;border-radius:999px;font-weight:800;font-size:0.78rem;cursor:pointer;">🆔 Create / View Agent ID</button>
+              <button type="button" id="b2bOwnerDirectBtn" style="background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#7dd3fc;padding:8px 14px;border-radius:999px;font-weight:800;font-size:0.78rem;cursor:pointer;">👑 Owner Direct ID</button>
+              <button type="button" id="b2bOpenRegBtn" style="background:linear-gradient(135deg,#10b981,#059669);border:none;color:#042f2e;padding:8px 14px;border-radius:999px;font-weight:800;font-size:0.78rem;cursor:pointer;">🆔 Shopkeeper Agent ID</button>
+              <button type="button" id="b2bPrintPdfBtn" style="background:rgba(236,72,153,0.18);border:1px solid #f472b6;color:#fbcfe8;padding:8px 14px;border-radius:999px;font-weight:800;font-size:0.78rem;cursor:pointer;">🖨️ Customer PDF Receipt</button>
             </div>
           </div>
 
@@ -564,6 +566,7 @@
               <input id="b2bShopName" class="form-input" placeholder="Shop / Kendra Name (e.g. Rai Digital Kendra)" />
               <input id="b2bOwnerName" class="form-input" placeholder="Owner Full Name" />
               <input id="b2bMobile" class="form-input" type="tel" placeholder="10-Digit Mobile / WhatsApp" />
+              <input id="b2bShopAddress" class="form-input" placeholder="Full Shop Address (printed on PDF)" />
               <input id="b2bCity" class="form-input" placeholder="City / District & State" />
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;">
@@ -588,8 +591,8 @@
               <strong id="b2bProfitVal" style="color:#fde68a;font-size:1.15rem;">₹0</strong>
             </div>
             <div style="padding:10px 12px;border-radius:10px;background:rgba(2,6,23,0.55);border:1px solid rgba(236,72,153,0.28);">
-              <small style="color:#94a3b8;display:block;font-size:0.72rem;">Your Active Real Orders</small>
-              <strong id="b2bOrderCountVal" style="color:#f9a8d4;font-size:1.15rem;">0</strong>
+              <small style="color:#94a3b8;display:block;font-size:0.72rem;">Orders · Total Commission Earned</small>
+              <strong id="b2bOrderCountVal" style="color:#f9a8d4;font-size:1.15rem;">0 · ₹0</strong>
             </div>
           </div>
 
@@ -2307,7 +2310,7 @@
           newOpt.setAttribute('data-service-fee', item.serviceFee);
           newOpt.setAttribute('data-cat', item.category);
           newOpt.setAttribute('data-service-id', item.id);
-          newOpt.textContent = `${item.title} (सरकारी ₹${item.govtFee} + सर्विस ₹${item.serviceFee})`;
+          newOpt.textContent = `${item.title} — ₹${item.fee}`;
           select.appendChild(newOpt);
           select.value = item.title;
         }
@@ -5127,7 +5130,9 @@
           if (agEl) agEl.textContent = `₹${agent}`;
           if (prEl) prEl.textContent = `₹${profit}`;
           if (wAmt) wAmt.textContent = `₹${isAgentMode ? agent : mrp}`;
-          if (cntEl) cntEl.textContent = String(readJson(ORDERS_KEY, []).length);
+          const ordersAll = readJson(ORDERS_KEY, []);
+          const totalComm = ordersAll.reduce((acc, o) => acc + (Number(o.commission) || 0), 0);
+          if (cntEl) cntEl.textContent = `${ordersAll.length} · ₹${totalComm}`;
         };
 
         const renderAgentUi = () => {
@@ -5161,13 +5166,14 @@
           const ownerName = (document.getElementById("b2bOwnerName")?.value || "").trim();
           const mobile = (document.getElementById("b2bMobile")?.value || "").trim();
           const city = (document.getElementById("b2bCity")?.value || "").trim();
+          const address = (document.getElementById("b2bShopAddress")?.value || "").trim();
           if (!shopName || !ownerName || mobile.length < 10) {
             alert("Please enter Shop Name, Owner Name, and valid 10-digit Mobile.");
             return;
           }
           const existing = readJson(AGENT_KEY, null);
-          const id = existing?.id || `AG-ARRAI-${String(Math.floor(100000 + Math.random() * 900000))}`;
-          const rec = { id, shopName, ownerName, mobile, city, activatedAt: new Date().toISOString() };
+          const id = (existing?.id && existing.id !== "OWNER-ARRAI") ? existing.id : `AG-ARRAI-${String(Math.floor(100000 + Math.random() * 900000))}`;
+          const rec = { id, shopName, ownerName, mobile, address, city, activatedAt: new Date().toISOString() };
           writeJson(AGENT_KEY, rec);
           isAgentMode = true;
           try {
@@ -5228,29 +5234,96 @@
 
         document.getElementById("esewaPayWalletBtn")?.addEventListener("click", () => {
           const st = document.getElementById("esewaWalletStatus");
-          const amtTxt = (document.getElementById("esewaWalletPayAmt")?.textContent || "0").replace(/[^0-9]/g, "");
-          const payable = Number(amtTxt) || 0;
-          if (!payable) { if (st) st.textContent = "Please select a service first."; return; }
+          const mrpTxt = (document.getElementById("b2bMrpVal")?.textContent || "0").replace(/[^0-9]/g, "");
+          const agTxt = (document.getElementById("b2bAgentVal")?.textContent || "0").replace(/[^0-9]/g, "");
+          const mrpAmt = Number(mrpTxt) || 0;
+          const agAmt = Number(agTxt) || Math.round(mrpAmt * 0.8);
+          const payable = isAgentMode ? agAmt : mrpAmt;
+          if (!mrpAmt) { if (st) st.textContent = "Please select a service first."; return; }
           let ledger = readJson("arrai_wallet_ledger_v1", { balanceMinor: 0, entries: [] });
           if ((ledger.balanceMinor || 0) < payable * 100) {
             if (st) st.textContent = `Insufficient balance (₹${((ledger.balanceMinor || 0) / 100).toFixed(2)}). Please add funds in Wallet first.`;
             return;
           }
-          ledger.balanceMinor -= payable * 100;
           const srvId = `SRV-${Math.floor(100000 + Math.random() * 900000)}`;
           const ag = readJson(AGENT_KEY, null);
           const svcName = document.getElementById("selectedService")?.value || "E-Seva Service";
+          const commission = ag?.id && ag.id !== "OWNER-ARRAI" ? Math.max(0, mrpAmt - agAmt) : 0;
+
+          ledger.balanceMinor -= mrpAmt * 100;
           ledger.entries ||= [];
-          ledger.entries.unshift({ id: srvId, type: "debit", amountMinor: payable * 100, note: `E-Seva: ${svcName}`, ts: new Date().toISOString() });
+          ledger.entries.unshift({ id: srvId, type: "debit", amountMinor: mrpAmt * 100, note: `Service Fee: ${svcName}`, ts: new Date().toISOString() });
+          if (commission > 0) {
+            ledger.balanceMinor += commission * 100;
+            ledger.entries.unshift({ id: `${srvId}-COM`, type: "credit", amountMinor: commission * 100, note: `Auto B2B Commission: ${svcName} (${srvId})`, ts: new Date().toISOString() });
+          }
           writeJson("arrai_wallet_ledger_v1", ledger);
           const orders = readJson(ORDERS_KEY, []);
-          orders.unshift({ id: srvId, service: svcName, amount: payable, agentId: ag?.id || "DIRECT", status: "Submitted · Pending Partner Assignment", ts: new Date().toISOString() });
+          orders.unshift({ id: srvId, service: svcName, amount: mrpAmt, commission, agentId: ag?.id || "OWNER-ARRAI", shopName: ag?.shopName || "Official Service Desk", address: ag?.address || "", city: ag?.city || "", mobile: ag?.mobile || "", status: "Submitted · Assigned to Fulfillment Partner", ts: new Date().toISOString() });
           writeJson(ORDERS_KEY, orders);
           const utr = document.getElementById("utrNumber");
           if (utr) utr.value = srvId;
-          if (st) st.textContent = `✓ Paid ₹${payable} from ARRAI Wallet! Tracking ID: ${srvId}`;
+          if (st) st.textContent = commission > 0
+            ? `✓ Order ${srvId} Confirmed! Customer MRP ₹${mrpAmt} · Auto Commission ₹${commission} credited to Wallet!`
+            : `✓ Order ${srvId} Confirmed! Paid ₹${mrpAmt} from Wallet.`;
           document.getElementById("esewaWalletBal").textContent = `₹${(ledger.balanceMinor / 100).toFixed(2)}`;
           updateB2bMargins();
+        });
+
+        // Co-Branded Customer PDF Receipt (Shopkeeper BIG at top, arrai.in tiny in corner, ZERO commission/govt fee shown!)
+        window.printCoBrandedReceipt = (orderOverride) => {
+          const ag = readJson(AGENT_KEY, null);
+          const orders = readJson(ORDERS_KEY, []);
+          const ord = orderOverride || orders[0] || {
+            id: `SRV-${Math.floor(100000 + Math.random() * 900000)}`,
+            service: document.getElementById("selectedService")?.value || "Citizen / Business Service",
+            amount: Number((document.getElementById("b2bMrpVal")?.textContent || "0").replace(/[^0-9]/g, "")) || 0,
+            ts: new Date().toISOString(),
+            status: "Pending Confirmation",
+          };
+          const isShop = ag?.id && ag.id !== "OWNER-ARRAI";
+          const headTitle = isShop ? (ag.shopName || "Digital Seva Kendra") : "Digital Seva Desk";
+          const headSub = isShop ? `${ag.address || ""}${ag.address && ag.city ? ", " : ""}${ag.city || ""}` : "All-India Citizen & Business Documentation";
+          const headPhone = isShop ? `Mob: ${ag.mobile || "—"} · Kendra ID: ${ag.id}` : `Ref ID: OWNER-ARRAI`;
+          const custName = (document.getElementById("applicantName")?.value || document.getElementById("fullName")?.value || "Customer").trim();
+          const dt = new Date(ord.ts || Date.now()).toLocaleString("en-IN");
+          const w = window.open("", "_blank", "width=760,height=620");
+          if (!w) { alert("Allow popups to open printable PDF receipt."); return; }
+          w.document.write(`<!doctype html><html><head><title>Receipt ${ord.id}</title><style>
+            body{font-family:Arial,sans-serif;padding:28px;color:#0f172a;max-width:680px;margin:auto;}
+            .box{border:2px solid #0f172a;border-radius:12px;padding:22px;position:relative;}
+            .hdr{border-bottom:2px dashed #cbd5e1;padding-bottom:14px;margin-bottom:16px;}
+            .hdr h1{margin:0;font-size:22px;color:#0f172a;}
+            .hdr p{margin:4px 0 0;font-size:13px;color:#475569;}
+            table{width:100%;border-collapse:collapse;margin:14px 0;}
+            td{padding:9px 8px;border-bottom:1px solid #e2e8f0;font-size:14px;}
+            .total td{font-weight:bold;font-size:16px;background:#f1f5f9;border-top:2px solid #0f172a;}
+            .corner{position:absolute;right:14px;bottom:10px;font-size:9px;color:#94a3b8;}
+            .btn{margin-top:16px;padding:9px 18px;background:#0f172a;color:#fff;border:none;border-radius:6px;cursor:pointer;}
+            @media print{.btn{display:none;}}
+          </style></head><body><div class="box">
+            <div class="hdr"><h1>${headTitle}</h1><p>${headSub}</p><p><strong>${headPhone}</strong></p></div>
+            <table>
+              <tr><td>Receipt / Tracking ID</td><td align="right"><strong>${ord.id}</strong></td></tr>
+              <tr><td>Date &amp; Time</td><td align="right">${dt}</td></tr>
+              <tr><td>Customer Name</td><td align="right">${custName}</td></tr>
+              <tr><td>Service Applied</td><td align="right"><strong>${ord.service}</strong></td></tr>
+              <tr><td>Status</td><td align="right">${ord.status}</td></tr>
+              <tr class="total"><td>Total Service Fee Payable</td><td align="right">₹${ord.amount}</td></tr>
+            </table>
+            <p style="font-size:11px;color:#64748b;margin-top:16px;">This is a computer-generated service acknowledgment receipt. Track your application anytime using your Tracking ID.</p>
+            <div class="corner">arrai.in</div>
+          </div><button class="btn" onclick="window.print()">🖨️ Print / Save PDF</button></body></html>`);
+          w.document.close();
+        };
+
+        document.getElementById("b2bPrintPdfBtn")?.addEventListener("click", () => window.printCoBrandedReceipt());
+        document.getElementById("b2bOwnerDirectBtn")?.addEventListener("click", () => {
+          const rec = { id: "OWNER-ARRAI", shopName: "Owner Direct Desk", ownerName: "Owner", address: "", city: "India", mobile: "", activatedAt: new Date().toISOString() };
+          writeJson(AGENT_KEY, rec);
+          isAgentMode = false;
+          renderAgentUi();
+          alert("👑 Switched to Owner Direct ID (OWNER-ARRAI).");
         });
 
         document.getElementById("b2bTrackBtn")?.addEventListener("click", () => {
