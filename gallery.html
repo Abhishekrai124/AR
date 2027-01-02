@@ -71,11 +71,15 @@
             body[data-gal-blur] .masonry-pin.unblurred-peek video { filter: blur(0px); }
           </style>
           <div id="pinterestDiscoveryBar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;">
-            <input id="gallerySearchInput" type="search" placeholder="Search ANYTHING: songs, 1hr+ videos, live streams, anime, HD pics, uploads…" style="flex:1;min-width:200px;padding:8px 12px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:#091120;color:#fff;font-size:0.84rem;outline:none;" />
-            <button type="button" class="button primary" id="gallerySearchBtn" style="padding:8px 14px;font-size:0.8rem;">🔍 Search All</button>
-            <button type="button" class="gallery-filter-btn" id="loadAnimePinsBtn">🎴 Anime Pins +</button>
-            <button type="button" class="gallery-filter-btn" id="loadHdWallsBtn">🌌 HD Wallpapers +</button>
-            <button type="button" class="gallery-filter-btn" id="loadVideoLoopsBtn">🎬 Videos &amp; Loops +</button>
+            <input id="gallerySearchInput" type="search" placeholder="Search images, videos, audio, or places…" style="flex:1;min-width:200px;padding:8px 12px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:#091120;color:#fff;font-size:0.84rem;outline:none;" />
+            <button type="button" class="button primary" id="gallerySearchBtn" style="padding:8px 14px;font-size:0.8rem;">🔍 Search</button>
+          </div>
+          <div id="gallerySearchModeTabs" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;">
+            <button type="button" class="gallery-filter-btn active" data-gmode="all">🌐 All</button>
+            <button type="button" class="gallery-filter-btn" data-gmode="images">🖼️ Images</button>
+            <button type="button" class="gallery-filter-btn" data-gmode="videos">🎬 Videos</button>
+            <button type="button" class="gallery-filter-btn" data-gmode="audio">🎵 Audio</button>
+            <button type="button" class="gallery-filter-btn" data-gmode="maps">🗺️ Maps &amp; Places</button>
           </div>
           <div id="gallerySearchHistory" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;"></div>
 
@@ -674,7 +678,7 @@
       </section>
 
       <div id="galleryLoadMoreWrap" style="display:flex;justify-content:center;padding:24px 0;">
-        <button type="button" id="galleryLoadMoreBtn" class="button primary" style="padding:10px 22px;">➕ Load More Related Results (Infinite)</button>
+        <button type="button" id="galleryLoadMoreBtn" class="button primary" style="padding:10px 22px;">Load More Results</button>
       </div>
     </main>
 
@@ -1393,7 +1397,13 @@
           const safeSrc = String(src).replace(/"/g, "&quot;");
           let mediaEl = `<img src="${safeSrc}" alt="${safeTitle}" loading="lazy" />`;
           if (media === "yt") {
-            mediaEl = `<iframe src="${safeSrc}" title="${safeTitle}" loading="lazy" allowfullscreen allow="autoplay; encrypted-media" style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px;display:block;background:#000;"></iframe>`;
+            mediaEl = `<div class="lazy-yt-box" data-embed="${safeSrc}" style="padding:16px;border-radius:12px;background:linear-gradient(145deg,#0f172a,#1e1b4b);border:1px solid rgba(103,232,249,0.28);display:grid;gap:8px;text-align:center;">
+              <div style="font-size:1.6rem;">🎬</div>
+              <strong style="font-size:0.86rem;color:#f8fafc;">${safeTitle}</strong>
+              <button type="button" class="button primary lazy-yt-play" style="padding:6px 12px;font-size:0.76rem;justify-self:center;">▶ Load &amp; Watch Video</button>
+            </div>`;
+          } else if (media === "map") {
+            mediaEl = `<iframe src="${safeSrc}" title="${safeTitle}" loading="lazy" style="width:100%;height:220px;border:0;border-radius:12px;display:block;background:#0f172a;"></iframe>`;
           } else if (media === "video") {
             mediaEl = `<video src="${safeSrc}" controls playsinline preload="metadata" style="width:100%;border-radius:12px;display:block;max-height:320px;background:#000;"></video>`;
           } else if (media === "audio" || media === "live") {
@@ -1550,8 +1560,26 @@
         let gallerySearchPage = 0;
         let galleryActiveQuery = "";
         let galleryLoadingMore = false;
-        const RELATED_SUFFIXES = ["", "wallpaper", "art", "video", "music", "aesthetic", "photography", "4k"];
-        const DISCOVERY_POOL = ["tokyo night neon", "india heritage", "space nebula", "anime aesthetic", "luxury cars", "mountain sunrise", "cyberpunk city", "ocean sunset"];
+        let gallerySearchMode = "all";
+        const DISCOVERY_POOL = ["nature", "tokyo night", "space", "anime", "cars", "mountains", "ocean"];
+
+        document.querySelectorAll("#gallerySearchModeTabs [data-gmode]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            document.querySelectorAll("#gallerySearchModeTabs [data-gmode]").forEach((b) => b.classList.toggle("active", b === btn));
+            gallerySearchMode = btn.dataset.gmode || "all";
+            if ((document.querySelector("#gallerySearchInput")?.value || "").trim()) {
+              runGalleryOnlineSearch(false);
+            }
+          });
+        });
+
+        document.addEventListener("click", (e) => {
+          const ytBtn = e.target.closest(".lazy-yt-play");
+          if (!ytBtn) return;
+          const box = ytBtn.closest(".lazy-yt-box");
+          if (!box?.dataset.embed) return;
+          box.outerHTML = `<iframe src="${box.dataset.embed}" allowfullscreen allow="autoplay; encrypted-media" style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px;display:block;background:#000;"></iframe>`;
+        });
 
         const runGalleryOnlineSearch = async (append = false) => {
           const rawQ = (document.querySelector("#gallerySearchInput")?.value || "").trim();
@@ -1570,7 +1598,7 @@
             return;
           }
           if (!matureUnlocked && isMatureTerm(q)) {
-            window.cuteNotice?.("Safe Mode is ON — turn Safe Mode OFF at top to search 18+ terms.", "error");
+            window.cuteNotice?.("Safe Mode is ON — turn Safe Mode OFF to search 18+ terms.", "error");
             return;
           }
           if (!append) {
@@ -1578,7 +1606,7 @@
             galleryActiveQuery = q;
             try {
               let hist = JSON.parse(localStorage.getItem(GAL_HIST_KEY) || "[]");
-              hist = [q, ...hist.filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 10);
+              hist = [q, ...hist.filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 8);
               localStorage.setItem(GAL_HIST_KEY, JSON.stringify(hist));
               renderGalleryHist();
             } catch {}
@@ -1593,183 +1621,112 @@
             });
           }
 
-          const relTerm = `${q} ${RELATED_SUFFIXES[gallerySearchPage % RELATED_SUFFIXES.length]}`.trim();
           const pageNum = gallerySearchPage + 1;
-          const off = gallerySearchPage * 14;
-          if (!append) window.cuteNotice?.(`Searching "${q}" worldwide across pics, videos, songs & live streams… 🔍`);
+          const off = gallerySearchPage * 8;
+          if (!append) window.cuteNotice?.(`Searching ${gallerySearchMode.toUpperCase()} for "${q}"…`);
+
+          const fetchT = (url, opts = {}, ms = 4000) => {
+            const ctrl = new AbortController();
+            const id = setTimeout(() => ctrl.abort(), ms);
+            return fetch(url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(id));
+          };
+
           try {
-            const fetchT = (url, opts = {}, ms = 4500) => {
-              const ctrl = new AbortController();
-              const id = setTimeout(() => ctrl.abort(), ms);
-              return fetch(url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(id));
-            };
-            const pipedMirrors = [
-              "https://api.piped.private.coffee",
-              "https://pipedapi.adminforge.de",
-            ];
-            const fetchPipedAny = async (queryStr) => {
-              for (const base of pipedMirrors) {
-                try {
-                  const r = await fetchT(`${base}/search?q=${encodeURIComponent(queryStr)}&filter=videos`, {}, 3500);
-                  if (r.ok) {
-                    const d = await r.json();
-                    if (Array.isArray(d?.items) && d.items.length) return d;
-                  }
-                } catch {}
-              }
-              return { items: [] };
-            };
-
-            const tasks = [
-              fetchT(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(relTerm)}&gsrnamespace=6&gsrlimit=14&gsroffset=${off}&prop=imageinfo&iiprop=url|mime&iiurlwidth=900&format=json&origin=*`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
-              fetchT(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}+AND+mediatype:(movies)&fl[]=identifier,title,description&rows=6&page=${pageNum}&output=json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
-              fetchT(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&limit=6&offset=${gallerySearchPage * 6}&app_name=ARRAI`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
-              fetchT(`https://de1.api.radio-browser.info/json/stations/byname/${encodeURIComponent(q)}?limit=5&offset=${gallerySearchPage * 5}&hidebroken=true`).then((r) => (r.ok ? r.json() : [])).catch(() => ([])),
-              fetchT(`/api/music?q=${encodeURIComponent(q)}&p=${pageNum}&n=6`).then((r) => (r.ok ? r.json() : { tracks: [] })).catch(() => ({ tracks: [] })),
-              fetchT(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(relTerm)}&page_size=12&page=${pageNum}`).then((r) => (r.ok ? r.json() : { results: [] })).catch(() => ({ results: [] })),
-              fetchPipedAny(q),
-              fetchT(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=8&page=${pageNum}${matureUnlocked ? "" : "&sfw=true"}`).then((r) => (r.ok ? r.json() : { data: [] })).catch(() => ({ data: [] })),
-              fetchT(`https://api.dailymotion.com/videos?search=${encodeURIComponent(q)}&limit=8&page=${pageNum}&family_filter=${matureUnlocked ? 0 : 1}&fields=id,title,duration,embed_url`).then((r) => (r.ok ? r.json() : { list: [] })).catch(() => ({ list: [] })),
-            ];
-            if (matureUnlocked && isMatureTerm(q)) {
-              tasks.push(fetch("https://api.waifu.pics/many/nsfw/waifu", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ exclude: [] }) }).then((r) => (r.ok ? r.json() : { files: [] })).catch(() => ({ files: [] })));
-              tasks.push(fetch("https://api.waifu.im/search?is_nsfw=true&many=true").then((r) => (r.ok ? r.json() : { images: [] })).catch(() => ({ images: [] })));
-            }
-            const [wikiRes, iaRes, audRes, radioRes, saavnRes, ovRes, pipedRes, jikanRes, dmRes, nsfwRes, waifuImRes] = await Promise.allSettled(tasks);
-
             let added = 0;
 
-            if (dmRes?.status === "fulfilled" && Array.isArray(dmRes.value?.list)) {
-              dmRes.value.list.forEach((dv) => {
-                if (!dv?.embed_url) return;
-                const title = String(dv.title || q).slice(0, 60);
-                if (!matureUnlocked && isMatureTerm(title)) return;
-                const dur = dv.duration ? ` · ${Math.floor(dv.duration / 60)}:${String(dv.duration % 60).padStart(2, "0")}` : "";
-                appendExternalPin({ src: dv.embed_url, title, category: "live-wallpaper", media: "yt", badgeText: `📺 Video${dur}` });
-                added++;
-              });
-            }
-
-            if (pipedRes?.status === "fulfilled" && Array.isArray(pipedRes.value?.items)) {
-              pipedRes.value.items.slice(0, 8).forEach((v) => {
-                const m = String(v.url || "").match(/v=([A-Za-z0-9_-]{6,})/);
-                if (!m) return;
-                const title = String(v.title || q).slice(0, 58);
-                if (!matureUnlocked && isMatureTerm(title)) return;
-                appendExternalPin({ src: `https://www.youtube.com/embed/${m[1]}`, title, category: "live-wallpaper", media: "yt", badgeText: `▶ YouTube · ${v.uploaderName || "Video"}` });
-                added++;
-              });
-            }
-
-            if (jikanRes?.status === "fulfilled" && Array.isArray(jikanRes.value?.data)) {
-              jikanRes.value.data.forEach((an) => {
-                const title = an.title || q;
-                const rating = String(an.rating || "");
-                if (!matureUnlocked && (/rx|hentai/i.test(rating) || isMatureTerm(title))) return;
-                if (an.trailer?.embed_url) {
-                  appendExternalPin({ src: an.trailer.embed_url, title: `${title} (Anime Trailer)`, category: "anime", media: "yt", badgeText: "🎴 Anime Video" });
-                  added++;
-                }
-                const imgUrl = an.images?.jpg?.large_image_url || an.images?.jpg?.image_url;
-                if (imgUrl) {
-                  appendExternalPin({ src: imgUrl, title, category: /rx|hentai/i.test(rating) ? "mature-18" : "anime", media: "image", badgeText: "🎴 Anime" });
-                  added++;
-                }
-              });
-            }
-
-            if (nsfwRes?.status === "fulfilled" && Array.isArray(nsfwRes.value?.files)) {
-              nsfwRes.value.files.slice(0, 10).forEach((u, idx) => {
-                appendExternalPin({ src: u, title: `${q} · 18+ #${idx + 1}`, category: "mature-18", media: "image", badgeText: "🔞 18+" });
-                added++;
-              });
-            }
-            if (waifuImRes?.status === "fulfilled" && Array.isArray(waifuImRes.value?.images)) {
-              waifuImRes.value.images.slice(0, 8).forEach((im, idx) => {
-                if (!im?.url) return;
-                appendExternalPin({ src: im.url, title: `${q} · 18+ Art #${idx + 1}`, category: "mature-18", media: "image", badgeText: "🔞 18+ Art" });
-                added++;
-              });
-            }
-
-            if (ovRes?.status === "fulfilled" && Array.isArray(ovRes.value?.results)) {
-              ovRes.value.results.forEach((im) => {
-                const src = im.url || im.thumbnail;
-                const title = String(im.title || q).slice(0, 50);
-                if (!src || (!matureUnlocked && isMatureTerm(title))) return;
-                appendExternalPin({ src, title, category: "nature", media: "image", badgeText: "🌍 Global Pic" });
-                added++;
-              });
-            }
-
-            if (radioRes.status === "fulfilled" && Array.isArray(radioRes.value)) {
-              radioRes.value.forEach((st) => {
-                const stream = st.url_resolved || st.url;
-                const title = st.name || `${q} Live`;
-                if (!stream || (!matureUnlocked && isMatureTerm(`${title} ${st.tags || ""}`))) return;
-                appendExternalPin({ src: stream, title, category: "live-wallpaper", media: "live", badgeText: `🔴 LIVE · ${st.country || "FM"}` });
-                added++;
-              });
-            }
-
-            const songs = [
-              ...(saavnRes.status === "fulfilled" && Array.isArray(saavnRes.value?.tracks) ? saavnRes.value.tracks : []),
-              ...(audRes.status === "fulfilled" && Array.isArray(audRes.value?.data)
-                ? audRes.value.data.filter((t) => t.id && (t.duration || 0) >= 50).map((t) => ({
-                    title: `${t.title || "Track"} — ${t.user?.name || "Artist"}`,
-                    media_url: `https://discoveryprovider.audius.co/v1/tracks/${encodeURIComponent(t.id)}/stream?app_name=ARRAI`,
-                    duration: t.duration || 0,
-                  }))
-                : []),
-            ];
-            songs.slice(0, 6).forEach((s) => {
-              const title = s.artist ? `${s.title} — ${s.artist}` : s.title;
-              if (!s.media_url || (!matureUnlocked && isMatureTerm(title))) return;
-              appendExternalPin({ src: s.media_url, title, category: "ringtone", media: "audio", badgeText: s.duration ? `🎵 ${Math.floor(s.duration / 60)}:${String(s.duration % 60).padStart(2, "0")}` : "🎵 Full Audio" });
-              added++;
-            });
-
-            if (iaRes.status === "fulfilled") {
-              const docs = iaRes.value?.response?.docs || [];
-              const metaList = await Promise.allSettled(
-                docs.slice(0, 5).map((d) => fetch(`https://archive.org/metadata/${encodeURIComponent(d.identifier)}`).then((r) => (r.ok ? r.json() : null)))
-              );
-              metaList.forEach((mRes, idx) => {
-                if (mRes.status !== "fulfilled" || !mRes.value?.files) return;
-                const doc = docs[idx];
-                const title = String(doc?.title || q).slice(0, 60);
-                if (!matureUnlocked && isMatureTerm(`${title} ${doc?.description || ""}`)) return;
-                const mp4 = mRes.value.files.find((f) => /\.mp4$/i.test(f.name || "") && Number(f.size || 0) > 100000);
-                if (!mp4) return;
-                const vidUrl = `https://archive.org/download/${encodeURIComponent(doc.identifier)}/${encodeURIComponent(mp4.name)}`;
-                appendExternalPin({ src: vidUrl, title, category: "live-wallpaper", media: "video", badgeText: "🎬 Full Video" });
-                added++;
-              });
-            }
-
-            if (wikiRes.status === "fulfilled") {
-              const pages = Object.values(wikiRes.value?.query?.pages || {});
-              pages.forEach((pg) => {
-                const info = pg?.imageinfo?.[0];
-                if (!info?.url && !info?.thumburl) return;
-                const mime = String(info.mime || "");
-                if (!mime.startsWith("image/") && !mime.startsWith("video/")) return;
-                const isVid = mime.startsWith("video/");
-                const title = (pg.title || q).replace(/^File:/i, "").replace(/\.[a-z0-9]+$/i, "").slice(0, 48);
-                if (!matureUnlocked && isMatureTerm(title)) return;
+            if (gallerySearchMode === "maps") {
+              const geo = await fetchT(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=4`).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+              (geo || []).forEach((pl) => {
+                const lat = Number(pl.lat);
+                const lon = Number(pl.lon);
+                const bbox = `${lon - 0.05},${lat - 0.05},${lon + 0.05},${lat + 0.05}`;
                 appendExternalPin({
-                  src: isVid ? info.url : (info.thumburl || info.url),
-                  title,
-                  category: isVid ? "live-wallpaper" : "nature",
-                  media: isVid ? "video" : "image",
+                  src: `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lon}`,
+                  title: String(pl.display_name || q).slice(0, 60),
+                  category: "nature",
+                  media: "map",
+                  badgeText: "🗺️ Map",
                 });
                 added++;
               });
+              window.cuteNotice?.(added ? `Found ${added} places on map` : "No map location matched.", "success");
+              return;
             }
 
-            if (!append) window.cuteNotice?.(added ? `Found ${added} related results for "${q}" ✨` : `Filtered pins for "${q}"`, "success");
+            const tasks = {};
+            if (gallerySearchMode === "all" || gallerySearchMode === "images") {
+              tasks.wiki = fetchT(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrnamespace=6&gsrlimit=8&gsroffset=${off}&prop=imageinfo&iiprop=url|mime&iiurlwidth=800&format=json&origin=*`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+              tasks.ov = fetchT(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=6&page=${pageNum}`).then((r) => (r.ok ? r.json() : { results: [] })).catch(() => ({ results: [] }));
+            }
+            if (gallerySearchMode === "all" || gallerySearchMode === "videos") {
+              tasks.dm = fetchT(`https://api.dailymotion.com/videos?search=${encodeURIComponent(q)}&limit=6&page=${pageNum}&family_filter=${matureUnlocked ? 0 : 1}&fields=id,title,duration,embed_url`).then((r) => (r.ok ? r.json() : { list: [] })).catch(() => ({ list: [] }));
+              tasks.jikan = fetchT(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=4&page=${pageNum}${matureUnlocked ? "" : "&sfw=true"}`).then((r) => (r.ok ? r.json() : { data: [] })).catch(() => ({ data: [] }));
+            }
+            if (gallerySearchMode === "all" || gallerySearchMode === "audio") {
+              tasks.saavn = fetchT(`/api/music?q=${encodeURIComponent(q)}&p=${pageNum}&n=5`).then((r) => (r.ok ? r.json() : { tracks: [] })).catch(() => ({ tracks: [] }));
+              tasks.aud = fetchT(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&limit=5&offset=${gallerySearchPage * 5}&app_name=ARRAI`).then((r) => (r.ok ? r.json() : { data: [] })).catch(() => ({ data: [] }));
+            }
+
+            const keys = Object.keys(tasks);
+            const resArr = await Promise.all(Object.values(tasks));
+            const resMap = Object.fromEntries(keys.map((k, i) => [k, resArr[i]]));
+
+            (resMap.dm?.list || []).forEach((dv) => {
+              if (!dv?.embed_url) return;
+              const title = String(dv.title || q).slice(0, 56);
+              if (!matureUnlocked && isMatureTerm(title)) return;
+              const dur = dv.duration ? ` · ${Math.floor(dv.duration / 60)}:${String(dv.duration % 60).padStart(2, "0")}` : "";
+              appendExternalPin({ src: dv.embed_url, title, category: "live-wallpaper", media: "yt", badgeText: `🎬 Video${dur}` });
+              added++;
+            });
+
+            (resMap.jikan?.data || []).forEach((an) => {
+              const title = an.title || q;
+              const rating = String(an.rating || "");
+              if (!matureUnlocked && (/rx|hentai/i.test(rating) || isMatureTerm(title))) return;
+              if (gallerySearchMode === "videos" && an.trailer?.embed_url) {
+                appendExternalPin({ src: an.trailer.embed_url, title: `${title} Trailer`, category: "anime", media: "yt", badgeText: "🎬 Anime" });
+                added++;
+              } else if (an.images?.jpg?.image_url) {
+                appendExternalPin({ src: an.images.jpg.image_url, title, category: "anime", media: "image", badgeText: "🎴 Anime" });
+                added++;
+              }
+            });
+
+            [...(resMap.saavn?.tracks || []), ...(resMap.aud?.data || []).filter((t) => t.id && (t.duration || 0) >= 50).map((t) => ({
+              title: `${t.title || "Track"} — ${t.user?.name || "Artist"}`,
+              media_url: `https://discoveryprovider.audius.co/v1/tracks/${encodeURIComponent(t.id)}/stream?app_name=ARRAI`,
+              duration: t.duration || 0,
+            }))].slice(0, 6).forEach((s) => {
+              const title = s.artist ? `${s.title} — ${s.artist}` : s.title;
+              if (!s.media_url || (!matureUnlocked && isMatureTerm(title))) return;
+              appendExternalPin({ src: s.media_url, title, category: "ringtone", media: "audio", badgeText: s.duration ? `🎵 ${Math.floor(s.duration / 60)}:${String(s.duration % 60).padStart(2, "0")}` : "🎵 Audio" });
+              added++;
+            });
+
+            (resMap.ov?.results || []).forEach((im) => {
+              const src = im.url || im.thumbnail;
+              const title = String(im.title || q).slice(0, 48);
+              if (!src || (!matureUnlocked && isMatureTerm(title))) return;
+              appendExternalPin({ src, title, category: "nature", media: "image", badgeText: "🖼️ Image" });
+              added++;
+            });
+
+            Object.values(resMap.wiki?.query?.pages || {}).forEach((pg) => {
+              const info = pg?.imageinfo?.[0];
+              if (!info?.url && !info?.thumburl) return;
+              const mime = String(info.mime || "");
+              if (!mime.startsWith("image/") && !mime.startsWith("video/")) return;
+              const isVid = mime.startsWith("video/");
+              const title = (pg.title || q).replace(/^File:/i, "").replace(/\.[a-z0-9]+$/i, "").slice(0, 48);
+              if (!matureUnlocked && isMatureTerm(title)) return;
+              appendExternalPin({ src: isVid ? info.url : (info.thumburl || info.url), title, category: isVid ? "live-wallpaper" : "nature", media: isVid ? "video" : "image" });
+              added++;
+            });
+
+            if (!append) window.cuteNotice?.(added ? `Loaded ${added} results for "${q}"` : `No new results for "${q}"`, "success");
           } catch {
-            if (!append) window.cuteNotice?.("Online search unavailable right now.", "error");
+            if (!append) window.cuteNotice?.("Search unavailable right now.", "error");
           }
         };
 
@@ -1777,22 +1734,16 @@
           if (galleryLoadingMore) return;
           galleryLoadingMore = true;
           const btn = document.querySelector("#galleryLoadMoreBtn");
-          if (btn) btn.textContent = "Loading more related media… ⏳";
+          if (btn) btn.textContent = "Loading more…";
           gallerySearchPage += 1;
           try {
             await runGalleryOnlineSearch(true);
           } finally {
             galleryLoadingMore = false;
-            if (btn) btn.textContent = "➕ Load More Related Results (Infinite)";
+            if (btn) btn.textContent = "Load More Results";
           }
         };
         document.querySelector("#galleryLoadMoreBtn")?.addEventListener("click", loadMoreGallery);
-        const galMoreWrap = document.querySelector("#galleryLoadMoreWrap");
-        if (galMoreWrap && "IntersectionObserver" in window) {
-          new IntersectionObserver((entries) => {
-            if (entries[0]?.isIntersecting && !galleryLoadingMore) loadMoreGallery();
-          }, { rootMargin: "240px" }).observe(galMoreWrap);
-        }
 
         document.querySelector("#gallerySearchBtn")?.addEventListener("click", () => runGalleryOnlineSearch(false));
         document.querySelector("#gallerySearchInput")?.addEventListener("keydown", (e) => {
