@@ -117,6 +117,11 @@
           <input id="onlineBookSearchInput" class="social-input" type="search" placeholder="Search any book, author, topic (e.g. Sherlock Holmes, Gita, Sci-Fi, Hindi, 1984)…" style="flex:1;min-width:220px;margin:0;" />
           <button type="button" class="button primary" id="onlineBookSearchBtn">🔍 Search Global Books</button>
         </div>
+        <div id="bookAccessTabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+          <button type="button" class="button primary active" data-baccess="free" style="padding:7px 14px;font-size:0.8rem;">🆓 Free (Read Here)</button>
+          <button type="button" class="button" data-baccess="external" style="padding:7px 14px;font-size:0.8rem;">🌐 Paid / External</button>
+          <button type="button" class="button" data-baccess="premier" style="padding:7px 14px;font-size:0.8rem;border-color:rgba(251,191,36,0.55);color:#fde68a;">👑 Premier</button>
+        </div>
         <div id="onlineBookTopics" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
           <button type="button" class="wallet-chip active" data-book-q="classic adventure fiction">📚 Classics</button>
           <button type="button" class="wallet-chip" data-book-q="short stories anthology">📝 Short Stories</button>
@@ -475,15 +480,102 @@
           { title: "Dracula", author: "Bram Stoker", cover: "assets/wall-cyber-bedroom.jpg", textUrl: "", webUrl: "https://www.gutenberg.org/ebooks/345", summary: "The quintessential gothic vampire masterpiece.", source: "ARRAI Classics" },
           { title: "The Lantern Bearer of Kyoto", author: "ARRAI Originals", cover: "assets/wall-tokyo-dusk.jpg", textUrl: "", webUrl: "/stories", summary: "Every autumn festival, one crimson lantern floats upstream.", source: "ARRAI Stories" },
         ];
+        const PREMIER_EDITIONS = [
+          { title: "Complete Detective Archives (Premier)", author: "ARRAI Premier Vault", cover: "assets/anime-dazai.jpg", access: "premier", webUrl: "/payment", summary: "Annotated mysteries, timelines, character dossiers & deduction notes.", source: "👑 ARRAI Premier", body: "# Complete Detective Archives\nPremier Edition\n\n## Case File I · The Gaslit Cipher\nEvery locked door leaves a clue in the dust on the hinge. Study the motive before the mechanism..." },
+          { title: "Epic Indian Mythology Anthology (Premier)", author: "ARRAI Premier Vault", cover: "assets/hero-nature.jpg", access: "premier", webUrl: "/payment", summary: "Curated chapters from timeless epics with modern commentary.", source: "👑 ARRAI Premier", body: "# Epic Indian Mythology Anthology\nPremier Edition\n\n## Chapter 1 · Dharma at Dawn\nBefore the first conch echoed across the plain, silence held every question humanity would ever ask..." },
+          { title: "Dark Fantasy & Anime Lore Vault (Premier)", author: "ARRAI Premier Vault", cover: "assets/wall-tokyo-dusk.jpg", access: "premier", webUrl: "/payment", summary: "Original arcs, worldbuilding maps, and illustrated lore chapters.", source: "👑 ARRAI Premier", body: "# Dark Fantasy & Anime Lore Vault\nPremier Edition\n\n## Arc I · The Counter-Wind Shrine\nAbove the neon roofs of Sector 7, old paper lanterns still remember the names nobody speaks aloud..." },
+          { title: "Midnight Mindset Mastery (Premier)", author: "ARRAI Premier Vault", cover: "assets/wall-cosmic-tree.jpg", access: "premier", webUrl: "/payment", summary: "Deep-focus essays, daily habits, and late-night clarity guides.", source: "👑 ARRAI Premier", body: "# Midnight Mindset Mastery\nPremier Edition\n\n## Principle 1 · Quiet Momentum\nConsistency at 1% a day outlasts every loud weekend sprint..." },
+          { title: "Sci-Fi Odyssey Collection (Premier)", author: "ARRAI Premier Vault", cover: "assets/wall-cyber-bedroom.jpg", access: "premier", webUrl: "/payment", summary: "Expanded space exploration tales & deep-time fiction.", source: "👑 ARRAI Premier", body: "# Sci-Fi Odyssey Collection\nPremier Edition\n\n## Signal 404 from Europa\nBeneath twenty kilometers of ice, a radio signal repeats a melody from Earth..." },
+          { title: "World Poetry & Shayari Edition (Premier)", author: "ARRAI Premier Vault", cover: "assets/wall-coastal-sail.jpg", access: "premier", webUrl: "/payment", summary: "Bilingual Hindi, Urdu & English verse curated for late nights.", source: "👑 ARRAI Premier", body: "# World Poetry & Shayari Edition\nPremier Edition\n\nख़ामोशी भी एक जवाब होती है,\nबस सुनने वाले को वक़्त चाहिए..." },
+        ];
+        const hasPremierAccess = () => {
+          try {
+            if (localStorage.getItem("arrai_premier_active_v1") === "1") return true;
+            if (window.arraiCurrentUser?.community_role === "owner") return true;
+            if (window.arraiCurrentUser?.user_metadata?.premier === true) return true;
+          } catch {}
+          return false;
+        };
+        let activeBookAccess = "free";
         let bookPageNum = 1;
         let lastBookQuery = "classic adventure fiction";
         let loadedBooksCache = [];
+        const renderBookShelf = (q = lastBookQuery) => {
+          if (!shelfEl) return;
+          const isPrem = hasPremierAccess();
+          let list = [];
+          if (activeBookAccess === "premier") {
+            list = PREMIER_EDITIONS.filter((b) => !q || `${b.title} ${b.author} ${b.summary}`.toLowerCase().includes(q.toLowerCase()) || q === "classic adventure fiction");
+            if (!list.length) list = PREMIER_EDITIONS;
+            if (obStatus) obStatus.textContent = isPrem
+              ? `👑 Premier Active — ${list.length} exclusive editions unlocked for 3D Reading!`
+              : `👑 ${list.length} ARRAI Premier editions — activate Premier to read all exclusives right here!`;
+          } else {
+            list = loadedBooksCache.filter((b) => activeBookAccess === "free" ? b.access === "free" : b.access === "external");
+            if (activeBookAccess === "free" && !list.length) list = [...curatedFallbackBooks];
+            if (obStatus) {
+              obStatus.textContent = activeBookAccess === "free"
+                ? `🆓 ${list.length} free books & stories ready to read here for "${q}"!`
+                : `🌐 ${list.length} external / paid catalog titles for "${q}" — opens safely on partner site.`;
+            }
+          }
+          const moreBtn = document.querySelector("#loadMoreBooksBtn");
+          if (moreBtn) moreBtn.style.display = activeBookAccess === "premier" ? "none" : "inline-flex";
+          shelfEl.innerHTML = list.length ? list.map((b, i) => {
+            const isFree = b.access === "free";
+            const isPremItem = b.access === "premier";
+            const badgeColor = isFree ? "#6ee7b7" : isPremItem ? "#fde68a" : "#f9a8d4";
+            const badgeTxt = isFree ? "🆓 FREE · READ HERE" : isPremItem ? "👑 PREMIER EDITION" : "🌐 EXTERNAL / PAID";
+            const actionHtml = isFree || (isPremItem && isPrem)
+              ? `<button type="button" class="button primary ob-read-3d" data-ob-idx="${i}" style="padding:4px 9px;font-size:0.72rem;">📖 Read in 3D</button>`
+              : isPremItem
+                ? `<a class="button primary" href="/payment" style="padding:4px 9px;font-size:0.72rem;background:linear-gradient(135deg,#f59e0b,#d97706);border:none;color:#0f172a;font-weight:800;">👑 Unlock Premier</a>`
+                : `<a class="button" href="${esc(b.webUrl)}" target="_blank" rel="noopener noreferrer" style="padding:4px 9px;font-size:0.72rem;">View / Buy ↗</a>`;
+            return `
+              <article class="online-book-card">
+                <img src="${esc(b.cover || "assets/app-icon.svg")}" alt="${esc(b.title)}" loading="lazy" onerror="this.onerror=null;this.src='assets/app-icon.svg';" />
+                <div style="min-width:0;flex:1;">
+                  <small style="color:${badgeColor};font-size:0.66rem;font-weight:700;">${badgeTxt}</small>
+                  <strong style="display:block;font-size:0.86rem;line-height:1.25;">${esc(b.title)}</strong>
+                  <small style="color:var(--muted);display:block;margin:2px 0 6px;">${esc(b.author)}</small>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    ${actionHtml}
+                    ${isFree ? `<a class="follow-button" href="${esc(b.webUrl)}" target="_blank" rel="noopener noreferrer" style="padding:4px 8px;font-size:0.72rem;">Source ↗</a>` : ""}
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join("") : `<p style="color:var(--muted);grid-column:1/-1;">No titles in this tab yet. Try searching another topic or tap Load More!</p>`;
+
+          shelfEl.querySelectorAll(".ob-read-3d").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const bk = list[Number(btn.dataset.obIdx)];
+              if (!bk) return;
+              btn.textContent = "Loading…";
+              if (document.querySelector("#bookActiveTitle")) document.querySelector("#bookActiveTitle").textContent = bk.title;
+              if (document.querySelector("#bookActiveAuthor")) document.querySelector("#bookActiveAuthor").textContent = `By ${bk.author} · ${bk.summary}`;
+              if (cover3d) cover3d.src = bk.cover || "assets/app-icon.svg";
+
+              let fullText = bk.body || `# ${bk.title}\nBy ${bk.author}\n\n${bk.summary}\n\nSource: ${bk.webUrl}`;
+              if (bk.textUrl) {
+                try {
+                  const txtRes = await fetchWithTimeout(bk.textUrl, 8000);
+                  if (txtRes.ok) fullText = `# ${bk.title}\nBy ${bk.author}\n\n` + (await txtRes.text()).slice(0, 120000);
+                } catch {}
+              }
+              loadNewBook(bk.title, fullText);
+              document.querySelector("#bookSpread")?.scrollIntoView({ behavior: "smooth", block: "center" });
+              btn.textContent = "📖 Read in 3D";
+              window.cuteNotice?.(`Loaded "${bk.title}" into 3D Reader! 📖`, "success");
+            });
+          });
+        };
         const searchGlobalBooks = async (query = "classic adventure fiction", append = false) => {
           const q = String(query || "").trim();
           if (!q || !shelfEl) return;
           lastBookQuery = q;
-          if (!append) { bookPageNum = 1; loadedBooksCache = []; shelfEl.innerHTML = ""; }
-          if (obStatus) obStatus.textContent = append ? `Loading more books & stories for "${q}"…` : `Searching books & stories for "${q}"…`;
+          if (!append) { bookPageNum = 1; loadedBooksCache = []; }
+          if (obStatus && activeBookAccess !== "premier") obStatus.textContent = append ? `Loading more books & stories for "${q}"…` : `Searching free & external titles for "${q}"…`;
           const moreBtn = document.querySelector("#loadMoreBooksBtn");
           if (moreBtn) moreBtn.textContent = "Loading…";
           try {
@@ -492,25 +584,27 @@
               fetchWithTimeout(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=12&page=${bookPageNum}`, 6500).then((r) => (r.ok ? r.json() : { docs: [] })),
             ]);
             const gutBooks = gutRes.status === "fulfilled"
-              ? (gutRes.value.results || []).slice(0, 8).map((b) => ({
+              ? (gutRes.value.results || []).slice(0, 10).map((b) => ({
                   title: b.title || "Untitled",
                   author: (b.authors || []).map((a) => a.name).join(", ") || "Classic Author",
                   cover: b.formats?.["image/jpeg"] || "",
                   textUrl: b.formats?.["text/plain; charset=utf-8"] || b.formats?.["text/plain; charset=us-ascii"] || b.formats?.["text/plain"] || "",
                   webUrl: `https://www.gutenberg.org/ebooks/${b.id}`,
-                  summary: (b.subjects || []).slice(0, 3).join(" · ") || "ARRAI Digital Edition",
-                  source: "ARRAI Library",
+                  summary: (b.subjects || []).slice(0, 3).join(" · ") || "Free Digital Edition",
+                  source: "ARRAI Free Library",
+                  access: "free",
                 }))
               : [];
             const olBooks = olRes.status === "fulfilled"
-              ? (olRes.value.docs || []).slice(0, 8).map((d) => ({
+              ? (olRes.value.docs || []).slice(0, 10).map((d) => ({
                   title: d.title || "Untitled",
                   author: (d.author_name || []).slice(0, 2).join(", ") || "Author",
                   cover: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : "",
                   textUrl: "",
                   webUrl: d.key ? `https://openlibrary.org${d.key}` : "https://openlibrary.org",
-                  summary: `${d.first_publish_year ? `Published ${d.first_publish_year} · ` : ""}${(d.subject || []).slice(0, 2).join(", ") || "ARRAI Archive"}`,
-                  source: "ARRAI Catalog",
+                  summary: `${d.first_publish_year ? `Published ${d.first_publish_year} · ` : ""}${(d.subject || []).slice(0, 2).join(", ") || "External Catalog Edition"}`,
+                  source: "External Edition",
+                  access: "external",
                   olKey: d.key || "",
                 }))
               : [];
@@ -520,69 +614,25 @@
               const seen = new Set(loadedBooksCache.map((x) => `${x.title}|${x.author}`.toLowerCase()));
               loadedBooksCache = [...loadedBooksCache, ...freshBatch.filter((x) => !seen.has(`${x.title}|${x.author}`.toLowerCase()))];
             } else {
-              loadedBooksCache = freshBatch.length ? freshBatch : [...curatedFallbackBooks];
+              loadedBooksCache = freshBatch.length ? freshBatch : curatedFallbackBooks.map((x) => ({ ...x, access: "free" }));
             }
-            const combined = loadedBooksCache;
-            if (!freshBatch.length && !append) {
-              if (obStatus) obStatus.textContent = `Showing curated ARRAI Books & Stories — live catalog was slow for "${q}".`;
-            } else if (obStatus) {
-              obStatus.textContent = `${combined.length} books & stories ready for "${q}" — tap "Read in 3D" or Load More!`;
-            }
-            if (moreBtn) moreBtn.textContent = "＋ Load More Books & Stories";
             bookPageNum++;
-            shelfEl.innerHTML = combined.map((b, i) => `
-              <article class="online-book-card">
-                <img src="${esc(b.cover || "assets/app-icon.svg")}" alt="${esc(b.title)}" loading="lazy" onerror="this.onerror=null;this.src='assets/app-icon.svg';" />
-                <div style="min-width:0;flex:1;">
-                  <small style="color:#67e8f9;font-size:0.68rem;">${esc(b.source)}</small>
-                  <strong style="display:block;font-size:0.86rem;line-height:1.25;">${esc(b.title)}</strong>
-                  <small style="color:var(--muted);display:block;margin:2px 0 6px;">${esc(b.author)}</small>
-                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                    <button type="button" class="button primary ob-read-3d" data-ob-idx="${i}" style="padding:4px 9px;font-size:0.72rem;">📖 Read in 3D</button>
-                    <a class="follow-button" href="${esc(b.webUrl)}" target="_blank" rel="noopener" style="padding:4px 8px;font-size:0.72rem;">🌐 View</a>
-                  </div>
-                </div>
-              </article>
-            `).join("");
-
-            shelfEl.querySelectorAll(".ob-read-3d").forEach((btn) => {
-              btn.addEventListener("click", async () => {
-                const bk = combined[Number(btn.dataset.obIdx)];
-                if (!bk) return;
-                btn.textContent = "Loading…";
-                if (document.querySelector("#bookActiveTitle")) document.querySelector("#bookActiveTitle").textContent = bk.title;
-                if (document.querySelector("#bookActiveAuthor")) document.querySelector("#bookActiveAuthor").textContent = `By ${bk.author} · ${bk.summary}`;
-                if (cover3d) cover3d.src = bk.cover || "assets/app-icon.svg";
-
-                let fullText = `# ${bk.title}\nBy ${bk.author}\n\n${bk.summary}\n\nSource: ${bk.webUrl}`;
-                if (bk.textUrl) {
-                  try {
-                    const txtRes = await fetch(bk.textUrl);
-                    if (txtRes.ok) {
-                      const rawTxt = await txtRes.text();
-                      fullText = `# ${bk.title}\nBy ${bk.author}\n\n` + rawTxt.slice(0, 120000);
-                    }
-                  } catch {}
-                } else if (bk.olKey) {
-                  try {
-                    const wRes = await fetch(`https://openlibrary.org${bk.olKey}.json`);
-                    if (wRes.ok) {
-                      const w = await wRes.json();
-                      const desc = typeof w.description === "string" ? w.description : w.description?.value || "";
-                      if (desc) fullText = `# ${bk.title}\nBy ${bk.author}\n\n# Overview\n${desc}\n\n# Edition Info\n${bk.summary}\n\nRead full edition online: ${bk.webUrl}`;
-                    }
-                  } catch {}
-                }
-                loadNewBook(bk.title, fullText);
-                document.querySelector("#bookSpread")?.scrollIntoView({ behavior: "smooth", block: "center" });
-                btn.textContent = "📖 Read in 3D";
-                window.cuteNotice?.(`Loaded "${bk.title}" into 3D Reader! 📖`, "success");
-              });
-            });
           } catch {
-            if (obStatus) obStatus.textContent = "Could not reach online book catalog right now.";
+            if (!loadedBooksCache.length) loadedBooksCache = curatedFallbackBooks.map((x) => ({ ...x, access: "free" }));
           }
+          if (moreBtn) moreBtn.textContent = "＋ Load More Books & Stories";
+          renderBookShelf(q);
         };
+        document.querySelectorAll("#bookAccessTabs [data-baccess]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            document.querySelectorAll("#bookAccessTabs [data-baccess]").forEach((b) => {
+              b.classList.toggle("primary", b === btn);
+              b.classList.toggle("active", b === btn);
+            });
+            activeBookAccess = btn.dataset.baccess;
+            renderBookShelf(lastBookQuery);
+          });
+        });
 
         document.querySelector("#loadMoreBooksBtn")?.addEventListener("click", () => {
           searchGlobalBooks(lastBookQuery, true);
