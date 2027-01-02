@@ -549,9 +549,10 @@
               <p style="margin:0;color:#94a3b8;font-size:0.82rem;">Every shopkeeper &amp; Suvidha Kendra earns instant margin on Govt + Private services. Customer pays fair MRP, Agent pays wholesale B2B rate, everyone profits.</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <button type="button" id="b2bModeToggleBtn" style="background:rgba(245,158,11,0.18);border:1px solid #f59e0b;color:#fde68a;padding:8px 14px;border-radius:999px;font-weight:800;font-size:0.78rem;cursor:pointer;">👤 Mode: Customer MRP</button>
-              <button type="button" id="b2bOwnerDirectBtn" style="background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#7dd3fc;padding:8px 14px;border-radius:999px;font-weight:800;font-size:0.78rem;cursor:pointer;">✦ by ARRAI Direct</button>
-              <button type="button" id="b2bOpenRegBtn" style="background:linear-gradient(135deg,#10b981,#059669);border:none;color:#042f2e;padding:8px 14px;border-radius:999px;font-weight:800;font-size:0.78rem;cursor:pointer;">🆔 Shopkeeper Agent ID</button>
+              <button type="button" id="b2bModeToggleBtn" hidden style="background:rgba(245,158,11,0.18);border:1px solid #f59e0b;color:#fde68a;padding:8px 14px;border-radius:999px;font-weight:800;font-size:0.78rem;cursor:pointer;">👤 Mode: Customer MRP</button>
+              <button type="button" id="b2bOwnerDirectBtn" hidden style="background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#7dd3fc;padding:8px 14px;border-radius:999px;font-weight:800;font-size:0.78rem;cursor:pointer;">✦ by ARRAI Direct</button>
+              <button type="button" id="b2bOpenRegBtn" style="background:linear-gradient(135deg,#10b981,#059669);border:none;color:#042f2e;padding:8px 14px;border-radius:999px;font-weight:800;font-size:0.78rem;cursor:pointer;">🆔 Apply Agent ID (₹199)</button>
+              <button type="button" id="b2bPrintIdCardBtn" hidden style="background:rgba(56,189,248,0.18);border:1px solid #38bdf8;color:#7dd3fc;padding:8px 14px;border-radius:999px;font-weight:800;font-size:0.78rem;cursor:pointer;">🪪 Agent ID Card</button>
               <button type="button" id="b2bPrintPdfBtn" style="background:rgba(236,72,153,0.18);border:1px solid #f472b6;color:#fbcfe8;padding:8px 14px;border-radius:999px;font-weight:800;font-size:0.78rem;cursor:pointer;">🖨️ Customer PDF Receipt</button>
             </div>
           </div>
@@ -561,23 +562,37 @@
             <button type="button" id="b2bShareClientLinkBtn" style="background:#0284c7;border:none;color:#fff;padding:6px 12px;border-radius:8px;font-weight:700;font-size:0.76rem;cursor:pointer;">🔗 Copy Customer Pay Link</button>
           </div>
 
+          <div id="b2bLoginGateNote" style="padding:10px 14px;border-radius:10px;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.3);font-size:0.82rem;color:#cbd5e1;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <span>Normal customers pay fixed MRP. Shopkeepers: <strong style="color:#fde68a;">Sign in with Google</strong> to apply for a Licensed Agent ID (₹199 one-time) and unlock B2B commission.</span>
+            <a href="/auth?next=esewa" style="background:#38bdf8;color:#082f49;padding:6px 12px;border-radius:8px;text-decoration:none;font-weight:800;font-size:0.78rem;">Sign In ↗</a>
+          </div>
+
           <div id="b2bAgentRegFormWrap" hidden style="padding:14px;border-radius:12px;background:rgba(2,6,23,0.7);border:1px solid rgba(148,163,184,0.22);margin-bottom:12px;">
+            <p style="margin:0 0 10px;font-size:0.82rem;color:#fde68a;font-weight:700;">Licensed Shopkeeper Agent ID Registration · One-Time Fee: ₹199</p>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;">
               <input id="b2bShopName" class="form-input" placeholder="Shop / Kendra Name (e.g. Rai Digital Kendra)" />
               <input id="b2bOwnerName" class="form-input" placeholder="Owner Full Name" />
               <input id="b2bMobile" class="form-input" type="tel" placeholder="10-Digit Mobile / WhatsApp" />
-              <input id="b2bShopAddress" class="form-input" placeholder="Full Shop Address (printed on PDF)" />
+              <input id="b2bShopAddress" class="form-input" placeholder="Full Shop Address (printed on ID & PDF)" />
               <input id="b2bCity" class="form-input" placeholder="City / District & State" />
+              <label style="display:grid;gap:4px;font-size:0.72rem;color:#94a3b8;">ID / Shop Proof (Aadhaar / Shop Photo)
+                <input id="b2bProofFile" type="file" accept="image/*,.pdf" style="font-size:0.74rem;color:#cbd5e1;" />
+              </label>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;">
-              <button type="button" id="b2bSaveAgentBtn" style="background:linear-gradient(135deg,#10b981,#06b6d4);border:none;color:#04121d;padding:9px 16px;border-radius:9px;font-weight:800;font-size:0.82rem;cursor:pointer;">✓ Activate Licensed Agent ID</button>
+              <select id="b2bRegPayMethod" class="form-input" style="width:auto;min-width:190px;padding:8px 10px;font-size:0.8rem;">
+                <option value="wallet">Pay ₹199 via ARRAI Wallet (0% Fee)</option>
+                <option value="upi">Pay ₹199 via UPI QR (kuzu@ptyes)</option>
+              </select>
+              <input id="b2bRegUtr" class="form-input" placeholder="12-digit UPI UTR (only for UPI)" style="width:auto;min-width:195px;padding:8px 10px;font-size:0.8rem;" hidden />
+              <button type="button" id="b2bSaveAgentBtn" style="background:linear-gradient(135deg,#10b981,#06b6d4);border:none;color:#04121d;padding:9px 16px;border-radius:9px;font-weight:800;font-size:0.82rem;cursor:pointer;">✓ Pay ₹199 &amp; Activate Agent ID</button>
               <button type="button" id="b2bCloseRegBtn" style="background:transparent;border:1px solid rgba(148,163,184,0.35);color:#cbd5e1;padding:9px 14px;border-radius:9px;font-size:0.8rem;cursor:pointer;">Close</button>
-              <small style="color:#94a3b8;font-size:0.74rem;">Instant activation · Wholesale B2B rates unlock immediately.</small>
             </div>
+            <small id="b2bRegStatus" style="display:block;color:#94a3b8;font-size:0.74rem;margin-top:6px;">Includes official printable Digital Agent ID Card, co-branded PDF receipts, and automatic wallet commission.</small>
           </div>
 
-          <!-- 3-Tier Live Profit Preview -->
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
+          <!-- 3-Tier Live Profit Preview (ONLY visible to Logged-In Paid Licensed Agents & Owner!) -->
+          <div id="b2bMarginCardsGrid" hidden style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
             <div style="padding:10px 12px;border-radius:10px;background:rgba(2,6,23,0.55);border:1px solid rgba(56,189,248,0.28);">
               <small style="color:#94a3b8;display:block;font-size:0.72rem;">Selected Service MRP (Customer)</small>
               <strong id="b2bMrpVal" style="color:#7dd3fc;font-size:1.15rem;">₹0</strong>
@@ -1253,23 +1268,16 @@
               </div>
             </div>
 
-            <!-- Granular Transparent Price Breakdown Box (Service Fee Capped <= ₹100, High Charges Managed in Product/Application Package) -->
+            <!-- Clean Single Fixed MRP Box (Internal sub-fees hidden from customers) -->
             <div id="feeBreakdownDetailsBox" style="background:rgba(15, 23, 42, 0.7); border:1px solid rgba(245, 158, 11, 0.25); border-radius:10px; padding:14px; margin-bottom:14px; font-size:0.84rem; line-height:1.7;">
-              <div style="display:flex; justify-content:space-between; color:#cbd5e1; margin-bottom:3px;">
-                <span id="feeBreakdownGovtLabel">📦 Service Processing Package:</span>
-                <strong id="feeBreakdownBase" style="color:#fff;">₹0</strong>
+              <div style="display:none;">
+                <span id="feeBreakdownGovtLabel"></span><strong id="feeBreakdownBase">₹0</strong>
+                <span id="feeBreakdownStateLabel"></span><strong id="feeBreakdownState">₹0</strong>
+                <span id="feeBreakdownServiceLabel"></span><strong id="feeBreakdownService">₹0</strong>
               </div>
-              <div style="display:flex; justify-content:space-between; color:#cbd5e1; margin-bottom:3px;">
-                <span id="feeBreakdownStateLabel">🤝 Partner Fulfillment Fee:</span>
-                <strong id="feeBreakdownState" style="color:#38bdf8;">₹0</strong>
-              </div>
-              <div style="display:flex; justify-content:space-between; color:#cbd5e1; margin-bottom:3px;">
-                <span id="feeBreakdownServiceLabel">⚡ Platform Margin &amp; Support Fee:</span>
-                <strong id="feeBreakdownService" style="color:#10b981; font-size:0.92rem;">₹0</strong>
-              </div>
-              <div style="display:flex; justify-content:space-between; padding-top:8px; margin-top:8px; border-top:1px dashed rgba(255,255,255,0.18); font-weight:700;">
-                <span style="color:#fbbf24; font-size:0.95rem;">कुल शुद्ध देय शुल्क (Total Grand Amount):</span>
-                <strong id="feeBreakdownTotal" style="color:var(--eseva-gold); font-size:1.15rem;">₹0</strong>
+              <div style="display:flex; justify-content:space-between; align-items:center; font-weight:700;">
+                <span style="color:#fbbf24; font-size:0.95rem;">Fixed All-Inclusive Service Fee (MRP):</span>
+                <strong id="feeBreakdownTotal" style="color:var(--eseva-gold); font-size:1.25rem;">₹0</strong>
               </div>
             </div>
 
@@ -5058,7 +5066,46 @@
     <script>
       (() => {
         const AGENT_KEY = "arrai_eseva_agent_v1";
+        const LINKED_SHOPS_KEY = "arrai_all_linked_shops_v1";
         const ORDERS_KEY = "arrai_eseva_b2b_orders_v1";
+        let currentAuthUser = null;
+        let isOwnerUser = false;
+        const isPaidLicensedAgent = () => {
+          const ag = readJson(AGENT_KEY, null);
+          return Boolean(currentAuthUser && ag?.id && (ag.paidFee === 199 || isOwnerUser));
+        };
+        const renderPrivateStrip = () => {
+          const stripEl = document.querySelector("#b2bPrivateServicesStrip");
+          if (!stripEl) return;
+          const showB2b = isPaidLicensedAgent() && isAgentMode;
+          stripEl.innerHTML = PRIVATE_SERVICES.map((s) => `
+            <button type="button" data-priv-id="${s.id}" style="background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.35);color:#e2e8f0;padding:6px 11px;border-radius:10px;font-size:0.75rem;cursor:pointer;">
+              <strong>${s.title}</strong> · <span style="color:#fde68a;">₹${s.mrp}</span>${showB2b ? ` <span style="color:#6ee7b7;">(B2B ₹${s.agent})</span>` : ""}
+            </button>
+          `).join("");
+          stripEl.querySelectorAll("[data-priv-id]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const s = PRIVATE_SERVICES.find((x) => x.id === btn.dataset.privId);
+              if (!s) return;
+              const sel = document.getElementById("selectedService");
+              if (sel) {
+                let opt = Array.from(sel.options).find((o) => o.value === s.title);
+                if (!opt) {
+                  opt = document.createElement("option");
+                  opt.value = s.title;
+                  opt.textContent = `${s.title} — ₹${s.mrp}`;
+                  opt.setAttribute("data-price", String(s.mrp));
+                  opt.setAttribute("data-service-id", s.id);
+                  sel.appendChild(opt);
+                }
+                sel.value = s.title;
+                sel.dispatchEvent(new Event("change"));
+              }
+              updateB2bMargins(s.mrp, s.agent);
+              document.getElementById("selectedService")?.scrollIntoView({ behavior: "smooth", block: "center" });
+            });
+          });
+        };
         const PRIVATE_SERVICES = [
           { id: "gst-reg", title: "GST Registration", mrp: 1499, agent: 1199, partner: 899 },
           { id: "udyam-msme", title: "Udyam / MSME Certificate", mrp: 499, agent: 379, partner: 250 },
@@ -5076,41 +5123,10 @@
         const writeJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
         let isAgentMode = false;
 
-        const strip = document.querySelector("#b2bPrivateServicesStrip");
-        if (strip) {
-          strip.innerHTML = PRIVATE_SERVICES.map((s) => `
-            <button type="button" data-priv-id="${s.id}" style="background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.35);color:#e2e8f0;padding:6px 11px;border-radius:10px;font-size:0.75rem;cursor:pointer;">
-              <strong>${s.title}</strong> · <span style="color:#fde68a;">₹${s.mrp}</span> <span style="color:#6ee7b7;">(B2B ₹${s.agent})</span>
-            </button>
-          `).join("");
-          strip.querySelectorAll("[data-priv-id]").forEach((btn) => {
-            btn.addEventListener("click", () => {
-              const s = PRIVATE_SERVICES.find((x) => x.id === btn.dataset.privId);
-              if (!s) return;
-              const sel = document.getElementById("selectedService");
-              if (sel) {
-                let opt = Array.from(sel.options).find((o) => o.value === s.title);
-                if (!opt) {
-                  opt = document.createElement("option");
-                  opt.value = s.title;
-                  opt.textContent = `${s.title} — ₹${isAgentMode ? s.agent : s.mrp}`;
-                  opt.setAttribute("data-price", String(isAgentMode ? s.agent : s.mrp));
-                  opt.setAttribute("data-service-id", s.id);
-                  sel.appendChild(opt);
-                }
-                sel.value = s.title;
-                sel.dispatchEvent(new Event("change"));
-              }
-              updateB2bMargins(s.mrp, s.agent);
-              document.getElementById("selectedService")?.scrollIntoView({ behavior: "smooth", block: "center" });
-            });
-          });
-        }
-
         const updateB2bMargins = (mrpOverride, agentOverride) => {
           let mrp = Number(mrpOverride || 0);
           if (!mrp) {
-            const txt = (document.getElementById("displayTotalFee")?.textContent || "0").replace(/[^0-9]/g, "");
+            const txt = (document.getElementById("feeBreakdownTotal")?.textContent || document.getElementById("displayTotalFee")?.textContent || "0").replace(/[^0-9]/g, "");
             mrp = Number(txt) || 0;
           }
           const agent = Number(agentOverride || Math.max(0, Math.round(mrp * 0.8)));
@@ -5131,23 +5147,48 @@
 
         const renderAgentUi = () => {
           const ag = readJson(AGENT_KEY, null);
+          const licensed = isPaidLicensedAgent();
+          if (!licensed) { isAgentMode = false; window.__arraiB2bAgentMode = false; }
+          const gateNote = document.getElementById("b2bLoginGateNote");
           const bar = document.getElementById("b2bActiveAgentBar");
-          if (ag?.id && bar) {
+          const modeBtn = document.getElementById("b2bModeToggleBtn");
+          const ownerBtn = document.getElementById("b2bOwnerDirectBtn");
+          const idCardBtn = document.getElementById("b2bPrintIdCardBtn");
+          const marginGrid = document.getElementById("b2bMarginCardsGrid");
+          const openRegBtn = document.getElementById("b2bOpenRegBtn");
+          if (gateNote) gateNote.hidden = Boolean(currentAuthUser);
+          if (marginGrid) marginGrid.hidden = !licensed;
+          if (modeBtn) modeBtn.hidden = !licensed;
+          if (ownerBtn) ownerBtn.hidden = !isOwnerUser;
+          if (idCardBtn) idCardBtn.hidden = !(licensed && ag?.id && ag.id !== "ARRAI-DIRECT");
+          if (openRegBtn) openRegBtn.textContent = licensed ? "🆔 My Agent Shop" : "🆔 Apply Agent ID (₹199)";
+          if (licensed && ag?.id && bar) {
             bar.hidden = false;
             document.getElementById("b2bAgentIdText").textContent = ag.id;
             document.getElementById("b2bAgentShopText").textContent = `${ag.shopName} (${ag.city || "India"})`;
+          } else if (bar && !new URLSearchParams(location.search).get("agent")) {
+            bar.hidden = true;
           }
-          const modeBtn = document.getElementById("b2bModeToggleBtn");
           if (modeBtn) {
             modeBtn.textContent = isAgentMode ? "🏪 Mode: Agent B2B Wholesale" : "👤 Mode: Customer MRP";
             modeBtn.style.background = isAgentMode ? "rgba(16,185,129,0.22)" : "rgba(245,158,11,0.18)";
             modeBtn.style.borderColor = isAgentMode ? "#10b981" : "#f59e0b";
             modeBtn.style.color = isAgentMode ? "#6ee7b7" : "#fde68a";
           }
+          renderPrivateStrip();
           updateB2bMargins();
+          if (typeof renderServicesGrid === "function") renderServicesGrid(currentActiveCategory || "all");
         };
 
+        document.getElementById("b2bRegPayMethod")?.addEventListener("change", (e) => {
+          const utrEl = document.getElementById("b2bRegUtr");
+          if (utrEl) utrEl.hidden = e.target.value !== "upi";
+        });
         document.getElementById("b2bOpenRegBtn")?.addEventListener("click", () => {
+          if (!currentAuthUser) {
+            location.href = "/auth?next=esewa";
+            return;
+          }
           const w = document.getElementById("b2bAgentRegFormWrap");
           if (w) w.hidden = !w.hidden;
         });
@@ -5156,19 +5197,49 @@
           if (w) w.hidden = true;
         });
         document.getElementById("b2bSaveAgentBtn")?.addEventListener("click", async () => {
+          const stEl = document.getElementById("b2bRegStatus");
+          if (!currentAuthUser) { location.href = "/auth?next=esewa"; return; }
           const shopName = (document.getElementById("b2bShopName")?.value || "").trim();
           const ownerName = (document.getElementById("b2bOwnerName")?.value || "").trim();
           const mobile = (document.getElementById("b2bMobile")?.value || "").trim();
           const city = (document.getElementById("b2bCity")?.value || "").trim();
           const address = (document.getElementById("b2bShopAddress")?.value || "").trim();
+          const payMode = document.getElementById("b2bRegPayMethod")?.value || "wallet";
+          const utrVal = (document.getElementById("b2bRegUtr")?.value || "").trim();
+          const proofFile = document.getElementById("b2bProofFile")?.files?.[0];
           if (!shopName || !ownerName || mobile.length < 10) {
             alert("Please enter Shop Name, Owner Name, and valid 10-digit Mobile.");
             return;
           }
           const existing = readJson(AGENT_KEY, null);
+          const alreadyPaid = existing?.paidFee === 199 || isOwnerUser;
+          let regRef = existing?.regRef || "OWNER";
+          if (!alreadyPaid) {
+            if (payMode === "wallet") {
+              const ledger = readJson("arrai_wallet_ledger_v1", { balanceMinor: 0, entries: [] });
+              if ((ledger.balanceMinor || 0) < 19900) {
+                if (stEl) stEl.textContent = `Insufficient Wallet balance (₹${((ledger.balanceMinor || 0) / 100).toFixed(2)}). Add ₹199 in Wallet or select UPI QR.`;
+                return;
+              }
+              regRef = `AGREG-${Math.floor(100000 + Math.random() * 900000)}`;
+              ledger.balanceMinor -= 19900;
+              ledger.entries ||= [];
+              ledger.entries.unshift({ id: regRef, type: "debit", amountMinor: 19900, note: `Licensed Agent ID Registration: ${shopName}`, ts: new Date().toISOString() });
+              writeJson("arrai_wallet_ledger_v1", ledger);
+            } else {
+              if (utrVal.length < 8) {
+                if (stEl) stEl.textContent = "Please pay ₹199 to UPI kuzu@ptyes and enter the 12-digit UTR number.";
+                return;
+              }
+              regRef = `UPI-${utrVal}`;
+            }
+          }
           const id = (existing?.id && existing.id !== "ARRAI-DIRECT") ? existing.id : `AG-ARRAI-${String(Math.floor(100000 + Math.random() * 900000))}`;
-          const rec = { id, shopName, ownerName, mobile, address, city, activatedAt: new Date().toISOString() };
+          const rec = { id, shopName, ownerName, mobile, address, city, proofName: proofFile?.name || existing?.proofName || "Submitted", paidFee: 199, regRef, userId: currentAuthUser?.id || "", email: currentAuthUser?.email || "", activatedAt: new Date().toISOString() };
           writeJson(AGENT_KEY, rec);
+          const allShops = readJson(LINKED_SHOPS_KEY, []).filter((x) => x.id !== id);
+          allShops.unshift(rec);
+          writeJson(LINKED_SHOPS_KEY, allShops);
           isAgentMode = true;
           window.__arraiB2bAgentMode = true;
           try {
@@ -5178,9 +5249,49 @@
           } catch {}
           document.getElementById("b2bAgentRegFormWrap").hidden = true;
           renderAgentUi();
-          if (typeof renderServicesGrid === "function") renderServicesGrid(currentActiveCategory || "all");
-          alert(`✓ Agent ID Activated!\n\nID: ${id}\nShop: ${shopName}\nB2B Wholesale Rates are now active.`);
+          alert(`✓ Licensed Agent ID Activated!\n\nID: ${id}\nShop: ${shopName}\nRegistration Fee Paid: ₹199 (${regRef})\nYou can now print your ID Card & earn commission.`);
         });
+
+        document.getElementById("b2bPrintIdCardBtn")?.addEventListener("click", () => {
+          const ag = readJson(AGENT_KEY, null);
+          if (!ag?.id || ag.id === "ARRAI-DIRECT") return;
+          const w = window.open("", "_blank", "width=520,height=380");
+          if (!w) { alert("Allow popups to print your Agent ID Card."); return; }
+          w.document.write(`<!doctype html><html><head><title>Agent ID ${ag.id}</title><style>
+            body{font-family:Arial,sans-serif;display:grid;place-items:center;min-height:95vh;background:#0f172a;margin:0;}
+            .card{width:380px;background:linear-gradient(135deg,#1e1b4b,#0f172a);border:2px solid #f59e0b;border-radius:16px;padding:22px;color:#fff;position:relative;}
+            .badge{background:#10b981;color:#042f2e;font-size:10px;font-weight:900;padding:3px 9px;border-radius:999px;display:inline-block;}
+            h2{margin:10px 0 2px;font-size:20px;color:#fde68a;}
+            p{margin:4px 0;font-size:12px;color:#cbd5e1;}
+            .id{margin-top:12px;padding:8px 12px;background:rgba(255,255,255,0.08);border-radius:8px;font-size:15px;font-weight:900;letter-spacing:1px;color:#38bdf8;text-align:center;}
+            .foot{margin-top:10px;display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;}
+            .btn{margin-top:14px;padding:8px 18px;border:none;border-radius:8px;background:#f59e0b;color:#0f172a;font-weight:800;cursor:pointer;}
+            @media print{.btn{display:none;}body{background:#fff;}}
+          </style></head><body><div><div class="card">
+            <span class="badge">✓ VERIFIED LICENSED AGENT</span>
+            <h2>${ag.shopName}</h2>
+            <p>Proprietor: <strong>${ag.ownerName}</strong></p>
+            <p>${ag.address || ""}${ag.address && ag.city ? ", " : ""}${ag.city || ""}</p>
+            <p>Mobile: <strong>${ag.mobile}</strong></p>
+            <div class="id">${ag.id}</div>
+            <div class="foot"><span>Proof: ${ag.proofName || "Verified"}</span><span>by arrai.in</span></div>
+          </div><div style="text-align:center;"><button class="btn" onclick="window.print()">🖨️ Print / Save ID Card</button></div></div></body></html>`);
+          w.document.close();
+        });
+
+        (async () => {
+          try {
+            const auth = await window.arraiAuth;
+            if (auth?.isAuthenticated && auth.user) {
+              currentAuthUser = auth.user;
+              isOwnerUser = auth.user.email === "abhishekrai124@gmail.com" || auth.user.user_metadata?.role === "owner";
+              if (auth.user.user_metadata?.eseva_agent?.paidFee === 199) {
+                writeJson(AGENT_KEY, auth.user.user_metadata.eseva_agent);
+              }
+            }
+          } catch {}
+          renderAgentUi();
+        })();
 
         document.getElementById("b2bModeToggleBtn")?.addEventListener("click", () => {
           const ag = readJson(AGENT_KEY, null);
@@ -5210,6 +5321,9 @@
         document.getElementById("b2bShareClientLinkBtn")?.addEventListener("click", window.copyB2bClientLink);
 
         window.switchToWalletPay = () => {
+          if (typeof switchPaymentMethod === "function") {
+            switchPaymentMethod("upi");
+          }
           const pUpi = document.getElementById("paneUpi");
           const pRzp = document.getElementById("paneRazorpay");
           const pWal = document.getElementById("paneWallet");
@@ -5227,16 +5341,22 @@
           } catch {}
           const balEl = document.getElementById("esewaWalletBal");
           if (balEl) balEl.textContent = `₹${(balMinor / 100).toFixed(2)}`;
-          updateB2bMargins();
+          const mrpTxt = (document.getElementById("feeBreakdownTotal")?.textContent || "0").replace(/[^0-9]/g, "");
+          const dispEl = document.getElementById("displayTotalFee");
+          const noticeEl = document.getElementById("gatewayFeeBreakdownNotice");
+          const wAmt = document.getElementById("esewaWalletPayAmt");
+          if (dispEl && mrpTxt) dispEl.textContent = `₹${mrpTxt}`;
+          if (noticeEl) noticeEl.textContent = "ARRAI Wallet · 0% Gateway Fee";
+          if (wAmt && mrpTxt) wAmt.textContent = `₹${mrpTxt}`;
+          updateB2bMargins(Number(mrpTxt) || 0);
         };
 
         document.getElementById("esewaPayWalletBtn")?.addEventListener("click", () => {
           const st = document.getElementById("esewaWalletStatus");
-          const mrpTxt = (document.getElementById("b2bMrpVal")?.textContent || "0").replace(/[^0-9]/g, "");
-          const agTxt = (document.getElementById("b2bAgentVal")?.textContent || "0").replace(/[^0-9]/g, "");
+          const mrpTxt = (document.getElementById("feeBreakdownTotal")?.textContent || document.getElementById("b2bMrpVal")?.textContent || "0").replace(/[^0-9]/g, "");
           const mrpAmt = Number(mrpTxt) || 0;
-          const agAmt = Number(agTxt) || Math.round(mrpAmt * 0.8);
-          const payable = isAgentMode ? agAmt : mrpAmt;
+          const agAmt = Math.round(mrpAmt * 0.8);
+          const payable = mrpAmt;
           if (!mrpAmt) { if (st) st.textContent = "Please select a service first."; return; }
           let ledger = readJson("arrai_wallet_ledger_v1", { balanceMinor: 0, entries: [] });
           if ((ledger.balanceMinor || 0) < payable * 100) {
