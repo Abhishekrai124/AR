@@ -154,23 +154,28 @@ body::after {
   margin: auto;
 }
 header {
-  min-height: 78px;
+  min-height: 74px;
   width: 100%;
   max-width: 1400px;
-  padding: 10px 24px;
+  padding: 10px 20px;
   margin: auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 10px 14px;
   border-bottom: 1px solid var(--line);
   position: relative;
-  z-index: 60;
+  z-index: 80;
   box-sizing: border-box;
 }
 header nav {
   min-width: 0;
   max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
   overflow-x: auto;
   scrollbar-width: none;
 }

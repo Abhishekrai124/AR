@@ -1296,7 +1296,38 @@
     });
   }
 
-  // Home Universal Search Engine (Pages, Members, Full Songs, Knowledge & Books)
+  // Home Rotating Tagline & Live Anime Pinboard Refresh
+  const heroRotEl = document.querySelector("#homeHeroRotatingLine");
+  if (heroRotEl) {
+    const heroLines = [
+      "Fresh tracks, real friends, and instant tools—all in one place.",
+      "Stream full-length songs, explore live visuals, and chat without limits.",
+      "Built for late-night playlists, quick recharges, and real conversations.",
+    ];
+    let hIdx = 0;
+    setInterval(() => {
+      hIdx = (hIdx + 1) % heroLines.length;
+      heroRotEl.textContent = heroLines[hIdx];
+    }, 5500);
+  }
+  const animeStrip = document.querySelector("#homeAnimePinStrip");
+  if (animeStrip) {
+    fetch("https://nekos.best/api/v2/neko?amount=4")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const imgs = animeStrip.querySelectorAll("img");
+        const spans = animeStrip.querySelectorAll("span");
+        (d?.results || []).slice(0, imgs.length).forEach((item, i) => {
+          if (item?.url && imgs[i]) {
+            imgs[i].src = item.url;
+            if (spans[i] && item.artist_name) spans[i].textContent = item.artist_name;
+          }
+        });
+      })
+      .catch(() => {});
+  }
+
+  // Home Universal Search Engine (Pages, Members, Full Songs, Videos, Knowledge)
   const homeSearchForm = document.querySelector("#homeQuickSearchForm");
   const homeSearchResults = document.querySelector("#homeSearchResults");
   homeSearchForm?.addEventListener("submit", async (e) => {
@@ -1307,14 +1338,14 @@
     const escS = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     homeSearchResults.hidden = false;
     homeSearchResults.style.display = "grid";
-    homeSearchResults.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><small style="color:#67e8f9;">Searching ARRAI &amp; Web for "${escS(rawQ)}"…</small><button type="button" id="closeHomeSearchRes" class="wallet-chip" style="padding:2px 8px;font-size:0.72rem;">✕</button></div>`;
+    homeSearchResults.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><small style="color:#67e8f9;">Searching ARRAI for "${escS(rawQ)}"…</small><button type="button" id="closeHomeSearchRes" class="wallet-chip" style="padding:2px 8px;font-size:0.72rem;">✕</button></div>`;
     homeSearchResults.querySelector("#closeHomeSearchRes")?.addEventListener("click", () => { homeSearchResults.hidden = true; homeSearchResults.style.display = "none"; });
 
     const routes = [
       { label: "🎵 Music Room", url: "/music", keys: "music song audio artist lyrics" },
       { label: "💬 Community", url: "/community", keys: "community posts lounge poll" },
       { label: "✨ Dreamy Messages (DM)", url: "/dm", keys: "dm chat message call group" },
-      { label: "💳 Wallet & Recharge", url: "/payment", keys: "wallet pay recharge upi razorpay" },
+      { label: "💳 Wallet & Recharge", url: "/payment", keys: "wallet pay recharge upi" },
       { label: "🎴 Pinboard & Gallery", url: "/gallery", keys: "gallery pinboard pics video anime wallpaper" },
       { label: "📖 3D Book Reader", url: "/book", keys: "book reader 3d novel" },
       { label: "📚 Stories & Lore", url: "/stories", keys: "stories lore chapter character" },
@@ -1323,8 +1354,9 @@
     ];
     const pageHits = routes.filter((r) => `${r.label} ${r.keys}`.toLowerCase().includes(q));
 
-    const [musicRes, wikiRes, ddgRes, profRes] = await Promise.allSettled([
+    const [musicRes, vidRes, wikiRes, ddgRes, profRes] = await Promise.allSettled([
       fetch(`/api/music?q=${encodeURIComponent(rawQ)}&n=4`).then((r) => (r.ok ? r.json() : { tracks: [] })).catch(() => ({ tracks: [] })),
+      fetch(`https://api.dailymotion.com/videos?search=${encodeURIComponent(rawQ)}&limit=3&family_filter=1&fields=id,title,embed_url`).then((r) => (r.ok ? r.json() : { list: [] })).catch(() => ({ list: [] })),
       fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(rawQ)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(rawQ)}&format=json&no_html=1`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       window.arraiSupabase
@@ -1335,14 +1367,19 @@
     let html = `<div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:0.86rem;color:#67e8f9;">Results for "${escS(rawQ)}"</strong><button type="button" id="closeHomeSearchRes" class="wallet-chip" style="padding:2px 8px;font-size:0.72rem;">✕</button></div>`;
 
     if (wikiRes.status === "fulfilled" && wikiRes.value?.extract) {
-      html += `<div style="padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.04);font-size:0.82rem;line-height:1.45;"><strong>${escS(wikiRes.value.title)}</strong><p style="margin:4px 0 0;color:#cbd5e1;">${escS(wikiRes.value.extract.slice(0, 220))}…</p></div>`;
+      html += `<div style="padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.04);font-size:0.82rem;line-height:1.45;"><strong>${escS(wikiRes.value.title)}</strong><p style="margin:4px 0 0;color:#cbd5e1;">${escS(wikiRes.value.extract.slice(0, 200))}…</p></div>`;
     } else if (ddgRes.status === "fulfilled" && ddgRes.value?.AbstractText) {
-      html += `<div style="padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.04);font-size:0.82rem;line-height:1.45;"><strong>${escS(ddgRes.value.Heading || rawQ)}</strong><p style="margin:4px 0 0;color:#cbd5e1;">${escS(ddgRes.value.AbstractText.slice(0, 220))}</p></div>`;
+      html += `<div style="padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.04);font-size:0.82rem;line-height:1.45;"><strong>${escS(ddgRes.value.Heading || rawQ)}</strong><p style="margin:4px 0 0;color:#cbd5e1;">${escS(ddgRes.value.AbstractText.slice(0, 200))}</p></div>`;
     }
 
     const songs = musicRes.status === "fulfilled" && Array.isArray(musicRes.value?.tracks) ? musicRes.value.tracks.slice(0, 3) : [];
     if (songs.length) {
       html += `<div style="display:grid;gap:6px;">${songs.map((s) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.82rem;"><span>🎵 <strong>${escS(s.title)}</strong> — ${escS(s.artist)}</span><button type="button" class="button primary home-sr-play" data-url="${escS(s.media_url)}" data-title="${escS(s.title)}" data-artist="${escS(s.artist)}" data-art="${escS(s.artwork || "")}" style="padding:4px 10px;font-size:0.72rem;">▶ Play</button></div>`).join("")}</div>`;
+    }
+
+    const vids = vidRes.status === "fulfilled" && Array.isArray(vidRes.value?.list) ? vidRes.value.list.slice(0, 2) : [];
+    if (vids.length) {
+      html += `<div style="display:grid;gap:6px;">${vids.map((v) => `<a class="wallet-chip" href="${escS(v.embed_url)}" target="_blank" rel="noopener" style="justify-content:space-between;"><span>🎬 ${escS(v.title)}</span><small>Watch ↗</small></a>`).join("")}</div>`;
     }
 
     const members = profRes.status === "fulfilled" && Array.isArray(profRes.value?.data) ? profRes.value.data : [];
