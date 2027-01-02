@@ -2350,14 +2350,19 @@ const applyMasterProfileToForms = (profile) => {
     try {
       const sb = window.arraiSupabase;
       if (!sb) return;
-      const { data: ownerProf } = await sb
-        .from("profiles")
-        .select("social_links")
-        .eq("community_role", "owner")
-        .maybeSingle();
+      const [{ data: ownerProf }, { data: siteRow }] = await Promise.all([
+        sb.from("profiles").select("social_links").eq("community_role", "owner").limit(1).maybeSingle(),
+        sb.from("site_settings").select("site_name").eq("id", "global").maybeSingle(),
+      ]);
       const sl = ownerProf?.social_links;
+      let isPublic = null;
       if (sl && typeof sl.owner_data_public === "boolean") {
-        const serverStealth = !sl.owner_data_public;
+        isPublic = sl.owner_data_public;
+      } else if (siteRow?.site_name) {
+        isPublic = /Abhishek/i.test(siteRow.site_name);
+      }
+      if (typeof isPublic === "boolean") {
+        const serverStealth = !isPublic;
         const localStealth = window.arraiIsStealthMode();
         localStorage.setItem(STEALTH_KEY, serverStealth ? "1" : "0");
         if (serverStealth !== localStealth) {
@@ -2370,8 +2375,8 @@ const applyMasterProfileToForms = (profile) => {
       }
     } catch {}
   };
-  setTimeout(syncGlobalStealthFromServer, 200);
-  setInterval(syncGlobalStealthFromServer, 15000);
+  setTimeout(syncGlobalStealthFromServer, 120);
+  setInterval(syncGlobalStealthFromServer, 12000);
 
   const stealthToggleBtn = document.querySelector("#bubbleStealthToggleBtn") || wrap.querySelector("#bubbleStealthToggleBtn");
   stealthToggleBtn?.addEventListener("click", async (e) => {
@@ -2383,15 +2388,20 @@ const applyMasterProfileToForms = (profile) => {
     if (nextOff) window.applyArraiStealthMode();
     try {
       const sb = window.arraiSupabase;
-      const prof = window.arraiMasterProfile;
-      if (sb && prof?.id) {
-        const { data: cur } = await sb.from("profiles").select("social_links").eq("id", prof.id).maybeSingle();
-        const sl = { ...(cur?.social_links || {}), owner_data_public: !nextOff };
-        await sb.from("profiles").update({ social_links: sl }).eq("id", prof.id);
+      if (sb) {
+        const { data: sess } = await sb.auth.getSession();
+        const token = sess?.session?.access_token;
+        if (token) {
+          await fetch("/api/owner", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ action: "set-owner-data-public", public: !nextOff }),
+          });
+        }
       }
     } catch {}
-    window.cuteNotice?.(nextOff ? "My Data: OFF — Global arrai.in brand mode active for everyone 🕵️" : "My Data: ON — Owner identity & full data live globally 👁️", "success");
-    setTimeout(() => location.reload(), 220);
+    window.cuteNotice?.(nextOff ? "My Data: OFF — Hidden globally for everyone 🕵️" : "My Data: ON — Publicly visible to everyone 👁️", "success");
+    setTimeout(() => location.reload(), 250);
   });
 
   camBtn?.addEventListener("click", (e) => {

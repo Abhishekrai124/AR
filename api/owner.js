@@ -131,6 +131,23 @@ export default async function handler(request, response) {
       const [settings] = await upstream.json();
       return response.status(200).json(settings || {});
     }
+    if (request.body.action === "set-owner-data-public") {
+      const isPublic = Boolean(request.body.public);
+      const profRes = await fetch(`${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(owner.id)}&select=social_links&limit=1`, { headers: adminHeaders() });
+      const [profRow] = profRes.ok ? await profRes.json() : [];
+      const nextLinks = { ...(profRow?.social_links || {}), owner_data_public: isPublic };
+      await fetch(`${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(owner.id)}`, {
+        method: "PATCH",
+        headers: { ...adminHeaders(), Prefer: "return=minimal" },
+        body: JSON.stringify({ social_links: nextLinks }),
+      });
+      await fetch(`${supabaseUrl}/rest/v1/site_settings?on_conflict=id`, {
+        method: "POST",
+        headers: { ...adminHeaders(), Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: JSON.stringify({ id: "global", site_name: isPublic ? "Abhishek Rai · arrai.in" : "arrai.in" }),
+      });
+      return response.status(200).json({ ok: true, public: isPublic });
+    }
     if (request.body.action === "update-site-settings") {
       const changes = {};
       const themes = ["midnight", "sakura", "ocean", "emerald", "ruby", "gold", "nebula", "lava", "cyber", "retro"];
@@ -176,6 +193,36 @@ export default async function handler(request, response) {
       const card = { title: String(request.body.title || "New Card").slice(0,80), subtitle: String(request.body.subtitle || "").slice(0,120), description: String(request.body.description || "").slice(0,400), image_url: String(request.body.image_url || "").slice(0,1000), tags: String(request.body.tags || "").slice(0,500), links: String(request.body.links || "").slice(0,1500), date_of_birth: /^\d{4}-\d{2}-\d{2}$/.test(String(request.body.date_of_birth || "")) ? request.body.date_of_birth : null, profile_id: request.body.profile_id || null };
       const upstream = await fetch(`${supabaseUrl}/rest/v1/founder_cards?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", headers: { ...adminHeaders(), Prefer: "return=minimal" }, body: JSON.stringify(card) });
       if (!upstream.ok) throw new Error("Could not update founder card.");
+      return response.status(200).json({ ok: true });
+    }
+
+    if (request.body.action === "eseva-orders") {
+      const upstream = await fetch(`${supabaseUrl}/rest/v1/eseva_applications?select=*&order=created_at.desc&limit=200`, { headers: adminHeaders() });
+      if (!upstream.ok) return response.status(200).json({ orders: [] });
+      return response.status(200).json({ orders: await upstream.json() });
+    }
+    if (request.body.action === "update-eseva-status") {
+      const refId = String(request.body.refId || "").trim();
+      const status = String(request.body.status || "").trim();
+      if (!refId || !["Pending", "In-Progress", "Completed", "Cancelled"].includes(status)) {
+        return response.status(400).json({ error: "Invalid E-Sewa status update." });
+      }
+      const existing = await fetch(`${supabaseUrl}/rest/v1/eseva_applications?ref_id=eq.${encodeURIComponent(refId)}&select=details`, { headers: adminHeaders() });
+      const [row] = existing.ok ? await existing.json() : [];
+      const details = { ...(row?.details || {}), status };
+      const upstream = await fetch(`${supabaseUrl}/rest/v1/eseva_applications?ref_id=eq.${encodeURIComponent(refId)}`, {
+        method: "PATCH",
+        headers: { ...adminHeaders(), Prefer: "return=minimal" },
+        body: JSON.stringify({ status, details, updated_at: new Date().toISOString() }),
+      });
+      if (!upstream.ok) throw new Error("Could not update E-Sewa application status.");
+      return response.status(200).json({ ok: true });
+    }
+    if (request.body.action === "delete-eseva-order") {
+      const refId = String(request.body.refId || "").trim();
+      if (!refId) return response.status(400).json({ error: "Reference ID is required." });
+      const upstream = await fetch(`${supabaseUrl}/rest/v1/eseva_applications?ref_id=eq.${encodeURIComponent(refId)}`, { method: "DELETE", headers: adminHeaders() });
+      if (!upstream.ok) throw new Error("Could not delete E-Sewa application.");
       return response.status(200).json({ ok: true });
     }
 
