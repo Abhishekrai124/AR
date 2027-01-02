@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Mehfil" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/mehfil_gold</item>
+        <item name="colorPrimaryVariant">@color/mehfil_magenta</item>
+        <item name="colorOnPrimary">#0D0A1A</item>
+        <item name="colorSecondary">@color/mehfil_cyan</item>
+        <item name="android:windowBackground">@color/mehfil_bg</item>
+        <item name="android:statusBarColor">@color/mehfil_bg</item>
+        <item name="android:navigationBarColor">@color/mehfil_surface</item>
+    </style>
+</resources>

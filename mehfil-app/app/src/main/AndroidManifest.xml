@@ -9,26 +9,23 @@
     <application
         android:allowBackup="true"
         android:hardwareAccelerated="true"
-        android:icon="@drawable/ic_mehfil_launcher"
+        android:icon="@drawable/mehfil_logo"
         android:label="Mehfil"
-        android:roundIcon="@drawable/ic_mehfil_launcher"
+        android:roundIcon="@drawable/mehfil_logo"
         android:supportsRtl="true"
-        android:theme="@style/Theme.AppCompat.NoActionBar"
-        android:usesCleartextTraffic="false">
+        android:theme="@style/Theme.Mehfil"
+        android:usesCleartextTraffic="true">
 
         <meta-data
             android:name="in.arrai.mehfil.CREATOR"
-            android:value="Abhishek Rai (arrai.in)" />
-        <meta-data
-            android:name="in.arrai.mehfil.SOURCE"
-            android:value="https://github.com/Abhishekrai124/AR/tree/main/mehfil-app" />
+            android:value="Abhishek Rai" />
 
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="true"
             android:launchMode="singleTop"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="adjustPan">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

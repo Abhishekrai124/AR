@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="mehfil_bg">#0D0A1A</color>
+    <color name="mehfil_surface">#16112B</color>
+    <color name="mehfil_surface_alt">#1F183B</color>
+    <color name="mehfil_gold">#F59E0B</color>
+    <color name="mehfil_magenta">#EC4899</color>
+    <color name="mehfil_cyan">#22D3EE</color>
+    <color name="mehfil_text">#F8FAFC</color>
+    <color name="mehfil_muted">#94A3B8</color>
+</resources>
