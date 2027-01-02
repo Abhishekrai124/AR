@@ -4830,7 +4830,7 @@ main th, main td {
   padding: 10px 12px !important;
   border: 1px solid rgba(148, 163, 184, 0.28) !important;
   border-radius: 18px !important;
-  background: rgba(15, 23, 42, 0.96) !important;
+  background: rgba(15, 23, 42, 0.96);
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55) !important;
   backdrop-filter: blur(16px) !important;
   box-sizing: border-box !important;
@@ -4838,7 +4838,8 @@ main th, main td {
 .music-player-top {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
   min-width: 0;
   width: 100%;
 }

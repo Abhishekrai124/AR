@@ -831,70 +831,27 @@ setInterval(async () => {
   }
 }, 30000);
 
-if (player && player.querySelector("audio")) {
-  const playerEnhancements = document.createElement("div");
-  playerEnhancements.className = "player-enhancements";
-  playerEnhancements.innerHTML =
-    '<div style="display:flex;gap:6px;align-items:center;"><button type="button" id="prevTrack" title="Previous">⏮</button><button type="button" id="nextTrack" title="Next">⏭</button><button type="button" id="loopTrack" title="Loop">🔁</button><button type="button" id="shuffleTrack" title="Shuffle">🔀</button></div><div style="display:flex;gap:6px;align-items:center;"><select id="playerTheme"><option value="aurora">Aurora</option><option value="sakura">Sakura</option><option value="ocean">Ocean</option><option value="gold">Gold</option><option value="midnight">Midnight</option></select><button type="button" id="minPlayer" title="Minimize">⌃</button></div>';
-  player.querySelector("audio").before(playerEnhancements);
-  player.dataset.theme = localStorage.getItem("arraiPlayerTheme") || "aurora";
-  const themeEl = document.querySelector("#playerTheme");
-  if (themeEl) themeEl.value = player.dataset.theme;
-  const playAt = async (i) => {
-    let list = getVisibleTracks();
-    if (!list.length) return;
-    if (i >= list.length && !isShuffling && !isLooping) {
-      // Infinite Mehfil Auto-Queue: fetch related tracks seamlessly
-      const cur = window.arraiMusic?.currentTrack;
-      const seed = activeQuery || cur?.artist || "trending hits";
-      try {
-        const res = await fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(seed)}&limit=12&app_name=ARRAI`);
-        const d = await res.json();
-        const extra = (d.data || []).filter((r) => r.id).map(mapAudiusTrack).filter((x) => !list.some((y) => y.media_url === x.media_url));
-        if (extra.length) {
-          globalTracks = [...globalTracks, ...extra];
-          render();
-          list = getVisibleTracks();
-        }
-      } catch {}
+// Multi-platform Open Source App Installer (Windows / Linux / macOS / iOS)
+(() => {
+  let deferredPrompt = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+  });
+  document.querySelector("#installDesktopAppBtn")?.addEventListener("click", async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice.catch(() => {});
+      deferredPrompt = null;
+      return;
     }
-    const idx = isShuffling ? Math.floor(Math.random() * list.length) : ((i % list.length) + list.length) % list.length;
-    const t = list[idx];
-    recordPlayStat(t);
-    window.arraiMusic?.play({ url: t.media_url, title: t.title, artist: t.artist, artwork: t.artwork, genre: t.team || "" });
-  };
-  document.querySelector("#nextTrack")?.addEventListener("click", () => {
-    const list = getVisibleTracks();
-    playAt(list.findIndex((t) => t.media_url === audio?.src) + 1);
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const msg = isIOS
+      ? "On iOS Safari: tap the Share button (↑) at the bottom, then select 'Add to Home Screen' to install Mehfil."
+      : "On Windows / Linux / macOS: click the Install icon (⊕) in your browser's address bar (or Menu → Install Mehfil App) to install as a standalone desktop app, or download the Open Source .zip!";
+    window.cuteNotice?.(msg);
   });
-  document.querySelector("#prevTrack")?.addEventListener("click", () => {
-    const list = getVisibleTracks();
-    playAt(list.findIndex((t) => t.media_url === audio?.src) - 1);
-  });
-  document.querySelector("#loopTrack")?.addEventListener("click", (e) => {
-    isLooping = !isLooping;
-    if (audio) audio.loop = isLooping;
-    e.currentTarget.style.opacity = isLooping ? "1" : "0.6";
-    window.cuteNotice?.(isLooping ? "Loop ON 🔁" : "Loop OFF");
-  });
-  document.querySelector("#shuffleTrack")?.addEventListener("click", (e) => {
-    isShuffling = !isShuffling;
-    e.currentTarget.style.opacity = isShuffling ? "1" : "0.6";
-    window.cuteNotice?.(isShuffling ? "Shuffle ON 🔀" : "Shuffle OFF");
-  });
-  audio?.addEventListener("ended", () => {
-    if (!isLooping) document.querySelector("#nextTrack")?.click();
-  });
-  themeEl?.addEventListener("change", (e) => {
-    player.dataset.theme = e.target.value;
-    localStorage.setItem("arraiPlayerTheme", e.target.value);
-  });
-  document.querySelector("#minPlayer")?.addEventListener("click", () => {
-    player.classList.toggle("is-minimized");
-    const mp = document.querySelector("#minPlayer");
-    if (mp) mp.textContent = player.classList.contains("is-minimized") ? "⌄" : "⌃";
-  });
-}
+})();
 
 async function openArtistProfile(artistName) {
   const modal = document.querySelector("#artistProfileModal");
