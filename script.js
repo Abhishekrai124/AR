@@ -1088,6 +1088,12 @@ window.arraiMusic = {
     musicPlayer.querySelector("#playerArtist").textContent = musicState.artist;
     const artEl = musicPlayer.querySelector("#playerArt");
     if (artEl) artEl.src = musicState.artwork || "assets/app-icon.svg";
+    if (musicState.artwork) {
+      document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((lnk) => {
+        lnk.href = musicState.artwork;
+      });
+    }
+    document.title = `♫ ${musicState.title} — ${musicState.artist}`;
     const stageImg = musicPlayer.querySelector("#playerStageImg");
     const stageVid = musicPlayer.querySelector("#playerStageVideo");
     const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(musicState.url) || String(track.media_type || "").startsWith("video");

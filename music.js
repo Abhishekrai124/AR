@@ -38,7 +38,10 @@ const FAVS_KEY = "arrai_music_favs_v1";
 const STATS_KEY = "arrai_music_stats_v1";
 const CLAIMED_ARTISTS_KEY = "arrai_claimed_artists_v1";
 const getFavs = () => { try { return JSON.parse(localStorage.getItem(FAVS_KEY) || "[]"); } catch { return []; } };
-const saveFavs = (list) => { try { localStorage.setItem(FAVS_KEY, JSON.stringify(list.slice(0, 80))); } catch {} };
+const saveFavs = (list) => {
+  try { localStorage.setItem(FAVS_KEY, JSON.stringify(list.slice(0, 80))); } catch {}
+  window.arraiSyncMehfilCloud?.();
+};
 const getClaimedArtists = () => { try { return JSON.parse(localStorage.getItem(CLAIMED_ARTISTS_KEY) || "{}"); } catch { return {}; } };
 const getArtistClaim = (name) => {
   const key = String(name || "").trim().toLowerCase();
@@ -67,7 +70,56 @@ const recordPlayStat = (track) => {
     st.recent = [track, ...st.recent.filter((r) => r.media_url !== track.media_url)].slice(0, 24);
   }
   try { localStorage.setItem(STATS_KEY, JSON.stringify(st)); } catch {}
+  window.arraiSyncMehfilCloud?.();
 };
+
+// Cross-Device Metrolist-Style Sync (Browser <-> Phone APK <-> Laptop) via Supabase profiles.social_links.mehfil_sync
+window.arraiSyncMehfilCloud = (() => {
+  let syncTimer = null;
+  const pushSync = async () => {
+    try {
+      const auth = await window.arraiAuth;
+      if (!db || !auth?.isAuthenticated) return;
+      const payload = {
+        favs: getFavs().slice(0, 40),
+        recent: (getStats().recent || []).slice(0, 15),
+        playlists: JSON.parse(localStorage.getItem("arrai_music_playlists_v1") || "[]").slice(0, 15),
+        lastPlayed: getStats().lastPlayed || null,
+        updatedAt: new Date().toISOString(),
+      };
+      const { data: prof } = await db.from("profiles").select("social_links").eq("id", auth.user.id).maybeSingle();
+      await db.from("profiles").update({ social_links: { ...(prof?.social_links || {}), mehfil_sync: payload } }).eq("id", auth.user.id);
+    } catch {}
+  };
+  return () => {
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(pushSync, 1500);
+  };
+})();
+
+(async () => {
+  try {
+    const auth = await window.arraiAuth;
+    if (!db || !auth?.isAuthenticated) return;
+    const { data: prof } = await db.from("profiles").select("social_links").eq("id", auth.user.id).maybeSingle();
+    const sync = prof?.social_links?.mehfil_sync;
+    if (!sync) return;
+    if (Array.isArray(sync.favs) && sync.favs.length) {
+      const localFavs = getFavs();
+      const mergedFavs = [...localFavs, ...sync.favs.filter((f) => !localFavs.some((l) => l.media_url === f.media_url))].slice(0, 80);
+      localStorage.setItem(FAVS_KEY, JSON.stringify(mergedFavs));
+    }
+    if (Array.isArray(sync.playlists) && sync.playlists.length && !localStorage.getItem("arrai_music_playlists_v1")) {
+      localStorage.setItem("arrai_music_playlists_v1", JSON.stringify(sync.playlists));
+    }
+    if (Array.isArray(sync.recent) && sync.recent.length) {
+      const st = getStats();
+      st.recent ||= [];
+      st.recent = [...st.recent, ...sync.recent.filter((r) => !st.recent.some((l) => l.media_url === r.media_url))].slice(0, 24);
+      localStorage.setItem(STATS_KEY, JSON.stringify(st));
+    }
+  } catch {}
+})();
 
 const fmtDur = (sec) => {
   const s = Math.max(0, Math.round(Number(sec) || 0));
