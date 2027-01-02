@@ -3530,10 +3530,13 @@ body.has-custom-wallpaper .hero-art-layer {
   z-index: 2147483001 !important;
   pointer-events: auto;
   width: min(360px, calc(100vw - 24px));
-  max-height: 74vh;
+  max-height: min(72vh, calc(100dvh - 104px));
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   padding: 16px;
-  border-radius: 26px;
+  border-radius: 24px;
   border: 1px solid rgba(249, 168, 212, 0.36);
   background: rgba(9, 17, 30, 0.97);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), 0 0 28px rgba(56, 189, 248, 0.16);
@@ -3558,11 +3561,11 @@ body.has-custom-wallpaper .hero-art-layer {
 }
 html.arrai-native-shell,
 html.arrai-native-shell body {
-  overscroll-behavior: none;
-  touch-action: manipulation;
+  -webkit-overflow-scrolling: touch;
   -webkit-tap-highlight-color: transparent;
 }
-html.arrai-native-shell body *:not(input):not(textarea):not(code):not(pre) {
+html.arrai-native-shell button,
+html.arrai-native-shell .anime-companion-btn {
   -webkit-user-select: none;
   user-select: none;
 }
@@ -4922,8 +4925,18 @@ main {
   .anime-companion {
     right: 10px !important;
     bottom: 12px !important;
-    transform: scale(0.86);
-    transform-origin: bottom right;
+  }
+  .anime-companion-btn {
+    width: 48px !important;
+    height: 48px !important;
+  }
+  .anime-bubble-menu {
+    left: 12px !important;
+    right: 12px !important;
+    bottom: 72px !important;
+    top: auto !important;
+    width: auto !important;
+    max-height: calc(100dvh - 104px) !important;
   }
   main {
     padding-bottom: 132px !important;

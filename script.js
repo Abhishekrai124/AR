@@ -11,9 +11,8 @@ if (location.pathname.endsWith(".html") && location.hostname !== "localhost") {
     vp.name = "viewport";
     document.head.append(vp);
   }
-  vp.content = "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover";
+  vp.content = "width=device-width, initial-scale=1.0, viewport-fit=cover";
   document.documentElement.classList.add("arrai-native-shell");
-  document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
 })();
 
 const button = document.querySelector(".menu-button"),
