@@ -73,7 +73,7 @@ const recordPlayStat = (track) => {
   window.arraiSyncMehfilCloud?.();
 };
 
-// Cross-Device Metrolist-Style Sync (Browser <-> Phone APK <-> Laptop) via Supabase profiles.social_links.mehfil_sync
+// Cross-Device Mehfil Sync (Browser <-> Phone APK <-> Laptop) via Supabase Auth user_metadata.mehfil_sync
 window.arraiSyncMehfilCloud = (() => {
   let syncTimer = null;
   const pushSync = async () => {
@@ -87,8 +87,7 @@ window.arraiSyncMehfilCloud = (() => {
         lastPlayed: getStats().lastPlayed || null,
         updatedAt: new Date().toISOString(),
       };
-      const { data: prof } = await db.from("profiles").select("social_links").eq("id", auth.user.id).maybeSingle();
-      await db.from("profiles").update({ social_links: { ...(prof?.social_links || {}), mehfil_sync: payload } }).eq("id", auth.user.id);
+      await db.auth.updateUser({ data: { mehfil_sync: payload } });
     } catch {}
   };
   return () => {
@@ -101,8 +100,7 @@ window.arraiSyncMehfilCloud = (() => {
   try {
     const auth = await window.arraiAuth;
     if (!db || !auth?.isAuthenticated) return;
-    const { data: prof } = await db.from("profiles").select("social_links").eq("id", auth.user.id).maybeSingle();
-    const sync = prof?.social_links?.mehfil_sync;
+    const sync = auth.user?.user_metadata?.mehfil_sync;
     if (!sync) return;
     if (Array.isArray(sync.favs) && sync.favs.length) {
       const localFavs = getFavs();
@@ -479,7 +477,7 @@ async function loadMoreSongs() {
 
 const mapAudiusTrack = (r) => ({
   id: `aud-${r.id}`,
-  title: r.title || "Untitled",
+  title: String(r.title || "Untitled").replace(/\s*[\(\[]?\s*audius\s*(exclusive|original)?\s*[\)\]]?/gi, "").trim() || "Untitled",
   artist: r.user?.name || r.user?.handle || "Artist",
   team: r.genre || "Music",
   duration: r.duration || 0,
@@ -846,7 +844,7 @@ if (player && player.querySelector("audio")) {
     let list = getVisibleTracks();
     if (!list.length) return;
     if (i >= list.length && !isShuffling && !isLooping) {
-      // Infinite Spotify-style Auto-Queue: fetch related tracks seamlessly
+      // Infinite Mehfil Auto-Queue: fetch related tracks seamlessly
       const cur = window.arraiMusic?.currentTrack;
       const seed = activeQuery || cur?.artist || "trending hits";
       try {
@@ -992,7 +990,7 @@ async function openArtistProfile(artistName) {
             <input name="displayName" required placeholder="Artist / Stage Name" value="${safe(claim?.displayName || name)}" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
             <input name="handle" required placeholder="Public Handle (e.g. @aurmusic)" value="${safe(claim?.handle || "")}" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
             <textarea name="bio" required rows="3" placeholder="Full Artist Biodata (city, label, career bio &amp; achievements)…" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;">${safe(claim?.bio || "")}</textarea>
-            <input name="socialUrl" required type="url" placeholder="Official Website / YouTube / Spotify URL (Required)" value="${safe(claim?.socialUrl || "")}" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
+            <input name="socialUrl" required type="url" placeholder="Official Website / Social Profile URL (Required)" value="${safe(claim?.socialUrl || "")}" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
             <input name="extraLinks" type="url" placeholder="Additional Official Link (Instagram / Apple Music)" value="${safe(claim?.extraLinks || "")}" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
             <input name="extraPhotoUrl" type="url" placeholder="Artist Profile Photo URL (Optional)" value="${safe(claim?.extraPhotoUrl || "")}" style="padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(0,0,0,0.35);color:#fff;" />
             <label style="display:grid;gap:4px;font-size:0.82rem;color:#cbd5e1;">

@@ -553,16 +553,6 @@
     injectStyles();
     applyThemeAndA11y();
 
-    document.addEventListener("keydown", (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        openHub("cmd");
-      } else if (e.key === "Escape" && hubModal && !hubModal.hidden) {
-        hubModal.hidden = true;
-      }
-    });
-  };
-
     /* ----------------------------------------------------------------------
        6. Site-Wide Prank, Search Teaser & Savage Hinglish Roast Engine
        ---------------------------------------------------------------------- */

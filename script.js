@@ -1144,11 +1144,7 @@ window.arraiMusic = {
           } else if (hit?.plainLyrics) {
             lyricsBox.textContent = hit.plainLyrics.trim();
           } else {
-            return fetch(`https://api.lyrics.ovh/v1/${encodeURIComponent(cleanArtist)}/${encodeURIComponent(cleanTitle)}`)
-              .then((r) => (r.ok ? r.json() : null))
-              .then((d) => {
-                if (lyricsBox) lyricsBox.textContent = d?.lyrics?.trim() || `♫ ${musicState.title} — ${musicState.artist}`;
-              });
+            lyricsBox.textContent = `♫ ${musicState.title} — ${musicState.artist}`;
           }
         })
         .catch(() => {
