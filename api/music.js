@@ -135,11 +135,25 @@ function mapSaavnSong(r) {
   };
 }
 
+const musicRateMap = new Map();
+const allowMusicIp = (ip) => {
+  const now = Date.now();
+  const arr = (musicRateMap.get(ip) || []).filter((t) => now - t < 60000);
+  if (arr.length >= 80) return false;
+  arr.push(now);
+  musicRateMap.set(ip, arr);
+  return true;
+};
+
 export default async function handler(request, response) {
   response.setHeader("Access-Control-Allow-Origin", "*");
   response.setHeader("Access-Control-Allow-Methods", "GET,OPTIONS");
   response.setHeader("Access-Control-Allow-Headers", "Content-Type");
   if (request.method === "OPTIONS") return response.status(200).end();
+  const ip = String(request.headers["x-forwarded-for"] || request.socket?.remoteAddress || "anon").split(",")[0].trim();
+  if (!allowMusicIp(ip)) {
+    return response.status(429).json({ ok: false, count: 0, tracks: [], error: "Rate limit exceeded. Slow down slightly." });
+  }
 
   const urlObj = new URL(request.url, `http://${request.headers.host || "localhost"}`);
   const q = (urlObj.searchParams.get("q") || "").trim();

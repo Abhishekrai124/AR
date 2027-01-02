@@ -16,8 +16,26 @@ export default async function handler(request, response) {
     return response.status(405).json({ error: "Method not allowed" });
   }
 
+const signupRateMap = new Map();
+const allowSignupIp = (ip) => {
+  const now = Date.now();
+  const win = 600000;
+  const arr = (signupRateMap.get(ip) || []).filter((t) => now - t < win);
+  if (arr.length >= 12) return false;
+  arr.push(now);
+  signupRateMap.set(ip, arr);
+  return true;
+};
+
   try {
-    const { email, password, name } = request.body || {};
+    const ip = String(request.headers["x-forwarded-for"] || request.socket?.remoteAddress || "anon").split(",")[0].trim();
+    if (!allowSignupIp(ip)) {
+      return response.status(429).json({ error: "Too many signup attempts. Please wait a few minutes." });
+    }
+    const { email, password, name, website, hp_field } = request.body || {};
+    if (website || hp_field) {
+      return response.status(400).json({ error: "Invalid submission." });
+    }
     if (!email || !password) {
       return response.status(400).json({ error: "Email and password are required." });
     }
@@ -64,10 +82,13 @@ export default async function handler(request, response) {
     // Ensure profile row exists in profiles table
     if (user && user.id) {
       try {
-        const username = (name || email.split("@")[0])
+        const cleanBase = (name || email.split("@")[0])
           .toLowerCase()
           .replace(/[^a-z0-9_]/g, "_")
-          .slice(0, 24) + "_" + Math.floor(1000 + Math.random() * 9000);
+          .replace(/^_+|_+$/g, "")
+          .slice(0, 15) || "member";
+        const username = `${cleanBase}_${Math.floor(1000 + Math.random() * 9000)}`.slice(0, 20);
+        const displayName = (name ? name.trim() : email.split("@")[0]).slice(0, 50) || "Member";
 
         await fetch(`${supabaseUrl}/rest/v1/profiles`, {
           method: "POST",
@@ -79,9 +100,8 @@ export default async function handler(request, response) {
           },
           body: JSON.stringify({
             id: user.id,
-            display_name: name ? name.trim() : email.split("@")[0],
+            display_name: displayName,
             username,
-            email: email.trim().toLowerCase(),
             created_at: new Date().toISOString(),
           }),
         });

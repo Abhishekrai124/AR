@@ -859,6 +859,18 @@
       }
     }, true);
 
+    // Silent Honeypot & Rapid-Submit Guard on Public Contact / Support / Claim Forms (Zero Friction)
+    document.querySelectorAll("#hubSupportForm, #contactForm, #artistClaimForm").forEach((f) => {
+      if (f.querySelector('input[name="hp_field"]')) return;
+      const hp = document.createElement("input");
+      hp.type = "text";
+      hp.name = "hp_field";
+      hp.tabIndex = -1;
+      hp.autocomplete = "off";
+      hp.style.cssText = "position:absolute;left:-9999px;opacity:0;height:0;width:0;pointer-events:none;";
+      f.appendChild(hp);
+    });
+
     document.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
