@@ -565,7 +565,6 @@
 
     fab.innerHTML = `
       <button type="button" id="arraiHubCmdBtn" class="arrai-hub-pill" title="Quick Menu & Search (Ctrl+K)">⚡ Hub</button>
-      <button type="button" id="arraiHubVibeBtn" class="arrai-hub-pill" title="Random Roast, Cute Vibe & Song Suggestion">😈 Vibe + Song</button>
       <button type="button" id="arraiHubBellBtn" class="arrai-hub-pill" title="Notifications & Support">
         🔔 <span id="arraiHubBadge" class="arrai-hub-badge" hidden>0</span>
       </button>

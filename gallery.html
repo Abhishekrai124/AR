@@ -35,11 +35,9 @@
     <main>
       <section class="page-hero">
         <div class="wrap">
-          <p class="eyebrow">✦ ARRAI Visual Pinboard</p>
-          <h1>Anime, Worlds &amp;<br /><em>Curated Wallpapers.</em></h1>
-          <p>
-            ARRAI’s curated visual pinboard of anime art, cosmic nature, minimal mecha, and original design concepts. Click any pin to view full-screen, check device fit, or download.
-          </p>
+          <p class="eyebrow">✦ ARRAI Pinboard</p>
+          <h1>Visuals, Videos &amp;<br /><em>Wallpapers.</em></h1>
+          <p>Search pics, anime, videos, and audio—tap any pin to expand or save.</p>
           <div class="gallery-top-actions">
             <button type="button" class="button primary" id="toggleUploadStudioBtn">＋ Upload Pic / Video / Sound</button>
             <button type="button" class="gallery-filter-btn" id="safeModeToggleBtn" style="border-color:rgba(16,185,129,0.5); color:#6ee7b7;">🛡 Safe Mode: ON</button>
@@ -1600,15 +1598,19 @@
           const off = gallerySearchPage * 14;
           if (!append) window.cuteNotice?.(`Searching "${q}" worldwide across pics, videos, songs & live streams… 🔍`);
           try {
+            const fetchT = (url, opts = {}, ms = 4500) => {
+              const ctrl = new AbortController();
+              const id = setTimeout(() => ctrl.abort(), ms);
+              return fetch(url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(id));
+            };
             const pipedMirrors = [
               "https://api.piped.private.coffee",
               "https://pipedapi.adminforge.de",
-              "https://pipedapi.kavin.rocks",
             ];
             const fetchPipedAny = async (queryStr) => {
               for (const base of pipedMirrors) {
                 try {
-                  const r = await fetch(`${base}/search?q=${encodeURIComponent(queryStr)}&filter=videos`);
+                  const r = await fetchT(`${base}/search?q=${encodeURIComponent(queryStr)}&filter=videos`, {}, 3500);
                   if (r.ok) {
                     const d = await r.json();
                     if (Array.isArray(d?.items) && d.items.length) return d;
@@ -1619,15 +1621,15 @@
             };
 
             const tasks = [
-              fetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(relTerm)}&gsrnamespace=6&gsrlimit=14&gsroffset=${off}&prop=imageinfo&iiprop=url|mime&iiurlwidth=900&format=json&origin=*`).then((r) => (r.ok ? r.json() : {})),
-              fetch(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}+AND+mediatype:(movies)&fl[]=identifier,title,description&rows=6&page=${pageNum}&output=json`).then((r) => (r.ok ? r.json() : {})),
-              fetch(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&limit=6&offset=${gallerySearchPage * 6}&app_name=ARRAI`).then((r) => (r.ok ? r.json() : {})),
-              fetch(`https://de1.api.radio-browser.info/json/stations/byname/${encodeURIComponent(q)}?limit=5&offset=${gallerySearchPage * 5}&hidebroken=true`).then((r) => (r.ok ? r.json() : [])),
-              fetch(`/api/music?q=${encodeURIComponent(q)}&p=${pageNum}&n=6`).then((r) => (r.ok ? r.json() : { tracks: [] })),
-              fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(relTerm)}&page_size=12&page=${pageNum}`).then((r) => (r.ok ? r.json() : { results: [] })),
+              fetchT(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(relTerm)}&gsrnamespace=6&gsrlimit=14&gsroffset=${off}&prop=imageinfo&iiprop=url|mime&iiurlwidth=900&format=json&origin=*`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+              fetchT(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}+AND+mediatype:(movies)&fl[]=identifier,title,description&rows=6&page=${pageNum}&output=json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+              fetchT(`https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&limit=6&offset=${gallerySearchPage * 6}&app_name=ARRAI`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+              fetchT(`https://de1.api.radio-browser.info/json/stations/byname/${encodeURIComponent(q)}?limit=5&offset=${gallerySearchPage * 5}&hidebroken=true`).then((r) => (r.ok ? r.json() : [])).catch(() => ([])),
+              fetchT(`/api/music?q=${encodeURIComponent(q)}&p=${pageNum}&n=6`).then((r) => (r.ok ? r.json() : { tracks: [] })).catch(() => ({ tracks: [] })),
+              fetchT(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(relTerm)}&page_size=12&page=${pageNum}`).then((r) => (r.ok ? r.json() : { results: [] })).catch(() => ({ results: [] })),
               fetchPipedAny(q),
-              fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=8&page=${pageNum}${matureUnlocked ? "" : "&sfw=true"}`).then((r) => (r.ok ? r.json() : { data: [] })).catch(() => ({ data: [] })),
-              fetch(`https://api.dailymotion.com/videos?search=${encodeURIComponent(q)}&limit=8&page=${pageNum}&family_filter=${matureUnlocked ? 0 : 1}&fields=id,title,duration,embed_url`).then((r) => (r.ok ? r.json() : { list: [] })).catch(() => ({ list: [] })),
+              fetchT(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=8&page=${pageNum}${matureUnlocked ? "" : "&sfw=true"}`).then((r) => (r.ok ? r.json() : { data: [] })).catch(() => ({ data: [] })),
+              fetchT(`https://api.dailymotion.com/videos?search=${encodeURIComponent(q)}&limit=8&page=${pageNum}&family_filter=${matureUnlocked ? 0 : 1}&fields=id,title,duration,embed_url`).then((r) => (r.ok ? r.json() : { list: [] })).catch(() => ({ list: [] })),
             ];
             if (matureUnlocked && isMatureTerm(q)) {
               tasks.push(fetch("https://api.waifu.pics/many/nsfw/waifu", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ exclude: [] }) }).then((r) => (r.ok ? r.json() : { files: [] })).catch(() => ({ files: [] })));

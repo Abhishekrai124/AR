@@ -4940,4 +4940,38 @@ main th, main td {
     flex: 1 1 140px !important;
     min-height: 40px !important;
   }
+  .music-player {
+    left: 8px !important;
+    right: 8px !important;
+    bottom: 8px !important;
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+    padding: 8px 10px !important;
+    gap: 6px !important;
+  }
+  .music-player-top {
+    flex-wrap: wrap !important;
+    gap: 6px 8px !important;
+  }
+  .music-player-track {
+    flex: 1 1 calc(100% - 56px) !important;
+    min-width: 0 !important;
+  }
+  .music-player-track b,
+  .music-player-track small {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .music-player-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px !important;
+  }
+  .player-enhancements {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
 }
