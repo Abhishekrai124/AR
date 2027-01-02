@@ -550,7 +550,7 @@
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <button type="button" id="b2bModeToggleBtn" style="background:rgba(245,158,11,0.18);border:1px solid #f59e0b;color:#fde68a;padding:8px 14px;border-radius:999px;font-weight:800;font-size:0.78rem;cursor:pointer;">👤 Mode: Customer MRP</button>
-              <button type="button" id="b2bOwnerDirectBtn" style="background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#7dd3fc;padding:8px 14px;border-radius:999px;font-weight:800;font-size:0.78rem;cursor:pointer;">👑 Owner Direct ID</button>
+              <button type="button" id="b2bOwnerDirectBtn" style="background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#7dd3fc;padding:8px 14px;border-radius:999px;font-weight:800;font-size:0.78rem;cursor:pointer;">✦ by ARRAI Direct</button>
               <button type="button" id="b2bOpenRegBtn" style="background:linear-gradient(135deg,#10b981,#059669);border:none;color:#042f2e;padding:8px 14px;border-radius:999px;font-weight:800;font-size:0.78rem;cursor:pointer;">🆔 Shopkeeper Agent ID</button>
               <button type="button" id="b2bPrintPdfBtn" style="background:rgba(236,72,153,0.18);border:1px solid #f472b6;color:#fbcfe8;padding:8px 14px;border-radius:999px;font-weight:800;font-size:0.78rem;cursor:pointer;">🖨️ Customer PDF Receipt</button>
             </div>
@@ -2024,8 +2024,8 @@
 
           const stateDisplayName = (currentSelectedState === 'all') ? 'All India' : currentSelectedState;
           const govBadge = breakdown.central
-            ? `<span style="background:rgba(99,102,241,0.18); border:1px solid #6366f1; color:#c7d2fe; font-size:0.68rem; font-weight:700; padding:2px 8px; border-radius:999px;">🇮🇳 All India Service (केंद्रीय सेवा)</span>`
-            : `<span style="background:rgba(245,158,11,0.15); border:1px solid #f59e0b; color:#fde68a; font-size:0.68rem; font-weight:700; padding:2px 8px; border-radius:999px;">🏛️ राज्य सेवा (${stateDisplayName})</span>`;
+            ? `<span style="background:rgba(99,102,241,0.18); border:1px solid rgba(99,102,241,0.65); color:#c7d2fe; font-size:0.65rem; font-weight:700; padding:2px 8px; border-radius:999px; white-space:nowrap;">All India</span>`
+            : `<span style="background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.65); color:#fde68a; font-size:0.65rem; font-weight:700; padding:2px 8px; border-radius:999px; white-space:nowrap;">${stateDisplayName}</span>`;
 
           card.innerHTML = `
             <div style="flex: 1 1 auto; display: flex; flex-direction: column;">
@@ -2044,19 +2044,17 @@
               </div>
             </div>
 
-            <div class="service-footer" style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; margin-top: auto; border-top: 1px solid rgba(255,255,255,0.08);">
-              <div class="service-fee" style="text-align: left;">
-                <span style="font-size: 1.35rem; font-weight: 800; color: #38bdf8;">₹${breakdown.grandTotal}</span>
-                <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 2px; line-height: 1.35;">
-                  <span style="color: #cbd5e1;">आवेदन पैकेज: <strong style="color:#fff;">₹${breakdown.appPkg}</strong></span>
-                  ${breakdown.central 
-                    ? ` · <span style="color: #a5b4fc;">🇮🇳 केंद्रीय सेवा</span>` 
-                    : ` · <span style="color: #7dd3fc;">राज्य पोर्टल: <strong>₹${breakdown.stFee}</strong></span>`}
-                  · <span style="color: #6ee7b7;">सुविधा शुल्क: <strong style="color: #10b981;">₹${breakdown.visServ}</strong></span>
+            <div class="service-footer" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; margin-top: auto; border-top: 1px solid rgba(255,255,255,0.08);">
+              <div class="service-fee" style="text-align: left; min-width: 0;">
+                <span style="font-size: 1.38rem; font-weight: 800; color: #38bdf8;">₹${breakdown.grandTotal}</span>
+                <div style="font-size: 0.7rem; color: #94a3b8; margin-top: 1px; white-space: nowrap;">
+                  ${window.__arraiB2bAgentMode
+                    ? `<span style="color:#6ee7b7;font-weight:700;">B2B: ₹${Math.round(breakdown.grandTotal * 0.8)} · Profit: ₹${breakdown.grandTotal - Math.round(breakdown.grandTotal * 0.8)}</span>`
+                    : `All-inclusive MRP`}
                 </div>
               </div>
-              <button class="btn-apply-card" onclick="handleServiceApplyClick('${item.id}')" style="white-space: nowrap; padding: 9px 18px; font-weight: 700; border-radius: 8px;">
-                ${i18n.applyBtnCard || "आवेदन करें ➔"}
+              <button class="btn-apply-card" onclick="handleServiceApplyClick('${item.id}')" style="white-space: nowrap; flex-shrink: 0; padding: 9px 16px; font-weight: 700; border-radius: 10px;">
+                ${i18n.applyBtnCard || "Apply Now →"}
               </button>
             </div>
           `;
@@ -4382,11 +4380,7 @@
           }
         }
         if (formulaNoteEl) {
-          formulaNoteEl.innerText = grandTotal 
-            ? (breakdown.central 
-                ? `(📦 आवेदन पैकेज ₹${breakdown.appPkg} + सुविधा शुल्क ₹${breakdown.visServ} = कुल देय ₹${grandTotal})`
-                : `(📦 आवेदन पैकेज ₹${breakdown.appPkg} + ${breakdown.stDesc} ₹${breakdown.stFee} + सुविधा शुल्क ₹${breakdown.visServ} = कुल देय ₹${grandTotal})`)
-            : '';
+          formulaNoteEl.innerText = grandTotal ? `All-inclusive Market Service Fee: ₹${grandTotal}` : '';
         }
 
         const stateNotice = breakdown.central
@@ -5172,10 +5166,11 @@
             return;
           }
           const existing = readJson(AGENT_KEY, null);
-          const id = (existing?.id && existing.id !== "OWNER-ARRAI") ? existing.id : `AG-ARRAI-${String(Math.floor(100000 + Math.random() * 900000))}`;
+          const id = (existing?.id && existing.id !== "ARRAI-DIRECT") ? existing.id : `AG-ARRAI-${String(Math.floor(100000 + Math.random() * 900000))}`;
           const rec = { id, shopName, ownerName, mobile, address, city, activatedAt: new Date().toISOString() };
           writeJson(AGENT_KEY, rec);
           isAgentMode = true;
+          window.__arraiB2bAgentMode = true;
           try {
             if (window.arraiSupabase?.auth) {
               await window.arraiSupabase.auth.updateUser({ data: { eseva_agent: rec } });
@@ -5183,6 +5178,7 @@
           } catch {}
           document.getElementById("b2bAgentRegFormWrap").hidden = true;
           renderAgentUi();
+          if (typeof renderServicesGrid === "function") renderServicesGrid(currentActiveCategory || "all");
           alert(`✓ Agent ID Activated!\n\nID: ${id}\nShop: ${shopName}\nB2B Wholesale Rates are now active.`);
         });
 
@@ -5194,7 +5190,9 @@
             return;
           }
           isAgentMode = !isAgentMode;
+          window.__arraiB2bAgentMode = isAgentMode;
           renderAgentUi();
+          if (typeof renderServicesGrid === "function") renderServicesGrid(currentActiveCategory || "all");
         });
 
         window.copyB2bClientLink = () => {
@@ -5248,7 +5246,7 @@
           const srvId = `SRV-${Math.floor(100000 + Math.random() * 900000)}`;
           const ag = readJson(AGENT_KEY, null);
           const svcName = document.getElementById("selectedService")?.value || "E-Seva Service";
-          const commission = ag?.id && ag.id !== "OWNER-ARRAI" ? Math.max(0, mrpAmt - agAmt) : 0;
+          const commission = ag?.id && ag.id !== "ARRAI-DIRECT" ? Math.max(0, mrpAmt - agAmt) : 0;
 
           ledger.balanceMinor -= mrpAmt * 100;
           ledger.entries ||= [];
@@ -5259,7 +5257,7 @@
           }
           writeJson("arrai_wallet_ledger_v1", ledger);
           const orders = readJson(ORDERS_KEY, []);
-          orders.unshift({ id: srvId, service: svcName, amount: mrpAmt, commission, agentId: ag?.id || "OWNER-ARRAI", shopName: ag?.shopName || "Official Service Desk", address: ag?.address || "", city: ag?.city || "", mobile: ag?.mobile || "", status: "Submitted · Assigned to Fulfillment Partner", ts: new Date().toISOString() });
+          orders.unshift({ id: srvId, service: svcName, amount: mrpAmt, commission, agentId: ag?.id || "ARRAI-DIRECT", shopName: ag?.shopName || "by ARRAI", address: ag?.address || "", city: ag?.city || "", mobile: ag?.mobile || "", status: "Submitted · Assigned to Fulfillment Partner", ts: new Date().toISOString() });
           writeJson(ORDERS_KEY, orders);
           const utr = document.getElementById("utrNumber");
           if (utr) utr.value = srvId;
@@ -5281,10 +5279,10 @@
             ts: new Date().toISOString(),
             status: "Pending Confirmation",
           };
-          const isShop = ag?.id && ag.id !== "OWNER-ARRAI";
-          const headTitle = isShop ? (ag.shopName || "Digital Seva Kendra") : "Digital Seva Desk";
-          const headSub = isShop ? `${ag.address || ""}${ag.address && ag.city ? ", " : ""}${ag.city || ""}` : "All-India Citizen & Business Documentation";
-          const headPhone = isShop ? `Mob: ${ag.mobile || "—"} · Kendra ID: ${ag.id}` : `Ref ID: OWNER-ARRAI`;
+          const isShop = ag?.id && ag.id !== "ARRAI-DIRECT";
+          const headTitle = isShop ? (ag.shopName || "Digital Seva Kendra") : "by ARRAI";
+          const headSub = isShop ? `${ag.address || ""}${ag.address && ag.city ? ", " : ""}${ag.city || ""}` : "All-India Digital & Citizen Services";
+          const headPhone = isShop ? `Mob: ${ag.mobile || "—"} · Kendra ID: ${ag.id}` : `Ref ID: ARRAI-DIRECT`;
           const custName = (document.getElementById("applicantName")?.value || document.getElementById("fullName")?.value || "Customer").trim();
           const dt = new Date(ord.ts || Date.now()).toLocaleString("en-IN");
           const w = window.open("", "_blank", "width=760,height=620");
@@ -5319,11 +5317,13 @@
 
         document.getElementById("b2bPrintPdfBtn")?.addEventListener("click", () => window.printCoBrandedReceipt());
         document.getElementById("b2bOwnerDirectBtn")?.addEventListener("click", () => {
-          const rec = { id: "OWNER-ARRAI", shopName: "Owner Direct Desk", ownerName: "Owner", address: "", city: "India", mobile: "", activatedAt: new Date().toISOString() };
+          const rec = { id: "ARRAI-DIRECT", shopName: "by ARRAI", ownerName: "ARRAI", address: "", city: "India", mobile: "", activatedAt: new Date().toISOString() };
           writeJson(AGENT_KEY, rec);
           isAgentMode = false;
+          window.__arraiB2bAgentMode = false;
           renderAgentUi();
-          alert("👑 Switched to Owner Direct ID (OWNER-ARRAI).");
+          if (typeof renderServicesGrid === "function") renderServicesGrid(currentActiveCategory || "all");
+          alert("✦ Switched to by ARRAI Direct (ARRAI-DIRECT).");
         });
 
         document.getElementById("b2bTrackBtn")?.addEventListener("click", () => {
@@ -5355,14 +5355,10 @@
       })();
     </script>
 
-    <!-- Floating Cyber Quick Action Dock -->
-    <div class="cyber-quick-dock" id="cyberQuickDock" style="position:fixed; bottom:74px; right:14px; z-index:990; display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
-      <a href="https://wa.me/917009446821?text=नमस्ते%20शान%20साइबर%20कैफे,%20मुझे%20सेवा%20हेतु%20सहायता%20चाहिए" target="_blank" rel="noopener" style="background:#25D366; color:#fff; padding:10px 16px; border-radius:999px; text-decoration:none; font-weight:700; font-size:0.86rem; box-shadow:0 6px 20px rgba(37,211,102,0.4); display:flex; align-items:center; gap:8px;">
-        <span style="font-size:1.2rem;">💬</span> WhatsApp सहायता (24/7)
-      </a>
-      <a href="tel:+917009446821" style="background:#0284c7; color:#fff; padding:8px 14px; border-radius:999px; text-decoration:none; font-weight:700; font-size:0.82rem; box-shadow:0 6px 20px rgba(2,132,199,0.4); display:flex; align-items:center; gap:6px;">
-        <span>📞</span> कॉल हेल्पडेस्क (+91 7009446821)
-      </a>
+    <!-- Sleek Non-Overlapping Support Icons (Bottom-Left, zero clipping) -->
+    <div class="cyber-quick-dock" id="cyberQuickDock" style="position:fixed; bottom:66px; left:14px; z-index:990; display:flex; flex-direction:column; gap:8px;">
+      <a href="https://wa.me/917009446821?text=Hello,%20I%20need%20help%20with%20an%20E-Seva%20service" target="_blank" rel="noopener" title="WhatsApp Support" aria-label="WhatsApp Support" style="width:40px; height:40px; border-radius:50%; background:#25D366; color:#fff; text-decoration:none; font-size:1.15rem; box-shadow:0 6px 18px rgba(37,211,102,0.4); display:grid; place-items:center;">💬</a>
+      <a href="tel:+917009446821" title="Call Helpline" aria-label="Call Helpline" style="width:40px; height:40px; border-radius:50%; background:#0284c7; color:#fff; text-decoration:none; font-size:1rem; box-shadow:0 6px 18px rgba(2,132,199,0.4); display:grid; place-items:center;">📞</a>
     </div>
   </body>
 </html>
