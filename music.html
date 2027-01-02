@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Music Room — arrai.in</title>
+    <title>Mehfil Music — arrai.in</title>
     <link rel="icon" type="image/svg+xml" href="assets/app-icon.svg" />
     <link rel="alternate icon" href="assets/app-icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="assets/app-icon.svg" />
@@ -17,7 +17,16 @@
       .artist-modal-card { width: min(760px, 100%); max-height: 90vh; overflow-y: auto; background: linear-gradient(160deg, rgba(16, 24, 48, 0.98), rgba(10, 14, 28, 0.98)); border: 1px solid rgba(165, 243, 252, 0.25); border-radius: 22px; padding: 22px; color: #f8fafc; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65); position: relative; }
       .artist-track-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); }
       .artist-track-row:hover { background: rgba(255,255,255,0.08); }
+      /* Metrolist-inspired Material You Surface & App Mode */
+      body.music-page { background: radial-gradient(circle at 12% 0%, rgba(16, 185, 129, 0.12), transparent 45%), #090d16; }
+      body.music-page.mehfil-app-mode header,
+      body.music-page.mehfil-app-mode footer { display: none !important; }
+      body.music-page.mehfil-app-mode .music-wrap { padding-top: 14px; }
+      .music-page .music-toolbar { background: rgba(19, 25, 38, 0.88); border: 1px solid rgba(255,255,255,0.08); border-radius: 24px; padding: 14px; backdrop-filter: blur(16px); }
+      .music-page .music-card { background: rgba(22, 29, 44, 0.86); border: 1px solid rgba(255,255,255,0.07); border-radius: 20px; transition: transform 0.18s ease, border-color 0.18s ease; }
+      .music-page .music-card:hover { transform: translateY(-2px); border-color: rgba(103, 232, 249, 0.38); }
     </style>
+    <script>if (new URLSearchParams(location.search).get("app") === "mehfil") document.addEventListener("DOMContentLoaded", () => document.body.classList.add("mehfil-app-mode"));</script>
   </head>
   <body class="music-page">
     <div class="ambient one"></div>
@@ -39,9 +48,14 @@
     </header>
     <main class="music-wrap">
       <section class="page-hero">
-        <p class="eyebrow">🎧 ARRAI Music Room</p>
-        <h1>Full-length tracks,<br /><em>zero 30-second cuts 🎶</em></h1>
-        <p>Stream full songs, explore artist profiles, sing along with synced lyrics, or upload your own track.</p>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div>
+            <p class="eyebrow">♫ MEHFIL · BY ARRAI.IN</p>
+            <h1>Mehfil Music,<br /><em>full tracks &amp; pure vibe 🎶</em></h1>
+            <p>Stream full songs, explore artist profiles, sing along with synced lyrics, or upload your own track.</p>
+          </div>
+          <a class="button primary" href="https://github.com/Abhishekrai124/AR/raw/main/downloads/mehfil-music.apk" target="_blank" rel="noopener noreferrer" style="background:linear-gradient(135deg,#10b981,#06b6d4);border:none;color:#04121d;font-weight:800;">📱 Download Mehfil APK ↗</a>
+        </div>
       </section>
       <section class="music-toolbar" style="display:grid;gap:10px;">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
